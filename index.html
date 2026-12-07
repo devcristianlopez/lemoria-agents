@@ -20,6 +20,7 @@
   <meta name="twitter:description" content="Ocho agentes, ocho skills y el MCP de Lemoria. Sin PostgreSQL, sin Docker, sin servidores.">
   <meta name="twitter:image" content="https://agents.lemoria.org/assets/icon-512.png">
   <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
   <link rel="icon" href="assets/favicon.ico" sizes="any">
   <link rel="icon" type="image/png" href="assets/icon-192.png">
   <link rel="apple-touch-icon" href="assets/icon-192.png">
@@ -127,13 +128,9 @@
     }
     .brand { display: inline-flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
     .brand-mark {
-      display: grid; place-items: center;
+      display: block;
       width: 30px; height: 30px;
       border-radius: 9px;
-      background: var(--accent);
-      color: var(--accent-ink);
-      font-size: 15px; font-weight: 800;
-      box-shadow: 0 0 0 1px rgba(var(--accent-rgb), .4), 0 10px 30px rgba(var(--accent-rgb), .16);
       flex: none;
     }
     .brand-sub {
@@ -617,7 +614,7 @@
   <header class="site-nav">
     <div class="wrap">
       <a class="brand" href="#hero" aria-label="Lemoria Agents">
-        <span class="brand-mark" aria-hidden="true">L</span>
+        <img class="brand-mark" src="assets/logo.svg" width="30" height="30" alt="">
         <span>Lemoria</span>
         <span class="brand-sub">agents</span>
       </a>
@@ -949,7 +946,7 @@
     <div class="wrap footer-grid">
       <div class="footer-brand">
         <a class="brand" href="#hero">
-          <span class="brand-mark" aria-hidden="true">L</span>
+          <img class="brand-mark" src="assets/logo.svg" width="30" height="30" alt="">
           <span>Lemoria</span>
           <span class="brand-sub">agents</span>
         </a>
