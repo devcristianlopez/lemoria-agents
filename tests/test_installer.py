@@ -806,25 +806,48 @@ class TestInstallScriptItself:
 
 
 class TestLemoriaMcpConfig:
-    """The MCP block must be written without clobbering the user's config."""
+    """The MCP block must be written without clobbering the user's config.
+
+    The key never goes into the config: it lives in ~/.config/lemoria/agents.key
+    (0600) and the config points at it with `{file:...}`.
+    """
 
     def _config(self, sandbox):
         return sandbox.workdir / "opencode.json"
 
-    def _ensure(self, sandbox, key="lmk_test", url="https://api.lemoria.org", project=""):
+    def _key_file(self, sandbox):
+        return sandbox.home / ".config" / "lemoria" / "agents.key"
+
+    def _ensure(self, sandbox, key="lmk_test", url="https://mcp.lemoria.org/mcp", project=""):
         config = self._config(sandbox)
         sandbox.run(f'ensure_lemoria_mcp "{config}" "{key}" "{url}" "{project}"')
         return json.loads(config.read_text())
 
-    def test_it_creates_the_block_with_the_key(self, sandbox):
+    def test_it_creates_a_remote_block_that_reads_the_key_from_a_file(self, sandbox):
         real_python3(sandbox)
         data = self._ensure(sandbox)
         mcp = data["mcp"]["lemoria"]
-        assert mcp["type"] == "local"
-        assert mcp["command"] == ["lemoria-mcp"]
-        assert mcp["enabled"] is True
-        assert mcp["environment"]["LEMORIA_API_URL"] == "https://api.lemoria.org"
-        assert mcp["environment"]["LEMORIA_API_KEY"] == "lmk_test"
+        assert mcp["type"] == "remote"
+        assert mcp["url"] == "https://mcp.lemoria.org/mcp"
+        assert mcp["oauth"] is False
+        assert mcp["headers"]["Authorization"] == "Bearer {file:~/.config/lemoria/agents.key}"
+        assert "X-Lemoria-Project-Id" not in mcp["headers"]
+
+    def test_the_key_is_written_private_and_not_into_the_config(self, sandbox):
+        real_python3(sandbox)
+        self._ensure(sandbox)
+        key_file = self._key_file(sandbox)
+        assert key_file.read_text() == "lmk_test"
+        assert (key_file.stat().st_mode & 0o777) == 0o600
+        assert "lmk_test" not in self._config(sandbox).read_text()
+
+    def test_a_project_id_becomes_its_own_file_and_header(self, sandbox):
+        real_python3(sandbox)
+        data = self._ensure(sandbox, project="prj_123")
+        headers = data["mcp"]["lemoria"]["headers"]
+        assert headers["X-Lemoria-Project-Id"] == "{file:~/.config/lemoria/agents.project}"
+        project_file = sandbox.home / ".config" / "lemoria" / "agents.project"
+        assert project_file.read_text() == "prj_123"
 
     def test_it_preserves_other_keys_and_servers(self, sandbox):
         real_python3(sandbox)
@@ -844,23 +867,17 @@ class TestLemoriaMcpConfig:
         config = self._config(sandbox)
         before = config.read_text()
         out = sandbox.run(
-            f'ensure_lemoria_mcp "{config}" "lmk_test" "https://api.lemoria.org" ""'
+            f'ensure_lemoria_mcp "{config}" "lmk_test" "https://mcp.lemoria.org/mcp" ""'
         )
         assert "ya estaba configurado" in out
         assert config.read_text() == before
 
-    def test_it_refuses_to_overwrite_a_different_key(self, sandbox):
+    def test_it_does_not_overwrite_an_existing_different_key(self, sandbox):
         real_python3(sandbox)
         self._ensure(sandbox, key="lmk_original")
-        config = self._config(sandbox)
-        before = config.read_text()
         out = sandbox.run(
-            f'ensure_lemoria_mcp "{config}" "lmk_other" "https://api.lemoria.org" ""'
+            f'ensure_lemoria_mcp "{self._config(sandbox)}" "lmk_other" '
+            f'"https://mcp.lemoria.org/mcp" ""'
         )
-        assert "otra LEMORIA_API_KEY" in out
-        assert config.read_text() == before
-
-    def test_it_makes_the_config_private(self, sandbox):
-        real_python3(sandbox)
-        self._ensure(sandbox)
-        assert (self._config(sandbox).stat().st_mode & 0o777) == 0o600
+        assert "Ya hay una API key" in out
+        assert self._key_file(sandbox).read_text() == "lmk_original"

@@ -212,31 +212,69 @@ PYDEFAULT
 
 # ----- MCP de Lemoria -----
 
-# La memoria no vive en este repo: el agente la alcanza por el MCP `lemoria`,
-# que corre local (stdio) y habla con la API. Esta función deja el bloque
-# `mcp.lemoria` en la config de opencode sin tocar otros servidores MCP ni
-# otras claves. Si ya hay una API key distinta se respeta y solo se avisa:
-# pisar una credencial existente rompería el agente sin que se entienda por qué.
-#
-# El archivo se deja en 0600 porque contiene la key. Es idempotente: correrlo
-# dos veces con los mismos valores deja "present" y no reescribe nada.
+# La memoria no vive en este repo: el agente la alcanza por el MCP remoto de
+# Lemoria. Esta función deja dos cosas:
+#   1. la credencial en ~/.config/lemoria/agents.key (0600) y el project id
+#      opcional en agents.project;
+#   2. el bloque `mcp.lemoria` en la config de opencode, apuntando a esas
+#      credenciales con `{file:...}`.
+# El secreto nunca entra a la config: la key se lee del archivo. Si ya hay una
+# key distinta se respeta y solo se avisa; pisarla rompería el agente sin que
+# se entienda por qué. Es idempotente.
 ensure_lemoria_mcp() {
     local config="$1"
     local api_key="$2"
-    local api_url="$3"
+    local mcp_url="$3"
     local project_id="$4"
+    local cred_dir="${LEMORIA_CRED_DIR:-$HOME/.config/lemoria}"
+    local key_file="$cred_dir/agents.key"
+    local project_file="$cred_dir/agents.project"
+    local key_ref=""
+    local project_ref=""
+    local tilde="~"
+    local has_project=0
     local answer=""
 
-    answer="$(OPENCODE_CONFIG="$config" LEMORIA_KEY="$api_key" LEMORIA_URL="$api_url" LEMORIA_PROJECT="$project_id" python3 - <<'PYMCP'
+    mkdir -p "$cred_dir"
+    chmod 700 "$cred_dir" 2>/dev/null || true
+
+    if [ -n "$api_key" ]; then
+        if [ -f "$key_file" ] && [ "$(cat "$key_file")" != "$api_key" ]; then
+            echo "  ! Ya hay una API key en $key_file — se respeta, no se pisó"
+        else
+            printf '%s' "$api_key" > "$key_file"
+            chmod 600 "$key_file"
+            echo "  API key guardada en $key_file (0600)"
+        fi
+    fi
+
+    if [ -n "$project_id" ]; then
+        printf '%s' "$project_id" > "$project_file"
+        chmod 644 "$project_file"
+        has_project=1
+    elif [ -f "$project_file" ]; then
+        has_project=1
+    fi
+
+    key_ref="${key_file/#$HOME/$tilde}"
+    project_ref="${project_file/#$HOME/$tilde}"
+
+    answer="$(OPENCODE_CONFIG="$config" \
+        LEMORIA_URL="$mcp_url" \
+        LEMORIA_KEY_REF="$key_ref" \
+        LEMORIA_PROJECT_REF="$project_ref" \
+        LEMORIA_HAS_PROJECT="$has_project" \
+        python3 - <<'PYMCP'
 import json
 import os
 import sys
 from pathlib import Path
 
 path = Path(os.environ["OPENCODE_CONFIG"])
-key = os.environ.get("LEMORIA_KEY", "")
-url = os.environ.get("LEMORIA_URL", "https://api.lemoria.org")
-project = os.environ.get("LEMORIA_PROJECT", "")
+url = os.environ.get("LEMORIA_URL", "https://mcp.lemoria.org/mcp")
+key_ref = os.environ["LEMORIA_KEY_REF"]
+project_ref = os.environ["LEMORIA_PROJECT_REF"]
+has_project = os.environ.get("LEMORIA_HAS_PROJECT") == "1"
 
 try:
     original = path.read_text()
@@ -259,58 +297,38 @@ mcp = data.get("mcp", {})
 if not isinstance(mcp, dict):
     print("invalid", end="")
     sys.exit(0)
+
+headers = {"Authorization": "Bearer {file:" + key_ref + "}"}
+if has_project:
+    headers["X-Lemoria-Project-Id"] = "{file:" + project_ref + "}"
+
+desired = {
+    "type": "remote",
+    "url": url,
+    "oauth": False,
+    "headers": headers,
+    "enabled": True,
+}
+
 current = mcp.get("lemoria")
+if current == desired:
+    print("present", end="")
+    sys.exit(0)
 
-environment = {"LEMORIA_API_URL": url}
-if key:
-    environment["LEMORIA_API_KEY"] = key
-if project:
-    environment["LEMORIA_PROJECT_ID"] = project
-
-if isinstance(current, dict):
-    existing = dict(current.get("environment") or {})
-    existing_key = existing.get("LEMORIA_API_KEY", "")
-    if existing_key and key and existing_key != key:
-        print("differs", end="")
-        sys.exit(0)
-    if existing_key and not key:
-        environment["LEMORIA_API_KEY"] = existing_key
-    merged = dict(current)
-    merged["type"] = "local"
-    merged["command"] = ["lemoria-mcp"]
-    merged["enabled"] = True
-    merged["environment"] = {**existing, **environment}
-    if merged == current:
-        print("present", end="")
-        sys.exit(0)
-    state = "updated"
-else:
-    merged = {
-        "type": "local",
-        "command": ["lemoria-mcp"],
-        "environment": environment,
-        "enabled": True,
-    }
-    state = "added"
-
+state = "updated" if isinstance(current, dict) else "added"
 path.parent.mkdir(parents=True, exist_ok=True)
 if original:
     path.with_suffix(path.suffix + ".bak").write_text(original)
-data["mcp"] = {**mcp, "lemoria": merged}
+data["mcp"] = {**mcp, "lemoria": desired}
 path.write_text(json.dumps(data, indent=2) + "\n")
-try:
-    path.chmod(0o600)
-except OSError:
-    pass
 print(state, end="")
 PYMCP
 )" || answer="error"
 
     case "$answer" in
-        added)   echo "  MCP de Lemoria agregado en $config" ;;
-        updated) echo "  MCP de Lemoria actualizado en $config" ;;
+        added)   echo "  MCP de Lemoria agregado en $config -> $mcp_url" ;;
+        updated) echo "  MCP de Lemoria actualizado en $config -> $mcp_url" ;;
         present) echo "  MCP de Lemoria ya estaba configurado en $config" ;;
-        differs) echo "  ! $config ya tiene otra LEMORIA_API_KEY — se respeta, no se pisó" ;;
         invalid) echo "  ! $config no es JSON válido: agregá el bloque mcp.lemoria a mano" ;;
         *)       echo "  ! No se pudo escribir el MCP de Lemoria en $config" ;;
     esac

@@ -36,16 +36,7 @@ else
     echo "  gh      : no instalado (opcional, para PRs y releases)"
 fi
 
-MCP_AVAILABLE=false
-if command -v lemoria-mcp >/dev/null 2>&1; then
-    MCP_AVAILABLE=true
-    echo "  memoria : lemoria-mcp en $(command -v lemoria-mcp)"
-else
-    echo "  memoria : lemoria-mcp NO encontrado"
-    echo "            Los agentes arrancan igual, pero sin memoria hasta que lo instales:"
-    echo "              $(pkg_hint uv uv)"
-    echo "              uv tool install --from <ruta-a-lemoria-platform> lemoria-platform"
-fi
+echo "  memoria : MCP remoto de Lemoria (sin binario local)"
 echo "  OK"
 
 # ----- Elegir modo de instalación -----
@@ -168,11 +159,11 @@ echo ""
 echo "[4/8] Conectando la memoria de Lemoria (MCP)..."
 echo ""
 echo "  Los agentes leen y escriben la memoria del proyecto en la plataforma"
-echo "  Lemoria a través de un MCP local. Necesita una API key (lmk_...)."
+echo "  Lemoria a través de su MCP remoto. Necesita una API key (lmk_...)."
 echo "  Si no tenés una: https://platform.lemoria.org"
 echo ""
 
-API_URL="${LEMORIA_API_URL:-https://api.lemoria.org}"
+MCP_URL="${LEMORIA_MCP_URL:-https://mcp.lemoria.org/mcp}"
 API_KEY="${LEMORIA_API_KEY:-}"
 PROJECT_ID="${LEMORIA_PROJECT_ID:-}"
 
@@ -184,16 +175,12 @@ if [ -z "$PROJECT_ID" ]; then
     read -rp "  LEMORIA_PROJECT_ID (opcional, enter = default de la key): " PROJECT_ID
 fi
 
-ensure_lemoria_mcp "$OPENCODE_CONFIG_PATH" "$API_KEY" "$API_URL" "$PROJECT_ID"
+ensure_lemoria_mcp "$OPENCODE_CONFIG_PATH" "$API_KEY" "$MCP_URL" "$PROJECT_ID"
 
 if [ -z "$API_KEY" ]; then
     echo ""
     echo "  ! Sin API key la memoria queda desactivada."
     echo "    Volvé a correr ./install.sh o editá $OPENCODE_CONFIG_PATH a mano."
-elif [ "$MCP_AVAILABLE" = false ]; then
-    echo ""
-    echo "  ! La key quedó guardada, pero falta el binario lemoria-mcp."
-    echo "    Instalalo y reiniciá OpenCode para que la memoria empiece a funcionar."
 fi
 
 # ----- Context7 (documentation MCP) -----
@@ -317,8 +304,8 @@ echo "  Para crear PRs y gestionar repos: https://cli.github.com/"
 echo ""
 fi
 echo "  Memoria (MCP de Lemoria):"
-if [ -n "$API_KEY" ] && [ "$MCP_AVAILABLE" = true ]; then
-echo "    ✓ configurada contra $API_URL"
+if [ -n "$API_KEY" ]; then
+echo "    ✓ configurada contra $MCP_URL"
 echo "    Probala abriendo OpenCode y pidiendo: \"¿qué sabés de este proyecto?\""
 else
 echo "    ! incompleta — revisá los avisos de arriba"
