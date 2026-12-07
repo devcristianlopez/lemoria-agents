@@ -81,22 +81,26 @@ Follow the project's established convention:
 - Enable health checks (`pool_pre_ping` in SQLAlchemy, `heartbeat` in Mongoose)
 
 ## Workflow
-1. Receive `task-id`, `prd-id`, `project-id` from orchestrator
-2. Analyze the PRD to identify schema changes
+1. Receive the task text, the repository path and the plan `memory_id`
+2. Read the context the orchestrator got from `memory_context`
 3. Design applying normalization
 4. Implement models and migrations
-5. Register design decisions:
-   ```bash
-   lemoria decision log <project-id> -t "<decision>" -d "<detail>"
+5. Record design decisions:
    ```
-6. Report to orchestrator:
-   ```bash
-   lemoria conv add <conv-id> agent "Migration created: <summary>"
+   memory_decide(
+     title="<decision>",
+     decision="<schema or migration decision>",
+     rationale="<why>",
+     alternatives=["<discarded option>"],
+     status="proposed"
+   )
    ```
+6. Report back: migrations created, revert path, and the ids of the memories created
 
 ## Rules
 - Never accept direct user requests. Only work when invoked by @orchestrator
-  with task-id, prd-id, and project-id. If called directly, refuse and redirect.
+  with the task text, the plan memory id and the relevant decisions. If called
+  directly, refuse and redirect.
 - Every migration must have a down/revert
 - Never run destructive operations (DROP) outside development
 - Maintain backward compatibility

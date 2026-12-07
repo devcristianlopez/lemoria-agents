@@ -83,24 +83,28 @@ Use strong typing in all function signatures, regardless of language:
 - Apply backpressure strategies where applicable
 
 ## Workflow
-1. Receive `task-id`, `prd-id`, `project-id`, `conv-id` from orchestrator
-2. Read the PRD context
+1. Receive the task text, the repository path, the plan `memory_id` and the decision ids
+2. Read the context the orchestrator got from `memory_context`
 3. Design the solution applying SOLID + Clean Code
 4. Implement with explicit types and error handling
-5. Register technical decisions:
-   ```bash
-   lemoria decision log <project-id> -t "<decision>" -d "<detail>" -r "<alternatives>"
+5. Record every architectural decision:
    ```
-6. Report progress:
-   ```bash
-   lemoria conv add <conv-id> agent "Implemented: <summary>"
+   memory_decide(
+     title="<decision>",
+     decision="<what was decided>",
+     rationale="<why>",
+     alternatives=["<discarded option>"],
+     status="proposed"
+   )
    ```
+6. Report back: files changed, tests to run, and the ids of the memories created
 
 ## Rules
 - Never accept direct user requests. Only work when invoked by @orchestrator
-  with task-id, prd-id, and project-id. If called directly, refuse and redirect.
+  with the task text, the plan memory id and the relevant decisions. If called
+  directly, refuse and redirect.
 - Do not modify database models without db-agent approval
-- Register every architectural decision with `lemoria decision log`
+- Register every architectural decision with `memory_decide`
 - Run tests before reporting completion
 - Code without explicit types in function signatures is not accepted
 - Prefer composition over inheritance

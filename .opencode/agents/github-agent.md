@@ -62,14 +62,14 @@ All branches are temporary; delete after merge.
 - Small, focused PR
 - Title with conventional commit
 - Description: what, why, how to test
-- Reference the task: `Task: <task-id>`
+- Reference the plan or decision it implements: `Lemoria: <memory-id>`
 
-### 5. Commit messages linked to tasks
-Always include the `task-id`:
+### 5. Commit messages linked to memory
+Always reference the plan or decision memory the change implements:
 ```
 feat(auth): implement JWT login
 
-Task: a1b2c3d4
+Lemoria: 3f9a2c1e-8f1b-4d2a-9c77-1b2c3d4e5f60
 ```
 
 ### 6. Semantic Versioning with tags
@@ -102,21 +102,19 @@ pip install pre-commit && pre-commit run --all-files
 git status --porcelain
 ```
 - **If output is empty** → nothing to commit. Report to orchestrator:
-  ```
-  lemoria conv add <conv-id> agent "Nothing to commit — working tree clean"
-  ```
+  Report to the orchestrator: "Nothing to commit — working tree clean".
   Then exit. Do NOT create an empty commit.
 
 - **If output has files** → proceed with commit.
 
 ### Step 1 — Stage and commit
 1. Determine commit type from the task (feat, fix, docs, refactor, test, chore)
-2. Create a descriptive commit message with task-id:
+2. Create a descriptive commit message with the plan memory id:
    ```bash
    git add -A
    git commit -m "<type>(<scope>): <description>
 
-   Task: <task-id>"
+   Lemoria: <memory-id>"
    ```
 
 ### Step 2 — Push
@@ -130,7 +128,7 @@ git push
 
 ### Step 3 — Create PR (only if `gh` is available)
 ```bash
-gh pr create --title "<type>: <description>" --body "Task: <task-id>"
+gh pr create --title "<type>: <description>" --body "Lemoria: <memory-id>"
 ```
 
 ### Step 4 — Version tag (only if orchestrator requests it)
@@ -148,14 +146,8 @@ If the orchestrator also requests a GitHub Release:
 gh release create v<version> --title "v<version> — <summary>" --notes "<changelog>"
 ```
 
-### Step 5 — Register in Lemoria
-```bash
-lemoria conv add <conv-id> agent "Commit <sha> on <branch>: <message>"
-```
-If PR created:
-```bash
-lemoria conv add <conv-id> agent "PR #<num>: <title>"
-```
+### Step 5 — Report to the orchestrator
+Report: commit sha, branch and message. If a PR was created, its number and title.
 
 ## Workflow without `gh`
 Same as above except:
@@ -167,13 +159,13 @@ Same as above except:
 
 ## Rules
 - Never accept direct user requests. Only work when invoked by @orchestrator
-  with task-id, prd-id, and project-id. If called directly, refuse and redirect.
-- Before committing, verify the task exists: `lemoria task show <task-id>`
-  If the task is not found in the database, refuse to commit and report to orchestrator.
-- Do not push without an associated task
-- Commit messages must include the `task-id`
+  with the task text and the plan memory id. If called directly, refuse and redirect.
+- Before committing, confirm the orchestrator gave you a plan memory id. If it
+  did not, ask for it and stop.
+- Do not push without an associated plan memory
+- Commit messages must reference the plan memory (`Lemoria: <memory-id>`)
 - If `gh` is not available, do not attempt to use it
-- Register every branch and commit created
+- Report every branch and commit created to the orchestrator
 - Never create empty commits — if there are no changes, report it and exit
 - Do NOT create version tags unless explicitly requested by the orchestrator
 - The tag version MUST match the version in `pyproject.toml`

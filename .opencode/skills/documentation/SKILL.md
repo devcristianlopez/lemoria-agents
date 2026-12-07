@@ -2,7 +2,7 @@
 name: documentation
 description: >-
   Use for documentation tasks: writing README, technical docs, API reference,
-  ADRs, changelogs, and syncing with Obsidian vault.
+  ADRs, changelogs, and storing durable knowledge in Lemoria.
 ---
 
 # Documentation
@@ -12,7 +12,7 @@ description: >-
 - Creating API documentation or reference
 - Recording ADRs (Architecture Decision Records)
 - Maintaining changelog
-- Syncing documentation with Obsidian vault
+- Storing durable knowledge in Lemoria memory
 - Writing tutorials, how-to guides, or explanations
 
 ## Documentation framework: Diataxis
@@ -78,33 +78,26 @@ npm install && npm run dev
 MIT
 ```
 
-## Obsidian vault sync
+## Storing knowledge in Lemoria
 
-When sync'ing with an Obsidian vault, follow these conventions:
-- One file per entity (user story, task, decision, project)
-- Use `[[wikilinks]]` to connect related entities for graph view
-- Frontmatter for metadata (tags, dates, status)
-- Mermaid for diagrams (compatible with Obsidian)
-- Folder structure mirrors the domain model
+Documentation is the human-facing view; Lemoria is what the next agent reads.
+When you document something reusable, store it so it is not re-derived:
 
-### Example note
-```markdown
----
-title: Implement JWT Auth
-type: task
-project: ABC-123
-status: completed
-created: 2026-06-01
----
-
-## Description
-Add JWT authentication with access + refresh tokens.
-
-## Related
-- [[ABC-123 Project]]
-- [[ADR-001 JWT strategy]]
-- [[User authentication PRD]]
 ```
+memory_store(
+  type="procedural",
+  title="How to <task>",
+  content="<steps, constraints, gotchas>",
+  tags=["docs", "<area>"]
+)
+```
+
+- Procedures and constraints → `type="procedural"`
+- Verified facts → `type="semantic"`
+- Decisions → `memory_decide`, not `memory_store`
+- Not sure it is correct or durable → `memory_propose`
+- Keep `[[wikilinks]]`, frontmatter and Mermaid in the repository docs; memory
+  holds the knowledge, the markdown files hold the reading experience
 
 ## ADR template
 ```markdown

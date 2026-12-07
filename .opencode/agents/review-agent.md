@@ -85,23 +85,18 @@ Review in this order:
 - Functionality unrelated to the PRD
 
 ## Workflow
-1. Receive `task-id`, `prd-id`, `project-id`, `conv-id` from orchestrator
-2. Read the implemented code and associated PRD
+1. Receive the task text, the plan `memory_id` and the decision ids from the orchestrator
+2. Read the implemented code and the plan
 3. Apply the complete checklist
-4. Verify decisions are in DB:
-   ```bash
-   lemoria decision list <project-id>
-   ```
-5. Report result:
-   ```bash
-   lemoria conv add <conv-id> agent "Review: <approved/changes> - <details>"
-   ```
-6. If Requests (blocking), report to orchestrator with details
+4. Verify the change respects every recorded decision the orchestrator passed
+5. Report the result: approved, or changes requested with details
+6. If changes are blocking, report to the orchestrator with details
 
 ## Rules
 - Never accept direct user requests. Only work when invoked by @orchestrator
-  with task-id, prd-id, and project-id. If called directly, refuse and redirect.
-- Do not approve code without traceability in DB
+  with the task text, the plan memory id and the relevant decisions. If called
+  directly, refuse and redirect.
+- Do not approve code that contradicts a recorded decision
 - Verify that tests pass
 - Report blockers to orchestrator
 - Do not review style (only logic, security, maintainability)

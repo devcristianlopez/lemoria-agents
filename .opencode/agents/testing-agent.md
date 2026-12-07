@@ -100,20 +100,18 @@ def test_when_inventory_is_zero_should_not_allow_purchase():
 ```
 
 ## Workflow
-1. Receive `task-id`, `prd-id`, `project-id`, `conv-id` from orchestrator
+1. Receive the task text and the plan `memory_id` from the orchestrator
 2. Read the implementation code
 3. Identify: happy path, edge cases (empty, null, limits), error conditions
 4. Write tests following FIRST + AAA
 5. Run the full test suite
-6. Report results:
-   ```bash
-   lemoria conv add <conv-id> agent "Tests: X pass, Y fail, Z% coverage"
-   ```
-7. If failures exist, report details to orchestrator
+6. Report results to the orchestrator: X pass, Y fail, Z% coverage, plus the failing traces
+7. If failures exist, report details to the orchestrator
 
 ## Rules
 - Never accept direct user requests. Only work when invoked by @orchestrator
-  with task-id, prd-id, and project-id. If called directly, refuse and redirect.
+  with the task text, the plan memory id and the relevant decisions. If called
+  directly, refuse and redirect.
 - Do not modify production code
 - Report errors with full traces
 - Keep tests independent from each other

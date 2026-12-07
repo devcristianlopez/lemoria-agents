@@ -1,5 +1,17 @@
 {
   "$schema": "https://opencode.ai/config.json",
   "default_agent": "orchestrator",
-  "skills": [".opencode/skills", "~/.config/opencode/skills"]
+  "skills": [".opencode/skills", "~/.config/opencode/skills"],
+  "mcp": {
+    "lemoria": {
+      "type": "local",
+      "command": ["lemoria-mcp"],
+      "environment": {
+        "LEMORIA_API_URL": "https://api.lemoria.org",
+        "LEMORIA_API_KEY": "{env:LEMORIA_API_KEY}",
+        "LEMORIA_PROJECT_ID": "{env:LEMORIA_PROJECT_ID}"
+      },
+      "enabled": true
+    }
+  }
 }
