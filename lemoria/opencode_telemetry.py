@@ -61,8 +61,11 @@ class ModelBucket:
         total. One definition instead.
         """
         return (
-            self.input_tokens + self.output_tokens + self.reasoning
-            + self.cache_read + self.cache_write
+            self.input_tokens
+            + self.output_tokens
+            + self.reasoning
+            + self.cache_read
+            + self.cache_write
         )
 
     def as_contract(self) -> dict:
@@ -148,9 +151,7 @@ _MESSAGE_MODEL_V2 = (
     " ELSE json_extract(data,'$.providerID') || '/' || json_extract(data,'$.modelID')"
     " END"
 )
-_MESSAGE_MODEL_LEGACY = (
-    "json_extract(data,'$.providerID') || '/' || json_extract(data,'$.modelID')"
-)
+_MESSAGE_MODEL_LEGACY = "json_extract(data,'$.providerID') || '/' || json_extract(data,'$.modelID')"
 # Both schemas are projected onto this shape so every aggregate stays SQL and
 # only has to know one dialect.
 _MESSAGE_COLUMNS = "id, session_id, time_created, data, type, model"
@@ -168,8 +169,7 @@ def _message_cte(tables: set[str]) -> str:
     total.
     """
     v2 = (
-        f"SELECT id, session_id, time_created, data, type, {_MESSAGE_MODEL_V2}"
-        " FROM session_message"
+        f"SELECT id, session_id, time_created, data, type, {_MESSAGE_MODEL_V2} FROM session_message"
     )
     legacy = (
         "SELECT id, session_id, time_created, data, json_extract(data,'$.role'),"
@@ -178,9 +178,7 @@ def _message_cte(tables: set[str]) -> str:
     if "session_message" in tables:
         branches = [v2]
         if "message" in tables:
-            branches.append(
-                f"{legacy} WHERE id NOT IN (SELECT id FROM session_message)"
-            )
+            branches.append(f"{legacy} WHERE id NOT IN (SELECT id FROM session_message)")
     else:
         branches = [legacy]
     return f"WITH src({_MESSAGE_COLUMNS}) AS ({' UNION ALL '.join(branches)}) "
@@ -258,9 +256,7 @@ class OpenCodeTelemetry:
 
     @staticmethod
     def _tables(conn: sqlite3.Connection) -> set[str]:
-        return {row[0] for row in conn.execute(
-            "SELECT name FROM sqlite_master WHERE type='table'"
-        )}
+        return {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
 
     def _missing_columns(self, conn: sqlite3.Connection) -> set[str]:
         """What this opencode build lacks for us to read it at all.
@@ -277,9 +273,7 @@ class OpenCodeTelemetry:
         if "session_message" not in tables and "message" not in tables:
             return {"message table"}
         session_table = (
-            "session_v2" if "session_v2" in tables
-            else "session" if "session" in tables
-            else None
+            "session_v2" if "session_v2" in tables else "session" if "session" in tables else None
         )
         if session_table is None:
             return {"session table"}
@@ -362,11 +356,12 @@ class OpenCodeTelemetry:
             f" FROM src m WHERE {_ASSISTANT} AND m.time_created >= ?",
             (month,),
         ).fetchone()[0]
-        out.today_sessions = int(conn.execute(
-            f"{messages} SELECT COUNT(DISTINCT session_id) FROM src"
-            " WHERE time_created >= ?",
-            (today,),
-        ).fetchone()[0])
+        out.today_sessions = int(
+            conn.execute(
+                f"{messages} SELECT COUNT(DISTINCT session_id) FROM src WHERE time_created >= ?",
+                (today,),
+            ).fetchone()[0]
+        )
 
         # Tokens per day, keyed by local date, for the panel's 7-day chart.
         days: dict[str, int] = {}
@@ -381,9 +376,7 @@ class OpenCodeTelemetry:
                 days[day] = days.get(day, 0) + tokens
         out.recent_days = [
             {
-                "date": (datetime.now().astimezone() - timedelta(days=offset)).strftime(
-                    "%Y-%m-%d"
-                ),
+                "date": (datetime.now().astimezone() - timedelta(days=offset)).strftime("%Y-%m-%d"),
                 "messageCount": days.get(
                     (datetime.now().astimezone() - timedelta(days=offset)).strftime("%Y-%m-%d"),
                     0,
@@ -430,8 +423,11 @@ class OpenCodeTelemetry:
         out.by_model = {
             model: bucket
             for model, bucket in out.by_model.items()
-            if bucket.input_tokens or bucket.output_tokens
-            or bucket.reasoning or bucket.cache_read or bucket.cache_write
+            if bucket.input_tokens
+            or bucket.output_tokens
+            or bucket.reasoning
+            or bucket.cache_read
+            or bucket.cache_write
         }
 
         # Today's split per model, same measure as the all-time one.
@@ -528,9 +524,7 @@ class OpenCodeTelemetry:
             entry.variant = _model_variant(entry.model)
 
     @staticmethod
-    def _count_prompts(
-        conn: sqlite3.Connection, source: str, since: int | None = None
-    ) -> int:
+    def _count_prompts(conn: sqlite3.Connection, source: str, since: int | None = None) -> int:
         """Assistant messages are opencode's unit of work. Reading the JSON
         payload is the one query that scales with history; the caller caches
         its result by database mtime. `source` is the normalized message CTE,

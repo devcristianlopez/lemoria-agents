@@ -20,9 +20,7 @@ def _env_path(name: str, default: Path) -> Path:
 @dataclass
 class Settings:
     opencode_agents_dir: Path = field(
-        default_factory=lambda: _env_path(
-            "LEMORIA_OPENCODE_AGENTS_DIR", Path("./.opencode/agents")
-        )
+        default_factory=lambda: _env_path("LEMORIA_OPENCODE_AGENTS_DIR", Path("./.opencode/agents"))
     )
 
 

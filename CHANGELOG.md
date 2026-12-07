@@ -20,6 +20,16 @@ agentes, las skills, el instalador y la telemetría.
   `~/.config/lemoria/agents.key` (`0600`).
 - `lemoria agent sync` valida el frontmatter de los agentes y sale con error si
   alguno no parsea.
+- Los 8 agentes y las 8 skills viajan dentro del wheel (`lemoria/bundled/`), así
+  que instalar el paquete no requiere clonar el repo.
+- `lemoria install-agents [--dir] [--dry-run]` despliega esas definiciones en
+  `~/.config/opencode` (o el directorio indicado) y sobrescribe la copia vieja al
+  actualizar.
+- CI: matriz 3.11–3.14, `ruff check`, `ruff format --check`, `shellcheck`,
+  cobertura con gate en 75% y un job que construye el wheel, verifica que lleve
+  los 8 agentes y 8 skills, y lo instala en un venv limpio.
+- `release.yml`: un tag `v*` construye sdist y wheel, publica en PyPI con trusted
+  publishing y crea el GitHub Release con la sección del CHANGELOG.
 
 ### Changed
 - El paquete pasa de `lemoria` 0.3.0 a `lemoria-agents` 0.1.0. El comando

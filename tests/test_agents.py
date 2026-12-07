@@ -10,6 +10,8 @@ import yaml
 
 from lemoria.agents import (
     AgentSync,
+    bundled_root,
+    install_bundled,
     parse_agent,
     set_frontmatter_field,
 )
@@ -71,62 +73,113 @@ def opencode_db(tmp_path):
             # Same agent, older session, model id that sorts last as a string.
             # Any implementation using MAX(model) reports this one.
             (
-                "s4", "orchestrator",
+                "s4",
+                "orchestrator",
                 json.dumps({"id": "zzz-stale", "providerID": "opencode", "variant": "low"}),
-                0.0, None, now - 1000, now - 86_400_000, 1, 1,
+                0.0,
+                None,
+                now - 1000,
+                now - 86_400_000,
+                1,
+                1,
             ),
             # 30 days old, on a model of its own. A date filter on the
             # per-model aggregate would drop it; the panel's own manifest
             # calls that section the all-time breakdown, so it must survive.
             (
-                "s5", "orchestrator",
+                "s5",
+                "orchestrator",
                 json.dumps({"id": "ancient", "providerID": "opencode"}),
-                0.0, None, now - 2_592_000_000, now - 2_592_000_000, 7, 3,
+                0.0,
+                None,
+                now - 2_592_000_000,
+                now - 2_592_000_000,
+                7,
+                3,
             ),
         ],
     )
+
     # Messages carry the token accounting in the real database, so the fixture
     # mirrors the session split onto them. A user turn is present too: only
     # assistant rows have tokens, and the prompt count must not move when one
     # is added.
     def assistant(mid, sid, ts, provider, model_id, tokens, agent):
         return (
-            mid, sid, ts, json.dumps({
-                "role": "assistant", "agent": agent,
-                "providerID": provider, "modelID": model_id,
-                "tokens": tokens, "cost": 0.0,
-            }),
+            mid,
+            sid,
+            ts,
+            json.dumps(
+                {
+                    "role": "assistant",
+                    "agent": agent,
+                    "providerID": provider,
+                    "modelID": model_id,
+                    "tokens": tokens,
+                    "cost": 0.0,
+                }
+            ),
         )
 
     conn.executemany(
         "INSERT INTO message (id, session_id, time_created, data) VALUES (?,?,?,?)",
         [
             # s1: 100 in + 50 out = 150, on big-pickle.
-            assistant("a1", "s1", now, "opencode", "big-pickle",
-                      {"input": 100, "output": 50, "reasoning": 7,
-                       "cache": {"read": 0, "write": 0}}, "orchestrator"),
+            assistant(
+                "a1",
+                "s1",
+                now,
+                "opencode",
+                "big-pickle",
+                {"input": 100, "output": 50, "reasoning": 7, "cache": {"read": 0, "write": 0}},
+                "orchestrator",
+            ),
             ("u1", "s1", now, json.dumps({"role": "user", "agent": "orchestrator"})),
             # s2: 200 + 20 = 220.
-            assistant("a2", "s2", now, "opencode", "big-pickle",
-                      {"input": 200, "output": 20, "reasoning": 0,
-                       "cache": {"read": 0, "write": 0}}, "review-agent"),
+            assistant(
+                "a2",
+                "s2",
+                now,
+                "opencode",
+                "big-pickle",
+                {"input": 200, "output": 20, "reasoning": 0, "cache": {"read": 0, "write": 0}},
+                "review-agent",
+            ),
             # s3: 300 + 30 = 330, a day old.
-            assistant("a3", "s3", now - 86_400_000, "opencode", "big-pickle",
-                      {"input": 300, "output": 30, "reasoning": 3,
-                       "cache": {"read": 0, "write": 0}}, "review-agent"),
+            assistant(
+                "a3",
+                "s3",
+                now - 86_400_000,
+                "opencode",
+                "big-pickle",
+                {"input": 300, "output": 30, "reasoning": 3, "cache": {"read": 0, "write": 0}},
+                "review-agent",
+            ),
             # s4: 1 + 1 = 2, on a model that sorts last as a string. Any
             # implementation that takes the alphabetically last model is wrong
             # here. Its message is older than a1, so the last-used rule names
             # big-pickle too: both rules agree on this fixture.
-            assistant("a4", "s4", now - 1000, "opencode", "zzz-stale",
-                      {"input": 1, "output": 1, "reasoning": 0,
-                       "cache": {"read": 0, "write": 0}}, "orchestrator"),
+            assistant(
+                "a4",
+                "s4",
+                now - 1000,
+                "opencode",
+                "zzz-stale",
+                {"input": 1, "output": 1, "reasoning": 0, "cache": {"read": 0, "write": 0}},
+                "orchestrator",
+            ),
             # s5: 7 + 3 = 10, 30 days old, on a model of its own. A date filter
             # on the per-model aggregate would drop it; the panel's own manifest
             # calls that section the all-time breakdown, so it must survive.
-            assistant("a5", "s5", now - 2_592_000_000, "opencode", "ancient",
-                      {"input": 7, "output": 3, "reasoning": 0,
-                       "cache": {"read": 0, "write": 0}}, "orchestrator"),
+            assistant(
+                "a5",
+                "s5",
+                now - 2_592_000_000,
+                "opencode",
+                "ancient",
+                {"input": 7, "output": 3, "reasoning": 0, "cache": {"read": 0, "write": 0}},
+                "orchestrator",
+            ),
         ],
     )
     conn.commit()
@@ -160,20 +213,30 @@ def opencode_db_model_switch(tmp_path):
 
     def assistant(mid, ts, provider, model_id, input_tokens):
         return (
-            mid, "s1", ts, json.dumps({
-                "role": "assistant", "agent": "orchestrator",
-                "providerID": provider, "modelID": model_id,
-                "tokens": {"input": input_tokens, "output": 0, "reasoning": 0,
-                           "cache": {"read": 0, "write": 0}},
-            }),
+            mid,
+            "s1",
+            ts,
+            json.dumps(
+                {
+                    "role": "assistant",
+                    "agent": "orchestrator",
+                    "providerID": provider,
+                    "modelID": model_id,
+                    "tokens": {
+                        "input": input_tokens,
+                        "output": 0,
+                        "reasoning": 0,
+                        "cache": {"read": 0, "write": 0},
+                    },
+                }
+            ),
         )
 
     conn.executemany(
         "INSERT INTO message (id, session_id, time_created, data) VALUES (?,?,?,?)",
         [
             # Abandoned a week ago, but far heavier: 10 000 tokens.
-            assistant("m-old", now - 7 * 86_400_000,
-                      "opencode", "big-pickle", 10_000),
+            assistant("m-old", now - 7 * 86_400_000, "opencode", "big-pickle", 10_000),
             # What the agent actually runs now: 100 tokens.
             assistant("m-new", now, "deepseek", "deepseek-flash", 100),
         ],
@@ -212,8 +275,9 @@ def _build_v2_db(path, legacy_messages=None):
         ],
     )
 
-    def message(mid, sid, seq, ts, mtype, *, tokens=None,
-                agent="orchestrator", model_id="big-pickle"):
+    def message(
+        mid, sid, seq, ts, mtype, *, tokens=None, agent="orchestrator", model_id="big-pickle"
+    ):
         data = {
             "agent": agent,
             "model": {"id": model_id, "providerID": "opencode", "variant": "default"},
@@ -227,19 +291,46 @@ def _build_v2_db(path, legacy_messages=None):
         " time_updated, data) VALUES (?,?,?,?,?,?,?)",
         [
             # 1000 + 500 + 10 reasoning + 20 + 5 = 1535, today.
-            message("v-m1", "v1", 1, now, "assistant",
-                    tokens={"input": 1000, "output": 500, "reasoning": 10,
-                            "cache": {"read": 20, "write": 5}}),
+            message(
+                "v-m1",
+                "v1",
+                1,
+                now,
+                "assistant",
+                tokens={
+                    "input": 1000,
+                    "output": 500,
+                    "reasoning": 10,
+                    "cache": {"read": 20, "write": 5},
+                },
+            ),
             message("v-u1", "v1", 2, now, "user"),
             # 2000 + 300 = 2300, today, on another model and agent.
-            message("v-m2", "v2", 1, now, "assistant", agent="review-agent",
-                    model_id="gpt-5.5",
-                    tokens={"input": 2000, "output": 300, "reasoning": 0,
-                            "cache": {"read": 0, "write": 0}}),
+            message(
+                "v-m2",
+                "v2",
+                1,
+                now,
+                "assistant",
+                agent="review-agent",
+                model_id="gpt-5.5",
+                tokens={
+                    "input": 2000,
+                    "output": 300,
+                    "reasoning": 0,
+                    "cache": {"read": 0, "write": 0},
+                },
+            ),
             # 7 + 3 = 10, last month: all-time only.
-            message("v-m3", "v3", 1, old, "assistant", model_id="ancient",
-                    tokens={"input": 7, "output": 3, "reasoning": 0,
-                            "cache": {"read": 0, "write": 0}}),
+            message(
+                "v-m3",
+                "v3",
+                1,
+                old,
+                "assistant",
+                model_id="ancient",
+                tokens={"input": 7, "output": 3, "reasoning": 0, "cache": {"read": 0, "write": 0}},
+            ),
             # Not an assistant turn: must not count as a prompt or spend.
             message("v-model", "v1", 3, now, "model-switched"),
         ],
@@ -250,8 +341,7 @@ def _build_v2_db(path, legacy_messages=None):
             " time_created integer, data text)"
         )
         conn.executemany(
-            "INSERT INTO message (id, session_id, time_created, data)"
-            " VALUES (?,?,?,?)",
+            "INSERT INTO message (id, session_id, time_created, data) VALUES (?,?,?,?)",
             legacy_messages,
         )
     conn.commit()
@@ -282,8 +372,8 @@ class TestParsing:
         agent = tmp_path / "reviewer.md"
         agent.write_text(
             "---\nmode: subagent\npermissions:\n"
-            "  - action: shell\n    resource: \"*\"\n    effect: deny\n"
-            "  - action: edit\n    resource: \"*\"\n    effect: deny\n"
+            '  - action: shell\n    resource: "*"\n    effect: deny\n'
+            '  - action: edit\n    resource: "*"\n    effect: deny\n'
             "---\n\nbody\n",
             encoding="utf-8",
         )
@@ -457,18 +547,14 @@ class TestTelemetry:
         assert by_model == telemetry.total_tokens
         assert by_agent == telemetry.total_tokens
 
-    def test_agent_model_is_the_last_used_not_the_all_time_heaviest(
-        self, opencode_db_model_switch
-    ):
+    def test_agent_model_is_the_last_used_not_the_all_time_heaviest(self, opencode_db_model_switch):
         """The reported model is what the agent runs now.
 
         The heaviest model can be one the user abandoned days ago, so taking
         the top of the volume ranking names the wrong model forever. The
         ranking itself stays: it is the order the CLI and panel iterate.
         """
-        entry = OpenCodeTelemetry(opencode_db_model_switch).read().by_agent[
-            "orchestrator"
-        ]
+        entry = OpenCodeTelemetry(opencode_db_model_switch).read().by_agent["orchestrator"]
 
         assert entry.model == "deepseek/deepseek-flash"
         assert list(entry.models) == [
@@ -502,26 +588,57 @@ class TestTelemetry:
         now_ms = int(midnight * 1000)
         conn.execute(
             "INSERT INTO session VALUES (?,?,?,?,?,?,?)",
-            ("night", "orchestrator", '{"id":"m","providerID":"opencode"}',
-             0.0, None, int(started * 1000), now_ms),
+            (
+                "night",
+                "orchestrator",
+                '{"id":"m","providerID":"opencode"}',
+                0.0,
+                None,
+                int(started * 1000),
+                now_ms,
+            ),
         )
         conn.executemany(
             "INSERT INTO message VALUES (?,?,?,?)",
             [
                 # Before midnight.
-                ("before", "night", int(started * 1000) + 60_000, json.dumps({
-                    "role": "assistant", "agent": "orchestrator",
-                    "providerID": "opencode", "modelID": "m",
-                    "tokens": {"input": 1000, "output": 500,
-                               "cache": {"read": 0, "write": 0}},
-                })),
+                (
+                    "before",
+                    "night",
+                    int(started * 1000) + 60_000,
+                    json.dumps(
+                        {
+                            "role": "assistant",
+                            "agent": "orchestrator",
+                            "providerID": "opencode",
+                            "modelID": "m",
+                            "tokens": {
+                                "input": 1000,
+                                "output": 500,
+                                "cache": {"read": 0, "write": 0},
+                            },
+                        }
+                    ),
+                ),
                 # After midnight, same session.
-                ("after", "night", now_ms, json.dumps({
-                    "role": "assistant", "agent": "orchestrator",
-                    "providerID": "opencode", "modelID": "m",
-                    "tokens": {"input": 200, "output": 100,
-                               "cache": {"read": 0, "write": 0}},
-                })),
+                (
+                    "after",
+                    "night",
+                    now_ms,
+                    json.dumps(
+                        {
+                            "role": "assistant",
+                            "agent": "orchestrator",
+                            "providerID": "opencode",
+                            "modelID": "m",
+                            "tokens": {
+                                "input": 200,
+                                "output": 100,
+                                "cache": {"read": 0, "write": 0},
+                            },
+                        }
+                    ),
+                ),
             ],
         )
         conn.commit()
@@ -602,26 +719,46 @@ class TestTelemetryV2:
     def test_a_message_present_in_both_tables_is_counted_once(self, tmp_path):
         now = int(time.time() * 1000)
         duplicate = (
-            "v-m1", "v1", now, json.dumps({
-                "role": "assistant", "agent": "orchestrator",
-                "providerID": "opencode", "modelID": "big-pickle",
-                # Deliberately different from the v2 row: if this branch is
-                # counted too, the total is wrong by 999999.
-                "tokens": {"input": 999_999, "output": 0, "reasoning": 0,
-                           "cache": {"read": 0, "write": 0}},
-            }),
+            "v-m1",
+            "v1",
+            now,
+            json.dumps(
+                {
+                    "role": "assistant",
+                    "agent": "orchestrator",
+                    "providerID": "opencode",
+                    "modelID": "big-pickle",
+                    # Deliberately different from the v2 row: if this branch is
+                    # counted too, the total is wrong by 999999.
+                    "tokens": {
+                        "input": 999_999,
+                        "output": 0,
+                        "reasoning": 0,
+                        "cache": {"read": 0, "write": 0},
+                    },
+                }
+            ),
         )
         legacy_only = (
-            "l-1", "v1", now, json.dumps({
-                "role": "assistant", "agent": "orchestrator",
-                "providerID": "opencode", "modelID": "legacy-model",
-                "tokens": {"input": 100, "output": 20, "reasoning": 0,
-                           "cache": {"read": 0, "write": 0}},
-            }),
+            "l-1",
+            "v1",
+            now,
+            json.dumps(
+                {
+                    "role": "assistant",
+                    "agent": "orchestrator",
+                    "providerID": "opencode",
+                    "modelID": "legacy-model",
+                    "tokens": {
+                        "input": 100,
+                        "output": 20,
+                        "reasoning": 0,
+                        "cache": {"read": 0, "write": 0},
+                    },
+                }
+            ),
         )
-        path = _build_v2_db(
-            tmp_path / "mixed.db", legacy_messages=[duplicate, legacy_only]
-        )
+        path = _build_v2_db(tmp_path / "mixed.db", legacy_messages=[duplicate, legacy_only])
 
         telemetry = OpenCodeTelemetry(path).read()
 
@@ -642,9 +779,7 @@ class TestUsageCommand:
 
         from lemoria.cli import cli
 
-        monkeypatch.setattr(
-            "lemoria.opencode_telemetry.default_db_path", lambda: opencode_db
-        )
+        monkeypatch.setattr("lemoria.opencode_telemetry.default_db_path", lambda: opencode_db)
         result = CliRunner().invoke(cli, ["usage", "--json"])
         assert result.exit_code == 0
         payload = json.loads(result.output)
@@ -662,9 +797,7 @@ class TestUsageCommand:
 
         from lemoria.cli import cli
 
-        monkeypatch.setattr(
-            "lemoria.opencode_telemetry.default_db_path", lambda: opencode_db
-        )
+        monkeypatch.setattr("lemoria.opencode_telemetry.default_db_path", lambda: opencode_db)
         payload = json.loads(CliRunner().invoke(cli, ["usage", "--json"]).output)
         totals = [m["tokens"] for m in payload["byModel"]]
         assert totals == sorted(totals, reverse=True)
@@ -684,9 +817,7 @@ class TestUsageCommand:
 
         from lemoria.cli import cli
 
-        monkeypatch.setattr(
-            "lemoria.opencode_telemetry.default_db_path", lambda: opencode_db
-        )
+        monkeypatch.setattr("lemoria.opencode_telemetry.default_db_path", lambda: opencode_db)
         result = CliRunner().invoke(cli, ["usage"])
         assert result.exit_code == 0
         assert "By model" in result.output
@@ -754,9 +885,7 @@ class TestOmarchyRecord:
         assert agents["orchestrator"]["model"] == "opencode/big-pickle"
         assert "opencode/big-pickle" in agents["orchestrator"]["models"]
 
-    def test_panel_model_is_the_last_used_not_the_heaviest(
-        self, opencode_db_model_switch
-    ):
+    def test_panel_model_is_the_last_used_not_the_heaviest(self, opencode_db_model_switch):
         """The panel inherits the same rule as `agent status`: the record's
         `model` is the latest assistant turn, while `models` stays
         heaviest-first for the breakdown."""
@@ -921,7 +1050,10 @@ class TestTimerUnits:
         assert service.name == "lemoria-codex-stabilize.service"
         assert path.name == "lemoria-codex-stabilize.path"
         assert "omarchy stabilize-codex" in service.read_text()
-        assert str(tmp_path / "state" / "omarchy" / "agents" / "usage" / "codex.json") in path.read_text()
+        assert (
+            str(tmp_path / "state" / "omarchy" / "agents" / "usage" / "codex.json")
+            in path.read_text()
+        )
 
     def test_creates_the_directory(self, tmp_path):
         from lemoria.omarchy import install_timer
@@ -955,16 +1087,21 @@ class TestCodexStabilizer:
 
         record = tmp_path / "codex.json"
         cache = tmp_path / "cache.json"
-        record.write_text(json.dumps({
-            "id": "codex",
-            "ready": True,
-            "todayTotalTokens": 100,
-            "totalPrompts": 2,
-            "usageStatusText": "",
-            "authHelpText": "Run `codex login` to authenticate.",
-            "tierLabel": "plus",
-            "limits": [{"label": "5h window", "percent": 0.5}],
-        }), encoding="utf-8")
+        record.write_text(
+            json.dumps(
+                {
+                    "id": "codex",
+                    "ready": True,
+                    "todayTotalTokens": 100,
+                    "totalPrompts": 2,
+                    "usageStatusText": "",
+                    "authHelpText": "Run `codex login` to authenticate.",
+                    "tierLabel": "plus",
+                    "limits": [{"label": "5h window", "percent": 0.5}],
+                }
+            ),
+            encoding="utf-8",
+        )
 
         changed, message = stabilize_codex_record(record, cache)
         assert changed is True
@@ -978,21 +1115,31 @@ class TestCodexStabilizer:
 
         record = tmp_path / "codex.json"
         cache = tmp_path / "cache.json"
-        cache.write_text(json.dumps({
-            "schemaVersion": 1,
-            "limits": [{"label": "5h window", "percent": 0.62}],
-            "tierLabel": "plus",
-        }), encoding="utf-8")
-        record.write_text(json.dumps({
-            "id": "codex",
-            "ready": True,
-            "todayTotalTokens": 100,
-            "totalPrompts": 2,
-            "usageStatusText": "Codex limits unavailable",
-            "authHelpText": "account/read",
-            "tierLabel": "",
-            "limits": [],
-        }), encoding="utf-8")
+        cache.write_text(
+            json.dumps(
+                {
+                    "schemaVersion": 1,
+                    "limits": [{"label": "5h window", "percent": 0.62}],
+                    "tierLabel": "plus",
+                }
+            ),
+            encoding="utf-8",
+        )
+        record.write_text(
+            json.dumps(
+                {
+                    "id": "codex",
+                    "ready": True,
+                    "todayTotalTokens": 100,
+                    "totalPrompts": 2,
+                    "usageStatusText": "Codex limits unavailable",
+                    "authHelpText": "account/read",
+                    "tierLabel": "",
+                    "limits": [],
+                }
+            ),
+            encoding="utf-8",
+        )
 
         changed, _ = stabilize_codex_record(record, cache)
         fixed = json.loads(record.read_text())
@@ -1005,7 +1152,9 @@ class TestCodexStabilizer:
     def test_missing_codex_record_is_a_noop(self, tmp_path):
         from lemoria.omarchy import stabilize_codex_record
 
-        changed, message = stabilize_codex_record(tmp_path / "missing.json", tmp_path / "cache.json")
+        changed, message = stabilize_codex_record(
+            tmp_path / "missing.json", tmp_path / "cache.json"
+        )
         assert changed is False
         assert "missing" in message
 
@@ -1013,11 +1162,20 @@ class TestCodexStabilizer:
         from lemoria.omarchy import stabilize_codex_record
 
         record = tmp_path / "codex.json"
-        record.write_text(json.dumps({
-            "id": "codex", "ready": False, "todayTotalTokens": 0,
-            "totalPrompts": 0, "usageStatusText": "Codex limits unavailable",
-            "authHelpText": "account/read", "limits": [],
-        }), encoding="utf-8")
+        record.write_text(
+            json.dumps(
+                {
+                    "id": "codex",
+                    "ready": False,
+                    "todayTotalTokens": 0,
+                    "totalPrompts": 0,
+                    "usageStatusText": "Codex limits unavailable",
+                    "authHelpText": "account/read",
+                    "limits": [],
+                }
+            ),
+            encoding="utf-8",
+        )
         changed, _ = stabilize_codex_record(record, tmp_path / "cache.json")
         fixed = json.loads(record.read_text())
         assert changed is False
@@ -1027,11 +1185,21 @@ class TestCodexStabilizer:
         from lemoria.omarchy import stabilize_codex_record
 
         record = tmp_path / "codex.json"
-        record.write_text(json.dumps({
-            "id": "codex", "ready": True, "todayTotalTokens": "many",
-            "totalPrompts": {}, "todayPrompts": [], "usageStatusText": "",
-            "authHelpText": "account/read", "limits": [],
-        }), encoding="utf-8")
+        record.write_text(
+            json.dumps(
+                {
+                    "id": "codex",
+                    "ready": True,
+                    "todayTotalTokens": "many",
+                    "totalPrompts": {},
+                    "todayPrompts": [],
+                    "usageStatusText": "",
+                    "authHelpText": "account/read",
+                    "limits": [],
+                }
+            ),
+            encoding="utf-8",
+        )
         changed, _ = stabilize_codex_record(record, tmp_path / "cache.json")
         assert changed is False
 
@@ -1064,10 +1232,10 @@ class TestPluginInstall:
         assert "model is current/configured" in panel
         assert 'text: "Agents"' in panel
         assert 'usage.agents.length + " known' in panel
-        assert 'readonly property bool active: Number(entry.activeSessions || 0) > 0' in panel
+        assert "readonly property bool active: Number(entry.activeSessions || 0) > 0" in panel
         assert "readonly property string observedModel" in panel
         assert "readonly property bool observedDiffers" in panel
-        assert 'root.shortModel(row.configuredModel)' in panel
+        assert "root.shortModel(row.configuredModel)" in panel
         assert '" · obs " + root.shortModel(row.observedModel)' in panel
         assert "onPressed: function(buttonCode)" in widget_button
         assert "if (buttonCode === Qt.MiddleButton) root.toggle()" in widget_button
@@ -1097,7 +1265,9 @@ class TestPluginInstall:
         assert other.exists()
         assert uninstall_plugin(destination) is False
 
-    def test_install_one_shot_record_uses_current_agent_metadata(self, tmp_path, opencode_db, monkeypatch):
+    def test_install_one_shot_record_uses_current_agent_metadata(
+        self, tmp_path, opencode_db, monkeypatch
+    ):
         from click.testing import CliRunner
 
         from lemoria.cli import cli
@@ -1200,8 +1370,9 @@ class TestUninstall:
         from lemoria.opencode_telemetry import OpenCodeTelemetry
 
         records = tmp_path / "usage"
-        write_record(build_record(OpenCodeTelemetry(tmp_path / "absent.db").read()),
-                     records / "lemoria.json")
+        write_record(
+            build_record(OpenCodeTelemetry(tmp_path / "absent.db").read()), records / "lemoria.json"
+        )
 
         monkeypatch.setattr("lemoria.omarchy.default_unit_dir", lambda: tmp_path / "units")
         monkeypatch.setattr("lemoria.omarchy.default_record_dir", lambda: records)
@@ -1218,11 +1389,14 @@ class TestTimerArmed:
     tests pin the one signal that does discriminate.
     """
 
-    @pytest.mark.parametrize("substate, expected", [
-        ("waiting", True),   # armed, fires on the next elapse
-        ("dead", False),     # not started
-        ("elapsed", False),  # active but nothing queued: the bug
-    ])
+    @pytest.mark.parametrize(
+        "substate, expected",
+        [
+            ("waiting", True),  # armed, fires on the next elapse
+            ("dead", False),  # not started
+            ("elapsed", False),  # active but nothing queued: the bug
+        ],
+    )
     def test_reads_substate(self, monkeypatch, substate, expected):
         import subprocess
 
@@ -1231,10 +1405,12 @@ class TestTimerArmed:
 
         monkeypatch.setattr(subprocess, "run", lambda *a, **kw: Result())
         from lemoria.cli import _timer_armed
+
         assert _timer_armed() is expected
 
     def test_absent_systemctl_is_not_armed(self, monkeypatch):
         import lemoria.cli
+
         monkeypatch.setattr("shutil.which", lambda name: None)
         assert lemoria.cli._timer_armed() is False
 
@@ -1260,15 +1436,19 @@ class TestStatusSurvivesOpencodeBuiltins:
         from lemoria.opencode_telemetry import AgentUsage, Telemetry
 
         definitions = [
-            AgentDefinition(name=name, path=Path(f"/tmp/{name}.md"))
-            for name in agent_names
+            AgentDefinition(name=name, path=Path(f"/tmp/{name}.md")) for name in agent_names
         ]
         telemetry = Telemetry(available=True, reason=None)
         for name in telemetry_agents:
             telemetry.by_agent[name] = AgentUsage(
-                name=name, model="opencode/big-pickle", variant="default",
-                sessions=3, subagent_sessions=1, active_sessions=0,
-                tokens=1000, cost=0.0,
+                name=name,
+                model="opencode/big-pickle",
+                variant="default",
+                sessions=3,
+                subagent_sessions=1,
+                active_sessions=0,
+                tokens=1000,
+                cost=0.0,
             )
         monkeypatch.setattr(cli.AgentSync, "discover", lambda self: definitions)
         monkeypatch.setattr(
@@ -1352,19 +1532,41 @@ class TestReportedModelAndActivity:
         conn.executemany(
             "INSERT INTO message (id, session_id, time_created, data) VALUES (?,?,?,?)",
             [
-                ("m1", "a", now, json.dumps({
-                    "role": "assistant", "agent": "review-agent",
-                    "providerID": "opencode", "modelID": "m",
-                    "tokens": {"input": 500, "output": 50, "reasoning": 0,
-                               "cache": {"read": 0, "write": 0}},
-                })),
+                (
+                    "m1",
+                    "a",
+                    now,
+                    json.dumps(
+                        {
+                            "role": "assistant",
+                            "agent": "review-agent",
+                            "providerID": "opencode",
+                            "modelID": "m",
+                            "tokens": {
+                                "input": 500,
+                                "output": 50,
+                                "reasoning": 0,
+                                "cache": {"read": 0, "write": 0},
+                            },
+                        }
+                    ),
+                ),
                 # `output` missing and no `cache` object at all: both paths must
                 # read as 0 instead of poisoning the sum.
-                ("m2", "a", now, json.dumps({
-                    "role": "assistant", "agent": "review-agent",
-                    "providerID": "opencode", "modelID": "m",
-                    "tokens": {"input": 700},
-                })),
+                (
+                    "m2",
+                    "a",
+                    now,
+                    json.dumps(
+                        {
+                            "role": "assistant",
+                            "agent": "review-agent",
+                            "providerID": "opencode",
+                            "modelID": "m",
+                            "tokens": {"input": 700},
+                        }
+                    ),
+                ),
             ],
         )
         conn.commit()
@@ -1396,3 +1598,58 @@ class TestReportedModelAndActivity:
         destination = tmp_path / "usage" / "lemoria.json"
         _write(_build(OpenCodeTelemetry(opencode_db).read()), destination)
         assert destination.stat().st_mode & 0o077 == 0
+
+
+class TestInstallBundled:
+    """`lemoria install-agents` deploys the packaged definitions."""
+
+    def _source(self, tmp_path: Path) -> Path:
+        source = tmp_path / "bundled"
+        (source / "agents").mkdir(parents=True)
+        (source / "skills" / "demo").mkdir(parents=True)
+        (source / "agents" / "orchestrator.md").write_text("---\nmode: primary\n---\n")
+        (source / "agents" / "review-agent.md").write_text("---\nmode: subagent\n---\n")
+        (source / "skills" / "demo" / "SKILL.md").write_text("---\nname: demo\n---\n")
+        return source
+
+    def test_it_copies_agents_and_skills(self, tmp_path: Path):
+        target = tmp_path / "opencode"
+        report = install_bundled(target, source=self._source(tmp_path))
+
+        assert report == {"agents": ["orchestrator.md", "review-agent.md"], "skills": ["demo"]}
+        assert (target / "agents" / "orchestrator.md").is_file()
+        assert (target / "skills" / "demo" / "SKILL.md").is_file()
+
+    def test_dry_run_writes_nothing(self, tmp_path: Path):
+        target = tmp_path / "opencode"
+        report = install_bundled(target, source=self._source(tmp_path), dry_run=True)
+
+        assert len(report["agents"]) == 2
+        assert not target.exists()
+
+    def test_it_overwrites_an_older_copy(self, tmp_path: Path):
+        target = tmp_path / "opencode"
+        (target / "agents").mkdir(parents=True)
+        stale = target / "agents" / "orchestrator.md"
+        stale.write_text("old")
+
+        install_bundled(target, source=self._source(tmp_path))
+
+        assert stale.read_text() == "---\nmode: primary\n---\n"
+
+    def test_a_source_without_definitions_is_an_error(self, tmp_path: Path):
+        empty = tmp_path / "bundled"
+        (empty / "agents").mkdir(parents=True)
+        (empty / "skills").mkdir(parents=True)
+
+        with pytest.raises(FileNotFoundError):
+            install_bundled(tmp_path / "opencode", source=empty)
+
+    def test_bundled_root_finds_the_checkout(self):
+        """From a source tree the definitions are in `.opencode/`, not in the
+        wheel's `lemoria/bundled/`, and both are valid sources."""
+        root = bundled_root()
+
+        assert root is not None
+        assert (root / "agents").is_dir()
+        assert (root / "skills").is_dir()

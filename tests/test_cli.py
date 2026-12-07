@@ -53,7 +53,9 @@ class TestCLI:
         import shutil
 
         _stub_omarchy_install_side_effects(monkeypatch)
-        monkeypatch.setattr(shutil, "which", lambda name: None if name == "omarchy" else "/usr/bin/systemctl")
+        monkeypatch.setattr(
+            shutil, "which", lambda name: None if name == "omarchy" else "/usr/bin/systemctl"
+        )
 
         runner = CliRunner()
         result = runner.invoke(cli, ["omarchy", "install"])
@@ -71,7 +73,9 @@ class TestCLI:
         monkeypatch.setattr(
             subprocess,
             "run",
-            lambda *args, **kwargs: subprocess.CompletedProcess(args[0], 1, stdout="", stderr="disabled by policy"),
+            lambda *args, **kwargs: subprocess.CompletedProcess(
+                args[0], 1, stdout="", stderr="disabled by policy"
+            ),
         )
 
         runner = CliRunner()
@@ -89,7 +93,9 @@ def _stub_omarchy_install_side_effects(monkeypatch):
     monkeypatch.setattr(omarchy, "remove_legacy_agents_record", lambda: False)
     monkeypatch.setattr(omarchy, "install_plugin", lambda: "/tmp/plugin")
     monkeypatch.setattr(omarchy, "install_codex_stabilizer", lambda: ("/tmp/service", "/tmp/codex"))
-    monkeypatch.setattr(omarchy, "install_timer", lambda interval: ("/tmp/lemoria.service", "/tmp/lemoria.timer"))
+    monkeypatch.setattr(
+        omarchy, "install_timer", lambda interval: ("/tmp/lemoria.service", "/tmp/lemoria.timer")
+    )
     monkeypatch.setattr(omarchy, "build_record", lambda *args, **kwargs: {"ok": True})
     monkeypatch.setattr(omarchy, "write_record", lambda record: "/tmp/record.json")
     monkeypatch.setattr(omarchy, "stabilize_codex_record", lambda: (False, "unchanged"))
@@ -102,3 +108,21 @@ def _stub_omarchy_install_side_effects(monkeypatch):
             return {}
 
     monkeypatch.setattr(telemetry, "OpenCodeTelemetry", FakeTelemetry)
+
+
+class TestInstallAgentsCommand:
+    def test_dry_run_reports_the_bundle(self, tmp_path):
+        runner = CliRunner()
+        result = runner.invoke(cli, ["install-agents", "--dir", str(tmp_path), "--dry-run"])
+
+        assert result.exit_code == 0, result.output
+        assert "8 agent(s) and 8 skill(s)" in result.output
+        assert not (tmp_path / "agents").exists()
+
+    def test_it_deploys_the_bundle(self, tmp_path):
+        runner = CliRunner()
+        result = runner.invoke(cli, ["install-agents", "--dir", str(tmp_path)])
+
+        assert result.exit_code == 0, result.output
+        assert len(list((tmp_path / "agents").glob("*.md"))) == 8
+        assert len(list((tmp_path / "skills").glob("*/SKILL.md"))) == 8

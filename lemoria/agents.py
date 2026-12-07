@@ -207,7 +207,8 @@ def parse_agent(path: Path) -> AgentDefinition | None:
     if not permissions:
         permissions = _permissions_from_legacy(legacy_permission)
     permission = (
-        legacy_permission if isinstance(legacy_permission, dict)
+        legacy_permission
+        if isinstance(legacy_permission, dict)
         else _legacy_permission_from_permissions(permissions)
     )
     model, variant = split_model_variant(data.get("model"), data.get("variant"))
@@ -291,7 +292,9 @@ class AgentSync:
                 report["parsed"].append(path.stem)
         return report
 
-    def set_model(self, name: str, model: str | None, variant: str | None = None) -> AgentDefinition:
+    def set_model(
+        self, name: str, model: str | None, variant: str | None = None
+    ) -> AgentDefinition:
         """Point an agent at a model (or clear it) by editing its markdown.
 
         model=None with variant=None clears both, which restores inheritance
@@ -321,3 +324,65 @@ class AgentSync:
         if definition.model is None and effort is not None:
             raise ValueError("cannot set effort without a pinned model")
         return self.set_model(name, definition.model, effort)
+
+
+def bundled_root() -> Path | None:
+    """Where the agent and skill definitions live for this installation.
+
+    An installed wheel carries them under ``lemoria/bundled/``; a checkout has
+    them in ``.opencode/``. Both are valid sources for ``install-agents``, and
+    returning None lets the caller fail with a clear message instead of copying
+    from a directory that does not exist.
+    """
+    packaged = Path(__file__).parent / "bundled"
+    if (packaged / "agents").is_dir() and (packaged / "skills").is_dir():
+        return packaged
+    for parent in Path(__file__).resolve().parents:
+        candidate = parent / ".opencode"
+        if (candidate / "agents").is_dir() and (candidate / "skills").is_dir():
+            return candidate
+    return None
+
+
+def install_bundled(
+    target: Path,
+    source: Path | None = None,
+    dry_run: bool = False,
+) -> dict:
+    """Copy the agent and skill definitions into an OpenCode config directory.
+
+    Idempotent: every file is overwritten with the packaged copy, so re-running
+    after an upgrade leaves no stale definition behind. Returns the names that
+    were (or would be) written.
+    """
+    root = source if source is not None else bundled_root()
+    if root is None:
+        raise FileNotFoundError(
+            "no agent definitions found in this installation "
+            "(run from a checkout or reinstall lemoria-agents)"
+        )
+
+    agents_dir = root / "agents"
+    skills_dir = root / "skills"
+    agents = sorted(agents_dir.glob("*.md"))
+    skills = sorted(skills_dir.glob("*/SKILL.md"))
+    if not agents or not skills:
+        raise FileNotFoundError(f"no agent or skill definitions under {root}")
+
+    if not dry_run:
+        (target / "agents").mkdir(parents=True, exist_ok=True)
+        (target / "skills").mkdir(parents=True, exist_ok=True)
+
+    for path in agents:
+        if not dry_run:
+            (target / "agents" / path.name).write_bytes(path.read_bytes())
+    for path in skills:
+        if not dry_run:
+            destination = target / "skills" / path.parent.name / "SKILL.md"
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.write_bytes(path.read_bytes())
+
+    return {
+        "agents": [path.name for path in agents],
+        "skills": [path.parent.name for path in skills],
+    }

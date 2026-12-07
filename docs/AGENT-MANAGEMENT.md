@@ -160,7 +160,8 @@ La API de Python sí expone el borrado explícito, que es lo que cubren los test
 
 ```python
 from lemoria.agents import AgentSync
-AgentSync(session, agents_dir).set_model("review-agent", None)   # model=None, variant=None
+
+AgentSync(agents_dir).set_model("review-agent", None)  # model=None, variant=None
 ```
 
 ### Ver el estado

@@ -9,7 +9,8 @@
   <p align="center">
     <a href="https://img.shields.io/badge/python-3.11%2B-blue?style=flat-square&logo=python"><img src="https://img.shields.io/badge/python-3.11%2B-blue?style=flat-square&logo=python" alt="Python 3.11+" /></a>
     <a href="https://img.shields.io/badge/version-0.1.0-blue?style=flat-square"><img src="https://img.shields.io/badge/version-0.1.0-blue?style=flat-square" alt="0.1.0" /></a>
-    <a href="https://img.shields.io/badge/tests-159-brightgreen?style=flat-square&label=tests"><img src="https://img.shields.io/badge/tests-159-brightgreen?style=flat-square&label=tests" alt="159 tests" /></a>
+    <a href="https://img.shields.io/badge/tests-166-brightgreen?style=flat-square&label=tests"><img src="https://img.shields.io/badge/tests-166-brightgreen?style=flat-square&label=tests" alt="166 tests" /></a>
+    <a href="https://img.shields.io/badge/coverage-77%25-green?style=flat-square"><img src="https://img.shields.io/badge/coverage-77%25-green?style=flat-square" alt="77% coverage" /></a>
     <a href="https://img.shields.io/badge/license-MIT-green?style=flat-square"><img src="https://img.shields.io/badge/license-MIT-green?style=flat-square" alt="MIT" /></a>
   </p>
 </p>
@@ -60,7 +61,9 @@ cd lemoria-agents
 ```
 
 El instalador pide la API key, la guarda en `~/.config/lemoria/agents.key` con
-permisos `0600` y configura el MCP remoto. Después:
+permisos `0600` y configura el MCP remoto. Si instalás el paquete sin clonar el
+repo, `lemoria install-agents` deja las definiciones en `~/.config/opencode`.
+Después:
 
 ```bash
 mkdir ~/mi-api && cd ~/mi-api
@@ -112,6 +115,7 @@ defecto.
 ## Gestión de agentes
 
 ```bash
+lemoria install-agents             # copia agentes y skills a ~/.config/opencode
 lemoria agent list                 # agentes gestionados
 lemoria agent sync                 # valida los .md (frontmatter, permisos)
 lemoria agent status               # modelo efectivo, sesiones y tokens por agente
@@ -155,7 +159,7 @@ lemoria-agents/
 │   └── skills/               # 8 skills
 ├── installer/lib.sh          # Decisiones del instalador (testeables)
 ├── install.sh                # Instalador de 8 pasos
-├── tests/                    # 159 tests (pytest)
+├── tests/                    # 166 tests (pytest)
 └── docs/                     # Arquitectura, PRD, SDD, roadmap, agentes
 ```
 
@@ -168,7 +172,7 @@ lemoria-agents/
 | Configuración | PyYAML |
 | Telemetría | Lectura de `opencode.db` |
 | Agentes | OpenCode |
-| Tests | pytest (159) |
+| Tests | pytest (166) |
 | Lint | Ruff |
 | CI | GitHub Actions |
 

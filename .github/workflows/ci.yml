@@ -10,8 +10,9 @@ jobs:
   test:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
-        python-version: ["3.11", "3.12", "3.13"]
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
 
     steps:
       - uses: actions/checkout@v4
@@ -27,17 +28,75 @@ jobs:
         run: |
           pip install -e ".[dev]"
 
-      - name: Run tests
+      - name: Tests + coverage gate
         run: |
-          python -m pytest tests/ --cov=lemoria --cov-report=term-missing
+          python -m pytest tests/ --cov=lemoria --cov-report=term-missing --cov-fail-under=75
 
       - name: Lint
-        if: matrix.python-version == '3.13'
+        if: matrix.python-version == '3.14'
         run: |
           ruff check .
 
+      - name: Format
+        if: matrix.python-version == '3.14'
+        run: |
+          ruff format --check .
+
+      - name: Shellcheck
+        if: matrix.python-version == '3.14'
+        run: |
+          shellcheck install.sh installer/lib.sh
+
       - name: Upload coverage
-        if: matrix.python-version == '3.13'
+        if: matrix.python-version == '3.14'
         uses: codecov/codecov-action@v4
         with:
           fail_ci_if_error: false
+
+  package:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Build sdist and wheel
+        run: |
+          pip install build
+          python -m build --sdist --wheel --outdir dist
+
+      - name: Wheel carries the agent and skill definitions
+        run: |
+          python - <<'PY'
+          import glob
+          import sys
+          import zipfile
+
+          wheel = glob.glob("dist/*.whl")[0]
+          names = zipfile.ZipFile(wheel).namelist()
+          agents = [n for n in names if n.startswith("lemoria/bundled/agents/") and n.endswith(".md")]
+          skills = [n for n in names if n.startswith("lemoria/bundled/skills/") and n.endswith("/SKILL.md")]
+          print(f"{len(agents)} agents, {len(skills)} skills in {wheel}")
+          sys.exit(0 if len(agents) == 8 and len(skills) == 8 else 1)
+          PY
+
+      - name: Install the wheel in a clean venv and deploy the agents
+        run: |
+          python -m venv /tmp/clean
+          /tmp/clean/bin/pip install --upgrade pip
+          /tmp/clean/bin/pip install dist/*.whl
+          /tmp/clean/bin/lemoria --version
+          /tmp/clean/bin/lemoria install-agents --dir /tmp/oc
+          /tmp/clean/bin/lemoria agent sync --dir /tmp/oc/agents
+          test "$(ls /tmp/oc/agents/*.md | wc -l)" -eq 8
+          test "$(ls /tmp/oc/skills/*/SKILL.md | wc -l)" -eq 8
+
+      - name: Upload distributions
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
