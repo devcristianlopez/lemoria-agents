@@ -4,12 +4,12 @@
   "skills": [".opencode/skills", "~/.config/opencode/skills"],
   "mcp": {
     "lemoria": {
-      "type": "local",
-      "command": ["lemoria-mcp"],
-      "environment": {
-        "LEMORIA_API_URL": "https://api.lemoria.org",
-        "LEMORIA_API_KEY": "{env:LEMORIA_API_KEY}",
-        "LEMORIA_PROJECT_ID": "{env:LEMORIA_PROJECT_ID}"
+      "type": "remote",
+      "url": "https://mcp.lemoria.org/mcp",
+      "oauth": false,
+      "headers": {
+        "Authorization": "Bearer {file:~/.config/lemoria/agents.key}",
+        "X-Lemoria-Project-Id": "{file:~/.config/lemoria/agents.project}"
       },
       "enabled": true
     }
