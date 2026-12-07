@@ -36,6 +36,19 @@ cd lemoria-agents
 | 7 | Verifica `lemoria --version` |
 | 8 | Resumen y próximos comandos |
 
+## Instalar sin clonar el repo
+
+El wheel trae los agentes y las skills. Con el paquete instalado:
+
+```bash
+uv tool install lemoria-agents        # o: pip install lemoria-agents
+lemoria install-agents                # copia a ~/.config/opencode
+```
+
+`install-agents` acepta `--dir` para otro directorio de OpenCode y `--dry-run`
+para ver qué copiaría. Sobrescribe la copia anterior, así que después de un
+upgrade no quedan definiciones viejas mezcladas.
+
 ## Dos modos
 
 | Modo | Dónde quedan los agentes | Cuándo usarlo |

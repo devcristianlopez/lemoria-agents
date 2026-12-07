@@ -9,7 +9,7 @@ from pathlib import Path
 
 import click
 
-from .agents import AgentSync
+from .agents import AgentSync, install_bundled
 from .config import settings
 
 
@@ -35,7 +35,9 @@ def list_cmd(agents_dir: str | None):
         return
     click.echo(f"{'agent':22} {'role':26} model")
     for definition in definitions:
-        click.echo(f"{definition.name:22} {definition.role or '-':26} {definition.model or 'inherited'}")
+        click.echo(
+            f"{definition.name:22} {definition.role or '-':26} {definition.model or 'inherited'}"
+        )
 
 
 def _syncer(agents_dir: str | None) -> AgentSync:
@@ -94,7 +96,9 @@ def status_cmd(as_json: bool):
                     "mode": definition.mode if definition else None,
                     "model": definition.model if definition else None,
                     "variant": definition.variant if definition else None,
-                    "inheritsFrom": None if (definition is None or definition.model) else orchestrator_model,
+                    "inheritsFrom": None
+                    if (definition is None or definition.model)
+                    else orchestrator_model,
                     "sessions": usage.sessions if usage else 0,
                     "subagentSessions": usage.subagent_sessions if usage else 0,
                     "activeSessions": usage.active_sessions if usage else 0,
@@ -168,7 +172,9 @@ def status_cmd(as_json: bool):
 @click.argument("model", required=False)
 @click.option("--variant", "-v", default=None, help="Reasoning effort variant, e.g. high or low")
 @click.option("--effort", "-e", default=None, help="Reasoning effort alias for --variant")
-@click.option("--clear", is_flag=True, default=False, help="Remove the pin and inherit the caller's model")
+@click.option(
+    "--clear", is_flag=True, default=False, help="Remove the pin and inherit the caller's model"
+)
 def model_cmd(name: str, model: str | None, variant: str | None, effort: str | None, clear: bool):
     """Show or set the model an agent runs on.
 
@@ -224,7 +230,9 @@ def _selected_effort(variant: str | None, effort: str | None) -> str | None:
 @agent.command("effort")
 @click.argument("name")
 @click.argument("effort", required=False)
-@click.option("--clear", is_flag=True, default=False, help="Remove effort while keeping the pinned model")
+@click.option(
+    "--clear", is_flag=True, default=False, help="Remove effort while keeping the pinned model"
+)
 def effort_cmd(name: str, effort: str | None, clear: bool):
     """Show, set or clear an agent's reasoning effort.
 
@@ -237,7 +245,9 @@ def effort_cmd(name: str, effort: str | None, clear: bool):
     syncer = _syncer(None)
     current = next((d for d in syncer.discover() if d.name == name), None)
     if current is None:
-        click.echo(f"Error: no parseable agent file at {syncer.agents_dir / (name + '.md')}", err=True)
+        click.echo(
+            f"Error: no parseable agent file at {syncer.agents_dir / (name + '.md')}", err=True
+        )
         raise SystemExit(1)
     if effort is None and not clear:
         click.echo(f"{name}: effort={current.variant or 'default'}")
@@ -248,8 +258,39 @@ def effort_cmd(name: str, effort: str | None, clear: bool):
     except (ValueError, FileNotFoundError) as error:
         click.echo(f"Error: {error}", err=True)
         raise SystemExit(1)
-    click.echo(f"{name}: model={definition.model or 'inherited'} effort={definition.variant or 'default'}")
+    click.echo(
+        f"{name}: model={definition.model or 'inherited'} effort={definition.variant or 'default'}"
+    )
     click.echo(f"  updated {definition.path}")
+
+
+@cli.command("install-agents")
+@click.option(
+    "--dir",
+    "target_dir",
+    default=None,
+    type=click.Path(path_type=Path),
+    help="OpenCode config directory (default: ~/.config/opencode)",
+)
+@click.option("--dry-run", is_flag=True, default=False, help="Report what would be copied")
+def install_agents_cmd(target_dir: Path | None, dry_run: bool):
+    """Copy the packaged agent and skill definitions into OpenCode's config.
+
+    The wheel carries the definitions; this command deploys them without
+    needing a checkout. Re-running it after an upgrade overwrites the old
+    files, so there is nothing stale left behind.
+    """
+    target = target_dir.expanduser() if target_dir else Path.home() / ".config" / "opencode"
+    try:
+        report = install_bundled(target, dry_run=dry_run)
+    except FileNotFoundError as error:
+        click.echo(f"Error: {error}", err=True)
+        raise SystemExit(1) from error
+
+    verb = "would install" if dry_run else "installed"
+    click.echo(
+        f"{verb} {len(report['agents'])} agent(s) and {len(report['skills'])} skill(s) in {target}"
+    )
 
 
 @cli.command("configure")
@@ -258,7 +299,9 @@ def configure_cmd():
     click.echo("Lemoria opencode configuration")
     click.echo("  list agents       : lemoria agent status")
     click.echo("  show model        : lemoria agent model <agent>")
-    click.echo("  set model+effort  : lemoria agent model <agent> <provider/model> --effort <effort>")
+    click.echo(
+        "  set model+effort  : lemoria agent model <agent> <provider/model> --effort <effort>"
+    )
     click.echo("  set effort only   : lemoria agent effort <agent> <effort>")
     click.echo("  clear effort      : lemoria agent effort <agent> --clear")
     click.echo("  inherit model     : lemoria agent model <agent> --clear")
@@ -305,65 +348,73 @@ def usage_cmd(as_json: bool):
         return (model or "?").rstrip("/").split("/")[-1]
 
     if as_json:
-        click.echo(_json.dumps({
-            "available": True,
-            "total": {
-                "tokens": telemetry.total_tokens,
-                "sessions": telemetry.total_sessions,
-                "prompts": telemetry.total_prompts,
-                "cost": telemetry.total_cost,
-                "activeDays": len(telemetry.active_dates),
-                "firstDay": telemetry.active_dates[0] if telemetry.active_dates else None,
-                "lastDay": telemetry.active_dates[-1] if telemetry.active_dates else None,
-            },
-            "today": {
-                "tokens": telemetry.today_tokens,
-                "sessions": telemetry.today_sessions,
-                "prompts": telemetry.today_prompts,
-            },
-            "byModel": [
+        click.echo(
+            _json.dumps(
                 {
-                    "model": model,
-                    "tokens": bucket.tokens,
-
-                    "inputTokens": bucket.input_tokens,
-                    "outputTokens": bucket.output_tokens,
-                    "cacheReadInputTokens": bucket.cache_read,
-                    "reasoningTokens": bucket.reasoning,
-                }
-                for model, bucket in sorted(
-                    telemetry.by_model.items(),
-                    key=lambda kv: -kv[1].tokens,
-                )
-            ],
-            "byAgent": [
-                {
-                    "agent": name,
-                    "tokens": entry.tokens,
-                    "sessions": entry.sessions,
-                    "activeSessions": entry.active_sessions,
-                    "cost": entry.cost,
-                    "model": entry.model,
-                }
-                for name, entry in sorted(
-                    telemetry.by_agent.items(), key=lambda kv: -kv[1].tokens
-                )
-            ],
-            "recentDays": telemetry.recent_days,
-        }, indent=2))
+                    "available": True,
+                    "total": {
+                        "tokens": telemetry.total_tokens,
+                        "sessions": telemetry.total_sessions,
+                        "prompts": telemetry.total_prompts,
+                        "cost": telemetry.total_cost,
+                        "activeDays": len(telemetry.active_dates),
+                        "firstDay": telemetry.active_dates[0] if telemetry.active_dates else None,
+                        "lastDay": telemetry.active_dates[-1] if telemetry.active_dates else None,
+                    },
+                    "today": {
+                        "tokens": telemetry.today_tokens,
+                        "sessions": telemetry.today_sessions,
+                        "prompts": telemetry.today_prompts,
+                    },
+                    "byModel": [
+                        {
+                            "model": model,
+                            "tokens": bucket.tokens,
+                            "inputTokens": bucket.input_tokens,
+                            "outputTokens": bucket.output_tokens,
+                            "cacheReadInputTokens": bucket.cache_read,
+                            "reasoningTokens": bucket.reasoning,
+                        }
+                        for model, bucket in sorted(
+                            telemetry.by_model.items(),
+                            key=lambda kv: -kv[1].tokens,
+                        )
+                    ],
+                    "byAgent": [
+                        {
+                            "agent": name,
+                            "tokens": entry.tokens,
+                            "sessions": entry.sessions,
+                            "activeSessions": entry.active_sessions,
+                            "cost": entry.cost,
+                            "model": entry.model,
+                        }
+                        for name, entry in sorted(
+                            telemetry.by_agent.items(), key=lambda kv: -kv[1].tokens
+                        )
+                    ],
+                    "recentDays": telemetry.recent_days,
+                },
+                indent=2,
+            )
+        )
         return
 
     span = ""
     if telemetry.active_dates:
         span = f"  ({telemetry.active_dates[0]} → {telemetry.active_dates[-1]})"
     click.echo(f"\nTotal   {human(telemetry.total_tokens)} tokens{span}")
-    click.echo(f"        {_plural(telemetry.total_sessions, 'session')}"
-               f" · {_plural(telemetry.total_prompts, 'prompt')}"
-               f" · ${telemetry.total_cost:.2f}"
-               f" · {_plural(len(telemetry.active_dates), 'active day')}")
-    click.echo(f"Today   {human(telemetry.today_tokens)} tokens"
-               f" · {_plural(telemetry.today_sessions, 'session')}"
-               f" · {_plural(telemetry.today_prompts, 'prompt')}\n")
+    click.echo(
+        f"        {_plural(telemetry.total_sessions, 'session')}"
+        f" · {_plural(telemetry.total_prompts, 'prompt')}"
+        f" · ${telemetry.total_cost:.2f}"
+        f" · {_plural(len(telemetry.active_dates), 'active day')}"
+    )
+    click.echo(
+        f"Today   {human(telemetry.today_tokens)} tokens"
+        f" · {_plural(telemetry.today_sessions, 'session')}"
+        f" · {_plural(telemetry.today_prompts, 'prompt')}\n"
+    )
 
     click.echo("By model (all-time)")
     for model, bucket in sorted(
@@ -371,8 +422,10 @@ def usage_cmd(as_json: bool):
         key=lambda kv: -kv[1].tokens,
     ):
         total = bucket.tokens
-        click.echo(f"  {model:44} {human(total):>9}  in {human(bucket.input_tokens):>8}"
-                   f"  out {human(bucket.output_tokens):>7}  cache {human(bucket.cache_read):>8}")
+        click.echo(
+            f"  {model:44} {human(total):>9}  in {human(bucket.input_tokens):>8}"
+            f"  out {human(bucket.output_tokens):>7}  cache {human(bucket.cache_read):>8}"
+        )
 
     agents = [entry for entry in telemetry.by_agent.values() if entry.tokens]
     if agents:
@@ -387,8 +440,9 @@ def usage_cmd(as_json: bool):
             share = ""
             if entry.model and entry.tokens:
                 share = f" ({entry.models.get(entry.model, 0) / entry.tokens:.0%})"
-            click.echo(f"  {entry.name:24} {human(entry.tokens):>9}  "
-                       f"{entry.sessions} sessions{live}")
+            click.echo(
+                f"  {entry.name:24} {human(entry.tokens):>9}  {entry.sessions} sessions{live}"
+            )
             click.echo(f"  {'':24} {'':>9}  {model}{share}{rest}")
     click.echo("")
 
@@ -437,8 +491,12 @@ def budget_cmd(limit: str | None, clear: bool):
 
 
 @omarchy.command("record")
-@click.option("--output", "-o", default=None, help="Write here instead of the private Lemoria panel record")
-@click.option("--print", "print_only", is_flag=True, default=False, help="Print the record, write nothing")
+@click.option(
+    "--output", "-o", default=None, help="Write here instead of the private Lemoria panel record"
+)
+@click.option(
+    "--print", "print_only", is_flag=True, default=False, help="Print the record, write nothing"
+)
 def omarchy_record(output: str | None, print_only: bool):
     """Publish opencode usage for the Lemoria-owned Omarchy widget."""
     from .budget import Budget
@@ -500,8 +558,14 @@ def omarchy_stabilize_codex():
 
 
 @omarchy.command("install")
-@click.option("--interval", default="1min", help="How often the panel should refresh (e.g. 1min, 5min, 1h)")
-@click.option("--enable/--no-enable", default=True, help="Enable and start the timer (--no-enable to only write)")
+@click.option(
+    "--interval", default="1min", help="How often the panel should refresh (e.g. 1min, 5min, 1h)"
+)
+@click.option(
+    "--enable/--no-enable",
+    default=True,
+    help="Enable and start the timer (--no-enable to only write)",
+)
 def omarchy_install(interval: str, enable: bool):
     """Install the user-level timer that keeps the panel record fresh."""
     from .budget import Budget
@@ -562,7 +626,9 @@ def omarchy_install(interval: str, enable: bool):
 
     result = subprocess.run(
         ["omarchy", "plugin", "enable", "lemoria.usage", "--after", "omarchy.agents"],
-        check=False, capture_output=True, text=True,
+        check=False,
+        capture_output=True,
+        text=True,
     )
     if result.returncode == 0:
         click.echo("Enabled lemoria.usage in the Omarchy bar")
@@ -589,8 +655,12 @@ def omarchy_install(interval: str, enable: bool):
         subprocess.run(["systemctl", "--user", "stop", "lemoria-usage.timer"], check=False)
         subprocess.run(["systemctl", "--user", "stop", "lemoria-codex-stabilize.path"], check=False)
         subprocess.run(["systemctl", "--user", "daemon-reload"], check=True)
-        subprocess.run(["systemctl", "--user", "enable", "--now", "lemoria-codex-stabilize.path"], check=True)
-        subprocess.run(["systemctl", "--user", "enable", "--now", "lemoria-usage.timer"], check=True)
+        subprocess.run(
+            ["systemctl", "--user", "enable", "--now", "lemoria-codex-stabilize.path"], check=True
+        )
+        subprocess.run(
+            ["systemctl", "--user", "enable", "--now", "lemoria-usage.timer"], check=True
+        )
     except subprocess.CalledProcessError as error:
         click.echo(f"\ncould not enable the timer: {error}", err=True)
         return
@@ -639,13 +709,20 @@ def _timer_armed() -> bool:
         return False
     out = subprocess.run(
         ["systemctl", "--user", "show", "lemoria-usage.timer", "-p", "SubState", "--value"],
-        capture_output=True, text=True, check=False,
+        capture_output=True,
+        text=True,
+        check=False,
     ).stdout.strip()
     return out == "waiting"
 
 
 @omarchy.command("uninstall")
-@click.option("--keep-record", is_flag=True, default=False, help="Leave the record in place (the panel keeps its last tab)")
+@click.option(
+    "--keep-record",
+    is_flag=True,
+    default=False,
+    help="Leave the record in place (the panel keeps its last tab)",
+)
 def omarchy_uninstall(keep_record: bool):
     """Remove the user-level timer and the record it published.
 
@@ -674,10 +751,16 @@ def omarchy_uninstall(keep_record: bool):
     if _shutil.which("systemctl"):
         # Stop first: deleting a unit that systemd still has loaded leaves a
         # timer running from an in-memory copy of the old file.
-        subprocess.run(["systemctl", "--user", "disable", "--now", "lemoria-usage.timer"],
-                       check=False, capture_output=True)
-        subprocess.run(["systemctl", "--user", "disable", "--now", "lemoria-codex-stabilize.path"],
-                       check=False, capture_output=True)
+        subprocess.run(
+            ["systemctl", "--user", "disable", "--now", "lemoria-usage.timer"],
+            check=False,
+            capture_output=True,
+        )
+        subprocess.run(
+            ["systemctl", "--user", "disable", "--now", "lemoria-codex-stabilize.path"],
+            check=False,
+            capture_output=True,
+        )
         subprocess.run(["systemctl", "--user", "daemon-reload"], check=False, capture_output=True)
 
     for unit in units:

@@ -74,9 +74,7 @@ def strip_jsonc_comments(text: str) -> str:
                 continue
             if following == "*":
                 index += 2
-                while index + 1 < len(text) and not (
-                    text[index] == "*" and text[index + 1] == "/"
-                ):
+                while index + 1 < len(text) and not (text[index] == "*" and text[index + 1] == "/"):
                     index += 1
                 index += 2
                 continue
@@ -96,8 +94,20 @@ def load_jsonc(text: str) -> dict:
 # on this list on purpose: a test that wants one puts a fake there.
 # `dirname` is there because install.sh uses it to find its own directory.
 COREUTILS = (
-    "cat", "chmod", "cp", "dirname", "grep", "head", "ln",
-    "mkdir", "rm", "rmdir", "sed", "seq", "sleep", "tail",
+    "cat",
+    "chmod",
+    "cp",
+    "dirname",
+    "grep",
+    "head",
+    "ln",
+    "mkdir",
+    "rm",
+    "rmdir",
+    "sed",
+    "seq",
+    "sleep",
+    "tail",
 )
 
 
@@ -171,8 +181,7 @@ class Sandbox:
             check=False,
         )
         assert result.returncode == 0, (
-            f"script failed ({result.returncode}):\n"
-            f"{result.stdout}\n{result.stderr}"
+            f"script failed ({result.returncode}):\n{result.stdout}\n{result.stderr}"
         )
         return result.stdout
 
@@ -343,8 +352,7 @@ class TestInstallerChain:
         env = fake_uv(sandbox)
         env.update(STRATEGY_UV_RC="1", STRATEGY_VENV_RC="1", STRATEGY_PIP_RC="1")
         result = sandbox.run_expecting_failure(
-            STRATEGIES
-            + PICK + ' || true; echo "installer=[$INSTALLER]"',
+            STRATEGIES + PICK + ' || true; echo "installer=[$INSTALLER]"',
             env=env,
         )
         assert result.returncode == 0
@@ -368,7 +376,7 @@ class TestInstallerChain:
 
     def test_uv_receives_the_dev_extra_in_pep_508_form(self, sandbox):
         env = fake_uv(sandbox)
-        sandbox.run('install_with_uv', env=env)
+        sandbox.run("install_with_uv", env=env)
         assert f"uv tool install --editable {sandbox.workdir}[dev]" in sandbox.calls()
 
     def test_a_venv_install_publishes_the_command_in_local_bin(self, sandbox):
@@ -556,7 +564,9 @@ class TestCleanupLegacyOpenCodeUI:
         assert out == "", "a clean directory must not produce noise"
         assert (cli.read_text(), cli.stat().st_ino, cli.stat().st_mtime_ns) == first_cli
         assert (
-            backup.read_text(), backup.stat().st_ino, backup.stat().st_mtime_ns
+            backup.read_text(),
+            backup.stat().st_ino,
+            backup.stat().st_mtime_ns,
         ) == first_backup, "the second run must not overwrite the backup"
 
     def test_invalid_cli_json_is_left_byte_identical_with_a_backup(self, sandbox):
@@ -653,9 +663,9 @@ class TestEnsureGlobalDefaultAgent:
     def test_orchestrator_already_present_is_a_noop(self, sandbox):
         real_python3(sandbox)
         path = self._config_path(sandbox)
-        original_text = json.dumps(
-            {"default_agent": "orchestrator", "theme": "dark"}, indent=2
-        ) + "\n"
+        original_text = (
+            json.dumps({"default_agent": "orchestrator", "theme": "dark"}, indent=2) + "\n"
+        )
         path.write_text(original_text)
         before = (path.stat().st_ino, path.stat().st_mtime_ns)
 
@@ -744,7 +754,9 @@ class TestLibraryContract:
 
     def test_every_function_install_sh_calls_is_defined(self, sandbox):
         out = sandbox.run(
-            "for fn in " + " ".join(self.ENTRY_POINTS) + """
+            "for fn in "
+            + " ".join(self.ENTRY_POINTS)
+            + """
 do
     declare -F "$fn" >/dev/null || echo "missing:$fn"
 done"""
@@ -852,10 +864,14 @@ class TestLemoriaMcpConfig:
     def test_it_preserves_other_keys_and_servers(self, sandbox):
         real_python3(sandbox)
         config = self._config(sandbox)
-        config.write_text(json.dumps({
-            "default_agent": "orchestrator",
-            "mcp": {"other": {"type": "local", "command": ["x"], "enabled": True}},
-        }))
+        config.write_text(
+            json.dumps(
+                {
+                    "default_agent": "orchestrator",
+                    "mcp": {"other": {"type": "local", "command": ["x"], "enabled": True}},
+                }
+            )
+        )
         data = self._ensure(sandbox)
         assert data["default_agent"] == "orchestrator"
         assert data["mcp"]["other"]["command"] == ["x"]

@@ -11,49 +11,59 @@ entorno limpio.
 
 ### Distribución
 
-- [ ] `pip install lemoria-agents` instala el CLI `lemoria` y `lemoria-agents`.
-- [ ] Los 8 agentes y las 8 skills viajan como package-data; instalar no requiere
-  clonar el repo.
-- [ ] Existe `lemoria install-agents` (o equivalente) que copia las definiciones
-  a `~/.config/opencode/` sin depender del checkout.
+- [x] `pip install lemoria-agents` instala el CLI `lemoria` y `lemoria-agents`
+  (verificado instalando el wheel en un venv limpio; PyPI queda en el ítem de release).
+- [x] Los 8 agentes y las 8 skills viajan como package-data (`lemoria/bundled/`);
+  instalar no requiere clonar el repo.
+- [x] Existe `lemoria install-agents` que copia las definiciones a
+  `~/.config/opencode/` (o `--dir`) sin depender del checkout.
 - [ ] Release automatizado: tag → build sdist/wheel → PyPI → GitHub Release.
-- [ ] `pyproject.toml` declara Python 3.11–3.14 y package-data completa.
+  El workflow (`release.yml`) está escrito; falta configurar el trusted publisher
+  en PyPI y cortar el primer tag.
+- [x] `pyproject.toml` declara Python 3.11–3.14 y el build incluye package-data.
 
 ### Instalación
 
 - [ ] `./install.sh` funciona en una instalación limpia de Arch y Debian.
-- [ ] La cadena `uv` → venv → `pip` está cubierta por tests de `installer/lib.sh`.
+  Verificado en Arch/Omarchy; Debian sigue pendiente.
+- [x] La cadena `uv` → venv → `pip` está cubierta por tests de `installer/lib.sh`.
 - [ ] Sin `uv`, sin `pip` y sin key, el instalador falla con un mensaje accionable,
   no con un traceback.
-- [ ] Modo global y modo proyecto dejan el MCP configurado y `default_agent` correcto.
-- [ ] Instalación en contenedor limpio, sin estado previo, documentada y en CI.
+- [x] Modo global y modo proyecto dejan el MCP configurado y `default_agent` correcto
+  (cubierto por tests de `ensure_global_default_agent` y `ensure_lemoria_mcp`).
+- [x] Instalación en entorno limpio en CI: el job `package` instala el wheel en un
+  venv vacío y despliega los agentes.
 
 ### CI y calidad
 
-- [ ] Matriz Python 3.11, 3.12, 3.13 y 3.14 en GitHub Actions.
-- [ ] `ruff check .` y `ruff format --check .` bloquean el merge.
-- [ ] `shellcheck install.sh installer/lib.sh` bloquea el merge.
-- [ ] Cobertura medida con gate mínimo acordado; el número queda en el README.
-- [ ] Sin tests que dependan de una red real: el MCP se prueba con dobles.
-- [ ] `lemoria agent sync` corre en CI sobre los `.md` del repo.
+- [x] Matriz Python 3.11, 3.12, 3.13 y 3.14 en GitHub Actions.
+- [x] `ruff check .` y `ruff format --check .` bloquean el merge.
+- [x] `shellcheck install.sh installer/lib.sh` bloquea el merge.
+- [x] Cobertura medida con gate en 75%; el número actual (77%) queda en el README.
+- [x] Sin tests que dependan de una red real: el MCP se prueba con dobles.
+- [x] `lemoria agent sync` corre en CI sobre los `.md` desplegados.
 
 ### Telemetría
 
-- [ ] `opencode_telemetry` tiene tests para esquema esperado, columnas faltantes y
+- [x] `opencode_telemetry` tiene tests para esquema esperado, columnas faltantes y
   base ausente.
-- [ ] `lemoria usage` y `lemoria usage --json` no bloquean una sesión activa.
-- [ ] El record de Omarchy se escribe de forma atómica y se valida en tests.
-- [ ] `lemoria budget` persiste y se refleja en el record.
+- [x] `lemoria usage` y `lemoria usage --json` no bloquean una sesión activa
+  (lectura con `mode=ro` + `query_only`).
+- [x] El record de Omarchy se escribe de forma atómica y se valida en tests.
+- [x] `lemoria budget` persiste y se refleja en el record (tests de presupuesto y
+  del contrato del panel).
 
 ### MCP y documentación
 
 - [ ] Un agente ejecuta `memory_context`, `memory_store` y `memory_search` contra
-  el MCP real en una prueba end-to-end.
+  el MCP real en una prueba end-to-end. Verificado a mano contra `mcp.lemoria.org`;
+  falta automatizarlo.
 - [ ] `memory_decide(status="accepted")` falla y queda cubierto por un test.
-- [ ] README, INSTALL, SECURITY, ARCHITECTURE, PRD, SDD y AGENT-MANAGEMENT
+  Verificado a mano; el test automatizado vive en la plataforma, no acá.
+- [x] README, INSTALL, SECURITY, ARCHITECTURE, PRD, SDD y AGENT-MANAGEMENT
   describen el comportamiento real del release.
-- [ ] El landing de `agents.lemoria.org` no promete funciones que el repo no tiene.
-- [ ] Existe guía de rotación de key y de desinstalación completa.
+- [x] El landing de `agents.lemoria.org` no promete funciones que el repo no tiene.
+- [x] Existe guía de rotación de key y de desinstalación completa (INSTALL.md).
 
 ## Fases
 

@@ -1,0 +1,8 @@
+# The build hook in setup.py bundles these into the wheel, and an sdist has to
+# carry them so `pip install` from the tarball can do the same.
+graft .opencode/agents
+graft .opencode/skills
+
+include README.md
+include CHANGELOG.md
+include LICENSE

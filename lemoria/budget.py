@@ -116,8 +116,11 @@ class Budget:
         """
         if self.monthly_tokens is None:
             return {
-                "funded": None, "used": month_used, "remaining": None,
-                "percent": None, "status": "unset",
+                "funded": None,
+                "used": month_used,
+                "remaining": None,
+                "percent": None,
+                "status": "unset",
             }
         funded = self.monthly_tokens
         remaining = funded - month_used
@@ -143,7 +146,5 @@ def month_start_ms(now: datetime | None = None) -> int:
     # whose historical offset was -04 shifts the budget by an hour. A naive
     # timestamp is interpreted in the machine's local timezone rules for that
     # date, which is exactly what SQLite's `localtime` modifier does too.
-    local_start = moment.replace(
-        day=1, hour=0, minute=0, second=0, microsecond=0, tzinfo=None
-    )
+    local_start = moment.replace(day=1, hour=0, minute=0, second=0, microsecond=0, tzinfo=None)
     return int(local_start.timestamp() * 1000)

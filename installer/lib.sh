@@ -371,8 +371,8 @@ install_with_uv() {
     # código se reflejan sin reinstalar, que es lo mismo que hacía el -e de pip.
     # El extra [dev] se escribe como path[extra] (PEP 508) y es lo que trae
     # pytest y ruff; verificado contra uv 0.12.x.
-    echo "  uv tool install --editable \"$LEMORIA_DIR[dev]\""
-    uv tool install --editable "$LEMORIA_DIR[dev]"
+    echo "  uv tool install --editable \"${LEMORIA_DIR}[dev]\""
+    uv tool install --editable "${LEMORIA_DIR}[dev]"
 }
 
 install_with_venv() {
@@ -383,7 +383,7 @@ install_with_venv() {
         return 1
     fi
     echo "  Instalando dependencias en el venv..."
-    if ! "$VENV_DIR/bin/pip" install -q -e "$LEMORIA_DIR[dev]"; then
+    if ! "$VENV_DIR/bin/pip" install -q -e "${LEMORIA_DIR}[dev]"; then
         echo "  ! falló la instalación dentro del venv"
         return 1
     fi
@@ -397,8 +397,8 @@ install_with_pip() {
     # por PEP 668 sea indistinguible de uno que funcionó, y cuando la cadena
     # entera se cae el usuario no tiene ni el motivo ni la pista de qué
     # instalar. El error va a la consola, que es donde lo está mirando.
-    python3 -m pip install --user -q -e "$LEMORIA_DIR[dev]" || \
-    python3 -m pip install -q -e "$LEMORIA_DIR[dev]"
+    python3 -m pip install --user -q -e "${LEMORIA_DIR}[dev]" || \
+    python3 -m pip install -q -e "${LEMORIA_DIR}[dev]"
 }
 
 # Camino 1: uv. Es el primario porque resuelve dependencias y crea el
@@ -432,6 +432,7 @@ choose_installer() {
             # esto, una instalación por uv que sale con 0 igual terminaba en
             # "comando no encontrado" más abajo.
             UV_BIN_DIR="$(uv tool dir --bin 2>/dev/null || true)"
+            export UV_BIN_DIR
         else
             echo "  ! uv no pudo instalar Lemoria, pruebo con venv propio"
         fi

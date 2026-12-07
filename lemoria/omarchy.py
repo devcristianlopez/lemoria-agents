@@ -32,10 +32,24 @@ AGENT_NAME = "Lemoria"
 SCHEMA_VERSION = 1
 
 REQUIRED_KEYS = (
-    "schemaVersion", "id", "name", "updatedAt", "ready", "hasLocalStats",
-    "todayPrompts", "todaySessions", "todayTotalTokens", "todayTokensByModel",
-    "recentDays", "totalPrompts", "totalSessions", "activeDays", "activeDates",
-    "modelUsage", "limits", "tierLabel",
+    "schemaVersion",
+    "id",
+    "name",
+    "updatedAt",
+    "ready",
+    "hasLocalStats",
+    "todayPrompts",
+    "todaySessions",
+    "todayTotalTokens",
+    "todayTokensByModel",
+    "recentDays",
+    "totalPrompts",
+    "totalSessions",
+    "activeDays",
+    "activeDates",
+    "modelUsage",
+    "limits",
+    "tierLabel",
 )
 
 
@@ -289,12 +303,15 @@ def stabilize_codex_record(
             record.get("limits") or [],
             record.get("tierLabel") or "",
         ):
-            _write_json_atomic(cache, {
-                "schemaVersion": 1,
-                "updatedAt": datetime.now(UTC).isoformat(),
-                "limits": record.get("limits") or [],
-                "tierLabel": record.get("tierLabel") or "",
-            })
+            _write_json_atomic(
+                cache,
+                {
+                    "schemaVersion": 1,
+                    "updatedAt": datetime.now(UTC).isoformat(),
+                    "limits": record.get("limits") or [],
+                    "tierLabel": record.get("tierLabel") or "",
+                },
+            )
 
     usage_status = str(record.get("usageStatusText") or "")
     auth_help = str(record.get("authHelpText") or "")
@@ -378,9 +395,7 @@ def build_record(
     provider with nothing to say -- so it is driven by real recorded usage
     rather than merely by the database being readable.
     """
-    has_usage = telemetry.available and (
-        telemetry.total_sessions > 0 or telemetry.total_tokens > 0
-    )
+    has_usage = telemetry.available and (telemetry.total_sessions > 0 or telemetry.total_tokens > 0)
     return {
         "schemaVersion": SCHEMA_VERSION,
         "id": AGENT_ID,
@@ -411,9 +426,7 @@ def build_record(
         "totalSessions": telemetry.total_sessions,
         "activeDays": len(telemetry.active_dates),
         "activeDates": telemetry.active_dates,
-        "modelUsage": {
-            model: bucket.as_contract() for model, bucket in telemetry.by_model.items()
-        },
+        "modelUsage": {model: bucket.as_contract() for model, bucket in telemetry.by_model.items()},
         # Per agent, heaviest first. Not in the panel's contract either, and
         # this is the reason our own panel exists: there is nowhere in
         # `omarchy.agents` to show which model an agent runs on, so the answer
@@ -431,7 +444,9 @@ def build_record(
                 "model": _display_model(entry.name, entry, known or {}, default_model),
                 "variant": _display_variant(entry.name, entry, known or {}),
                 "observedModel": entry.model,
-                "configuredModel": (known or {}).get(entry.name).model if entry.name in (known or {}) else None,
+                "configuredModel": (known or {}).get(entry.name).model
+                if entry.name in (known or {})
+                else None,
                 "modelSource": _model_source(entry.name, entry, known or {}, default_model),
                 "models": entry.models,
             }
@@ -454,7 +469,9 @@ def _agent_entries(telemetry: Telemetry, known: dict[str, KnownAgent]) -> dict[s
     return entries
 
 
-def _display_model(name: str, entry: AgentUsage, known: dict[str, KnownAgent], default_model: str | None) -> str | None:
+def _display_model(
+    name: str, entry: AgentUsage, known: dict[str, KnownAgent], default_model: str | None
+) -> str | None:
     metadata = known.get(name)
     if metadata and metadata.model:
         return metadata.model
@@ -470,7 +487,9 @@ def _display_variant(name: str, entry: AgentUsage, known: dict[str, KnownAgent])
     return getattr(entry, "variant", None)
 
 
-def _model_source(name: str, entry: AgentUsage, known: dict[str, KnownAgent], default_model: str | None) -> str:
+def _model_source(
+    name: str, entry: AgentUsage, known: dict[str, KnownAgent], default_model: str | None
+) -> str:
     metadata = known.get(name)
     if metadata and metadata.model:
         return "configured"
@@ -493,8 +512,13 @@ def validate_record(record: dict) -> list[str]:
     """
     problems = []
     numeric = (
-        "todayPrompts", "todaySessions", "todayTotalTokens", "totalPrompts",
-        "totalSessions", "activeDays", "schemaVersion",
+        "todayPrompts",
+        "todaySessions",
+        "todayTotalTokens",
+        "totalPrompts",
+        "totalSessions",
+        "activeDays",
+        "schemaVersion",
     )
     for key in REQUIRED_KEYS:
         if key not in record:
@@ -509,7 +533,12 @@ def validate_record(record: dict) -> list[str]:
     if not isinstance(record.get("modelUsage"), dict):
         problems.append("modelUsage must be an object")
     for model, bucket in (record.get("modelUsage") or {}).items():
-        for field_name in ("inputTokens", "outputTokens", "cacheReadInputTokens", "cacheCreationInputTokens"):
+        for field_name in (
+            "inputTokens",
+            "outputTokens",
+            "cacheReadInputTokens",
+            "cacheCreationInputTokens",
+        ):
             if not isinstance(bucket.get(field_name), int):
                 problems.append(f"modelUsage[{model}].{field_name} must be an int")
     return problems
@@ -544,7 +573,9 @@ def write_record(record: dict, output: Path | None = None) -> Path:
     return destination
 
 
-def publish(db_path: Path | str | None = None, output: Path | str | None = None) -> tuple[Path, dict]:
+def publish(
+    db_path: Path | str | None = None, output: Path | str | None = None
+) -> tuple[Path, dict]:
     from .budget import Budget
 
     telemetry = OpenCodeTelemetry(db_path).read()
