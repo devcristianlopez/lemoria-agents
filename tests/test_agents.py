@@ -377,15 +377,15 @@ class TestFrontmatterRoundTrip:
 
 class TestAgentSync:
     def test_discovers_and_parses(self, agents_dir):
-        found = AgentSync(None, agents_dir).discover()
+        found = AgentSync(agents_dir).discover()
         assert [d.name for d in found] == ["review-agent"]
         assert found[0].role == "Technical review"
 
     def test_missing_directory_yields_nothing(self, tmp_path):
-        assert AgentSync(None, tmp_path / "nope").discover() == []
+        assert AgentSync(tmp_path / "nope").discover() == []
 
     def test_set_model_updates_the_file_and_reparses(self, agents_dir):
-        syncer = AgentSync(None, agents_dir)
+        syncer = AgentSync(agents_dir)
         definition = syncer.set_model("review-agent", "opencode/big-pickle", "high")
         assert definition.model == "opencode/big-pickle"
         assert definition.variant == "high"
@@ -394,14 +394,14 @@ class TestAgentSync:
         assert "variant:" not in contents
 
     def test_clearing_model_restores_inheritance(self, agents_dir):
-        syncer = AgentSync(None, agents_dir)
+        syncer = AgentSync(agents_dir)
         syncer.set_model("review-agent", "opencode/big-pickle", "high")
         cleared = syncer.set_model("review-agent", None, None)
         assert cleared.model is None
         assert cleared.variant is None
 
     def test_set_effort_preserves_the_pinned_model(self, agents_dir):
-        syncer = AgentSync(None, agents_dir)
+        syncer = AgentSync(agents_dir)
         syncer.set_model("review-agent", "opencode/big-pickle", "low")
         updated = syncer.set_effort("review-agent", "high")
         assert updated.model == "opencode/big-pickle"
@@ -410,11 +410,11 @@ class TestAgentSync:
 
     def test_set_effort_requires_a_pinned_model(self, agents_dir):
         with pytest.raises(ValueError, match="pinned model"):
-            AgentSync(None, agents_dir).set_effort("review-agent", "high")
+            AgentSync(agents_dir).set_effort("review-agent", "high")
 
     def test_set_model_on_missing_agent_raises(self, agents_dir):
         with pytest.raises(FileNotFoundError):
-            AgentSync(None, agents_dir).set_model("nope", "m")
+            AgentSync(agents_dir).set_model("nope", "m")
 
 
 class TestModelParsing:
@@ -1247,35 +1247,22 @@ class FakeAgent:
 
 class TestStatusSurvivesOpencodeBuiltins:
     """opencode registers its own agents (build, plan, explore, general). They
-    land in telemetry but have no row in the DB and no .md to configure. The
-    status view unions both sets, so it must never index the DB dict with a
-    name that only telemetry knows about."""
+    land in telemetry but have no .md of their own, so the status view unions
+    both sets and must never assume a markdown definition exists."""
 
-    def _run(self, monkeypatch, agent_names, telemetry_agents):
+    def _run(self, monkeypatch, agent_names, telemetry_agents, *args):
         import json as _json
 
         from click.testing import CliRunner
 
         from lemoria import cli
+        from lemoria.agents import AgentDefinition
         from lemoria.opencode_telemetry import AgentUsage, Telemetry
 
-        class FakeQuery:
-            def order_by(self_inner, *_a):
-                return self_inner
-
-            def all(self_inner):
-                return [FakeAgent(n) for n in agent_names]
-
-        class FakeSession:
-            def query(self_inner, _model):
-                return FakeQuery()
-
-        class FakeApp:
-            session = FakeSession()
-
-            def close(self_inner):
-                pass
-
+        definitions = [
+            AgentDefinition(name=name, path=Path(f"/tmp/{name}.md"))
+            for name in agent_names
+        ]
         telemetry = Telemetry(available=True, reason=None)
         for name in telemetry_agents:
             telemetry.by_agent[name] = AgentUsage(
@@ -1283,17 +1270,17 @@ class TestStatusSurvivesOpencodeBuiltins:
                 sessions=3, subagent_sessions=1, active_sessions=0,
                 tokens=1000, cost=0.0,
             )
-        monkeypatch.setattr(cli, "Lemoria", lambda *a, **k: FakeApp())
+        monkeypatch.setattr(cli.AgentSync, "discover", lambda self: definitions)
         monkeypatch.setattr(
             "lemoria.opencode_telemetry.OpenCodeTelemetry",
             lambda *a, **k: type("T", (), {"read": lambda self: telemetry})(),
         )
-        result = CliRunner().invoke(cli.cli, ["agent", "status", "--json"])
+        result = CliRunner().invoke(cli.cli, ["agent", "status", *args])
         return result, _json
 
-    def test_json_survives_a_builtin_with_no_db_row(self, monkeypatch):
+    def test_json_survives_a_builtin_with_no_file(self, monkeypatch):
         result, _json = self._run(
-            monkeypatch, ["review-agent"], ["review-agent", "build"]
+            monkeypatch, ["review-agent"], ["review-agent", "build"], "--json"
         )
         assert result.exit_code == 0, result.output
         rows = {a["name"]: a for a in _json.loads(result.output)["agents"]}
@@ -1303,40 +1290,12 @@ class TestStatusSurvivesOpencodeBuiltins:
     def test_builtin_never_claims_to_inherit(self, monkeypatch):
         """A builtin has no frontmatter to inherit through, so reporting
         inheritsFrom for it would be a lie."""
-        result, _json = self._run(monkeypatch, [], ["build"])
+        result, _json = self._run(monkeypatch, [], ["build"], "--json")
         assert result.exit_code == 0, result.output
         assert _json.loads(result.output)["agents"][0]["inheritsFrom"] is None
 
-    def test_text_table_survives_a_builtin_with_no_db_row(self, monkeypatch):
-        from click.testing import CliRunner
-
-        from lemoria import cli
-        from lemoria.opencode_telemetry import AgentUsage, Telemetry
-
-        class FakeQuery:
-            def order_by(self_inner, *_a):
-                return self_inner
-
-            def all(self_inner):
-                return [FakeAgent("review-agent")]
-
-        class FakeApp:
-            session = type("S", (), {"query": lambda s, m: FakeQuery()})()
-
-            def close(self_inner):
-                pass
-
-        telemetry = Telemetry(available=True, reason=None)
-        telemetry.by_agent["build"] = AgentUsage(
-            name="build", model="opencode/big-pickle", variant="default",
-            sessions=3, subagent_sessions=1, active_sessions=0, tokens=1000, cost=0.0,
-        )
-        monkeypatch.setattr(cli, "Lemoria", lambda *a, **k: FakeApp())
-        monkeypatch.setattr(
-            "lemoria.opencode_telemetry.OpenCodeTelemetry",
-            lambda *a, **k: type("T", (), {"read": lambda self: telemetry})(),
-        )
-        result = CliRunner().invoke(cli.cli, ["agent", "status"])
+    def test_text_table_survives_a_builtin_with_no_file(self, monkeypatch):
+        result, _ = self._run(monkeypatch, ["review-agent"], ["build"])
         assert result.exit_code == 0, result.output
         assert "review-agent" in result.output
         assert "build" in result.output

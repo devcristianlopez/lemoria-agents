@@ -1,4 +1,4 @@
-"""Sync opencode agent definitions (markdown) to the database.
+"""Read and edit the opencode agent definitions (markdown).
 
 opencode reads agents from ``.opencode/agents/*.md``; Lemoria needs the same
 facts in Postgres so it can export them to the vault, attribute work to them
@@ -10,7 +10,6 @@ folded scalars survive untouched.
 
 from __future__ import annotations
 
-import json
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -260,10 +259,9 @@ def set_frontmatter_field(raw: str, key: str, value: str | None) -> str:
 
 
 class AgentSync:
-    """Mirrors .opencode/agents/*.md into the agents table."""
+    """Reads, validates and edits .opencode/agents/*.md."""
 
-    def __init__(self, session, agents_dir: Path):
-        self.session = session
+    def __init__(self, agents_dir: Path):
         self.agents_dir = Path(agents_dir)
 
     def discover(self) -> list[AgentDefinition]:
@@ -276,65 +274,21 @@ class AgentSync:
                 found.append(definition)
         return found
 
-    def sync(self, dry_run: bool = False) -> dict:
-        """Upsert every discovered agent and deactivate the ones whose file
-        disappeared. Idempotent: a second run over unchanged files is a no-op.
+    def sync(self) -> dict:
+        """Validate every agent file.
 
-        Only agents this module wrote (``config.source == "sync"``) are ever
-        deactivated, so an agent registered by hand survives even though no
-        markdown file backs it.
+        There is no database to mirror into: the markdown files are the source
+        of truth, so syncing is now a parse check the installer and CI can run.
+        Returns the agent names that parsed and the files that did not.
         """
-        from database.models.agent import Agent
-
-        definitions = self.discover()
-        report = {"created": [], "updated": [], "deactivated": [], "unchanged": []}
-
-        existing = {a.name: a for a in self.session.query(Agent).all()}
-
-        for definition in definitions:
-            payload = {
-                "role": definition.role,
-                "description": definition.description,
-                "active": True,
-                "model": definition.model,
-                "variant": definition.variant,
-                "config": json.dumps(definition.config),
-            }
-            agent = existing.get(definition.name)
-
-            if agent is None:
-                if not dry_run:
-                    agent = Agent(name=definition.name, **payload)
-                    self.session.add(agent)
-                report["created"].append(definition.name)
-                continue
-
-            changed = [
-                field_name
-                for field_name, value in payload.items()
-                if getattr(agent, field_name) != value
-            ]
-            if not changed:
-                report["unchanged"].append(definition.name)
-                continue
-
-            report["updated"].append(definition.name)
-            if not dry_run:
-                for field_name in changed:
-                    setattr(agent, field_name, payload[field_name])
-
-        synced_names = {d.name for d in definitions}
-        for name, agent in existing.items():
-            if name in synced_names or not agent.active:
-                continue
-            if agent.config_dict.get("source") != "sync":
-                continue  # registered by hand, not ours to retire
-            report["deactivated"].append(name)
-            if not dry_run:
-                agent.active = False
-
-        if not dry_run:
-            self.session.commit()
+        report: dict[str, list[str]] = {"parsed": [], "invalid": []}
+        if not self.agents_dir.is_dir():
+            return report
+        for path in sorted(self.agents_dir.glob("*.md")):
+            if parse_agent(path) is None:
+                report["invalid"].append(path.name)
+            else:
+                report["parsed"].append(path.stem)
         return report
 
     def set_model(self, name: str, model: str | None, variant: str | None = None) -> AgentDefinition:

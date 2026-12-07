@@ -144,7 +144,7 @@ def known_agents(cwd: Path | None = None) -> dict[str, KnownAgent]:
         if resolved in seen_dirs:
             continue
         seen_dirs.add(resolved)
-        for definition in AgentSync(None, resolved).discover():
+        for definition in AgentSync(resolved).discover():
             found[definition.name] = KnownAgent(
                 name=definition.name,
                 model=definition.model,
