@@ -203,52 +203,6 @@ def sandbox(tmp_path):
     return Sandbox(tmp_path)
 
 
-def fake_docker(sandbox, *, info_rc=0, up_rc=0, healthy_rc=0):
-    """A `docker` whose daemon state is controlled, logging every invocation.
-
-    `compose version` exits 0 no matter what, which is the whole point: on a real
-    machine it reads the CLI plugin version and never touches the socket, so it
-    succeeds even when the daemon is unreachable.
-    """
-    sandbox.add(
-        "docker",
-        r"""
-        printf 'docker %s\n' "$*" >> "$LOG"
-        case "$*" in
-            "info")  exit "${FAKE_DOCKER_INFO:-0}" ;;
-            "--version") echo "Docker version 0.0.0-fake"; exit 0 ;;
-            "compose version") exit 0 ;;
-            "compose up -d") : > "$COMPOSE_UP_MARKER"; exit "${FAKE_DOCKER_UP:-0}" ;;
-            "compose exec db pg_isready -U lemoria") exit "${FAKE_DOCKER_HEALTHY:-0}" ;;
-        esac
-        exit 0
-        """,
-    )
-    return sandbox.env(
-        FAKE_DOCKER_INFO=info_rc, FAKE_DOCKER_UP=up_rc, FAKE_DOCKER_HEALTHY=healthy_rc
-    )
-
-
-def fake_pg_isready(sandbox, *, rc=0):
-    sandbox.add(
-        "pg_isready",
-        r"""printf 'pg_isready %s\n' "$*" >> "$LOG"; exit "${FAKE_PG_RC:-0}";""",
-    )
-    return sandbox.env(FAKE_PG_RC=rc)
-
-
-def fake_psql(sandbox, *, rc=0):
-    sandbox.add(
-        "psql",
-        r"""
-        printf 'psql %s\n' "$*" >> "$LOG"
-        printf '%s\n' "${PGPASSWORD-}" > "$PSQL_PASSWORD_FILE"
-        exit "${FAKE_PSQL:-0}"
-        """,
-    )
-    return sandbox.env(FAKE_PSQL=rc, PSQL_PASSWORD_FILE=str(sandbox.root / "psql-password"))
-
-
 def fake_uv(sandbox, *, install_rc=0, bin_dir=None):
     sandbox.add(
         "uv",
@@ -340,10 +294,6 @@ def fake_distro(sandbox, *tools):
 TRIVIAL_PYTHON3 = 'if [ "$1" = "--version" ]; then echo "Python 3.12.0"; exit 0; fi\nexit 0'
 
 
-def psql_password(sandbox) -> str:
-    return (sandbox.root / "psql-password").read_text().strip()
-
-
 # Chains that log themselves, so a test can see which strategy ran. The return
 # code is what the fake is told to pretend.
 STRATEGIES = """
@@ -354,263 +304,6 @@ pip_strategy()  { printf 'strategy:pip\\n' >> "$LOG";  return "${STRATEGY_PIP_RC
 
 # The chain, called with the doubles above instead of the real installers.
 PICK = "choose_installer uv_strategy venv_strategy pip_strategy"
-
-
-class TestDockerDetection:
-    """Docker has two independent failure modes and the probe must tell them apart."""
-
-    def test_reachable_daemon_makes_docker_usable(self, sandbox):
-        env = fake_docker(sandbox, info_rc=0)
-        out = sandbox.run("detect_docker; echo \"$DOCKER_BINARIO $DOCKER_USABLE\"", env=env)
-        assert out.strip() == "true true"
-
-    def test_unreachable_daemon_makes_docker_not_usable(self, sandbox):
-        env = fake_docker(sandbox, info_rc=1)
-        out = sandbox.run("detect_docker; echo \"$DOCKER_BINARIO $DOCKER_USABLE\"", env=env)
-        assert out.strip() == "true false"
-
-    def test_absent_docker_is_neither_installed_nor_usable(self, sandbox):
-        out = sandbox.run("detect_docker; echo \"$DOCKER_BINARIO $DOCKER_USABLE\"")
-        assert out.strip() == "false false"
-        assert sandbox.calls() == [], "nothing should be executed when docker isn't installed"
-
-    def test_unreachable_daemon_is_rejected_even_though_compose_version_answers(self, sandbox):
-        """The bug this whole file exists for.
-
-        `docker compose version` exits 0 on a machine whose socket denies the
-        user, because it only reads the CLI plugin version. Treating that exit
-        code as "Docker works" sent the installer on to `docker compose up -d`,
-        which then died with permission denied under `set -e`.
-        """
-        env = fake_docker(sandbox, info_rc=1)
-        out = sandbox.run("detect_docker; echo \"$DOCKER_USABLE\"", env=env)
-        assert out.strip() == "false", "a daemon that cannot be reached is not usable"
-
-    def test_availability_is_never_probed_with_compose_version(self, sandbox):
-        env = fake_docker(sandbox, info_rc=1)
-        sandbox.run("detect_docker", env=env)
-        probes = [call for call in sandbox.calls() if "version" in call]
-        assert probes == [], f"'docker compose version' does not talk to the daemon; got {probes}"
-
-    def test_detection_converses_with_the_daemon(self, sandbox):
-        env = fake_docker(sandbox, info_rc=0)
-        sandbox.run("detect_docker", env=env)
-        assert "docker info" in sandbox.calls(), "only a real daemon round-trip proves availability"
-
-    def test_detection_survives_an_unreachable_daemon_under_set_e(self, sandbox):
-        env = fake_docker(sandbox, info_rc=1)
-        out = sandbox.run('detect_docker; echo "seguí"', env=env)
-        assert out.strip() == "seguí", "detection must not abort the installer"
-
-
-class TestPostgresDetection:
-    def test_something_answering_on_the_port_counts_as_ready(self, sandbox):
-        env = fake_pg_isready(sandbox, rc=0)
-        out = sandbox.run('DB_PORT=5432; detect_postgres; echo "$PG_READY"', env=env)
-        assert out.strip() == "true"
-
-    def test_nothing_answering_counts_as_not_ready(self, sandbox):
-        env = fake_pg_isready(sandbox, rc=2)
-        out = sandbox.run('DB_PORT=5432; detect_postgres; echo "$PG_READY"', env=env)
-        assert out.strip() == "false"
-
-    def test_missing_pg_isready_is_not_ready(self, sandbox):
-        out = sandbox.run('DB_PORT=5432; detect_postgres; echo "$PG_READY"')
-        assert out.strip() == "false"
-
-    def test_detection_asks_about_the_tcp_port_not_only_the_unix_socket(self, sandbox):
-        env = fake_pg_isready(sandbox, rc=0)
-        sandbox.run('DB_PORT=5432; detect_postgres', env=env)
-        assert "pg_isready -h localhost -p 5432" in " ".join(sandbox.calls()), (
-            "without -h, pg_isready only checks the socket and says nothing about "
-            "a server listening on TCP"
-        )
-
-    def test_the_configured_port_is_the_one_that_gets_probed(self, sandbox):
-        env = fake_pg_isready(sandbox, rc=0)
-        env["LEMORIA_DB_PORT"] = "6543"
-        sandbox.run('DB_PORT="$(resolve_db_port)"; detect_postgres', env=env)
-        assert any("6543" in call for call in sandbox.calls())
-
-    def test_the_port_defaults_to_5432(self, sandbox):
-        assert sandbox.run('resolve_db_port').strip() == "5432"
-
-    def test_the_port_can_be_overridden_from_the_environment(self, sandbox):
-        out = sandbox.run('resolve_db_port', env=sandbox.env(LEMORIA_DB_PORT="6543"))
-        assert out.strip() == "6543"
-
-
-class TestDatabaseProvider:
-    def test_a_running_postgres_wins_over_a_working_docker(self, sandbox):
-        env = fake_docker(sandbox)
-        out = sandbox.run('PG_READY=true; DOCKER_USABLE=true; resolve_db_provider', env=env)
-        assert out.strip() == "preexistente", "a server already up is not this installer's business"
-
-    def test_docker_provides_the_database_when_nothing_was_running(self, sandbox):
-        env = fake_docker(sandbox)
-        out = sandbox.run('PG_READY=false; DOCKER_USABLE=true; resolve_db_provider', env=env)
-        assert out.strip() == "docker"
-
-    def test_no_provider_when_there_is_neither_postgres_nor_docker(self, sandbox):
-        out = sandbox.run('PG_READY=false; DOCKER_USABLE=false; resolve_db_provider')
-        assert out.strip() == "ninguno"
-
-    def test_an_unreachable_daemon_is_not_a_database_provider(self, sandbox):
-        env = fake_docker(sandbox, info_rc=1)
-        out = sandbox.run(
-            "DB_PORT=5432; detect_docker; detect_postgres; resolve_db_provider",
-            env=env,  # pg_isready is absent from the PATH, so nothing is running
-        )
-        assert out.strip() == "ninguno"
-
-
-class TestExistingPostgresIsLeftAlone:
-    def test_docker_is_never_started_when_postgres_is_already_answers(self, sandbox):
-        env = fake_docker(sandbox)
-        env.update(fake_pg_isready(sandbox, rc=0))
-        env.update(fake_psql(sandbox))
-        out = sandbox.run(
-            """
-            DB_PORT=5432
-            detect_postgres
-            detect_docker
-            provide_postgres "$DB_PORT" lemoria lemoria lemoria
-            echo "provider=$DB_PROVIDER"
-            """,
-            env=env,
-        )
-        assert "provider=preexistente" in out
-        assert "compose up -d" not in " ".join(sandbox.calls()), (
-            "a server already up must not be replaced"
-        )
-        assert not sandbox.docker_up_marker.exists()
-
-    def test_credentials_from_the_env_file_are_the_ones_that_get_checked(self, sandbox):
-        env = fake_psql(sandbox)
-        (sandbox.workdir / ".env").write_text("LEMORIA_DB_USER=otro\nLEMORIA_DB_PASSWORD=clave\n")
-        out = sandbox.run(
-            'DB_PORT=5432; PG_READY=true; DOCKER_USABLE=false; '
-            'provide_postgres "$DB_PORT" otro clave basedb; echo "creds=$PG_CREDENTIALS"',
-            env=env,
-        )
-        assert "creds=ok" in out
-        assert "psql -h localhost -p 5432 -U otro -d basedb" in " ".join(sandbox.calls())
-        assert psql_password(sandbox) == "clave", (
-            "the password must be passed via PGPASSWORD, not on argv"
-        )
-
-    def test_wrong_credentials_are_reported_instead_of_ignored(self, sandbox):
-        env = fake_psql(sandbox, rc=1)
-        out = sandbox.run(
-            'DB_PORT=5432; PG_READY=true; DOCKER_USABLE=false; '
-            'provide_postgres "$DB_PORT" lemoria mal lemoria; echo "creds=$PG_CREDENTIALS"',
-            env=env,
-        )
-        assert "creds=invalid" in out
-        assert "no sirven" in out
-
-    def test_missing_psql_leaves_the_credentials_unverified_without_failing(self, sandbox):
-        out = sandbox.run(
-            'DB_PORT=5432; PG_READY=true; DOCKER_USABLE=false; '
-            'provide_postgres "$DB_PORT" lemoria lemoria lemoria; echo "creds=$PG_CREDENTIALS"',
-        )
-        assert "creds=no-psql" in out
-        assert "no pude verificar" in out
-
-
-class TestStartingPostgresWithDocker:
-    def test_a_healthy_stack_is_reported_as_ready(self, sandbox):
-        env = fake_docker(sandbox)
-        out = sandbox.run('DB_PORT=5432; detect_docker; start_docker_postgres "$DB_PORT"', env=env)
-        assert "PostgreSQL (Docker) listo" in out
-        assert sandbox.docker_up_marker.exists()
-
-    def test_the_health_loop_polls_the_container_not_the_host(self, sandbox):
-        env = fake_docker(sandbox)
-        sandbox.run('DB_PORT=5432; detect_docker; start_docker_postgres "$DB_PORT"', env=env)
-        assert any("compose exec db pg_isready -U lemoria" in c for c in sandbox.calls())
-
-    def test_a_stack_that_never_comes_up_fails_instead_of_hanging_forever(self, sandbox):
-        env = fake_docker(sandbox, healthy_rc=1)
-        env["PATH"] = str(sandbox.bin)
-        sandbox.add("sleep", "exit 0")  # the 60 retries must not take 60 seconds
-        result = sandbox.run_expecting_failure(
-            'DB_PORT=5432; detect_docker; start_docker_postgres "$DB_PORT"',
-            env=env,
-        )
-        assert result.returncode != 0
-        assert "no quedó listo" in result.stdout
-        assert sum("compose exec db pg_isready" in c for c in sandbox.calls()) == 60
-
-    def test_a_failing_compose_up_is_explained_instead_of_crashing(self, sandbox):
-        env = fake_docker(sandbox, up_rc=1)
-        fake_distro(sandbox, "pacman")
-        result = sandbox.run_expecting_failure(
-            'DB_PORT=5544; detect_docker; start_docker_postgres "$DB_PORT"',
-            env=env,
-        )
-        assert result.returncode != 0
-        assert "otro servicio ya ocupa el puerto 5544" in result.stdout
-        assert "sudo pacman -S postgresql" in result.stdout, (
-            "the failure must say what to do instead"
-        )
-
-    def test_a_daemon_dying_before_compose_up_does_not_kill_the_script(self, sandbox):
-        """`set -e` used to abort here with a bare 'permission denied'."""
-        env = fake_docker(sandbox, up_rc=1)
-        script = f'set -euo pipefail\nsource "{LIB}"\nprovide_postgres 5432 u p d || exit 3'
-        result = subprocess.run(
-            [BASH, "-c", script],
-            env=env,
-            cwd=sandbox.workdir,
-            capture_output=True,
-            text=True,
-            timeout=60,
-            check=False,
-        )
-        assert result.returncode == 3, (
-            "the installer must fail with its own message, not a raw set -e abort"
-        )
-
-
-class TestStopHint:
-    def test_a_pre_existing_server_is_stopped_with_systemd_when_systemd_manages_it(self, sandbox):
-        sandbox.add("systemctl", "echo 'postgresql.service enabled'; exit 0")
-        out = sandbox.run('DB_PORT=5432; print_db_stop_hint "$DB_PROVIDER_PREEXISTING"')
-        assert "sudo systemctl stop postgresql" in out
-
-    def test_a_pre_existing_server_without_systemd_says_so(self, sandbox):
-        out = sandbox.run('DB_PORT=5432; print_db_stop_hint "$DB_PROVIDER_PREEXISTING"')
-        assert "no lo levanta systemd" in out or "no lo maneja systemd" in out
-
-    def test_a_docker_database_is_stopped_with_compose_down(self, sandbox):
-        out = sandbox.run('DB_PORT=5432; print_db_stop_hint "$DB_PROVIDER_DOCKER"')
-        assert "docker compose down" in out
-        assert "-v" in out, "the user needs to know how to drop the volume too"
-
-    def test_a_provider_with_no_database_does_not_invent_stop_instructions(self, sandbox):
-        out = sandbox.run('DB_PORT=5432; print_db_stop_hint "$DB_PROVIDER_NONE"')
-        assert "docker compose down" not in out
-        assert "systemctl stop" not in out
-
-    def test_every_provider_the_resolver_can_emit_has_its_own_stop_hint(self, sandbox):
-        """`DB_PROVIDER` is a contract between two functions, and a typo in either
-        one silently sends every user to the "nothing was started" branch: they
-        installed nothing, PostgreSQL was already running, and the one thing
-        they needed — how to stop it — is the thing the summary refuses to say.
-        """
-        providers = sandbox.run(
-            """
-            printf '%s\\n' "$DB_PROVIDER_PREEXISTING" "$DB_PROVIDER_DOCKER" "$DB_PROVIDER_NONE"
-            """
-        ).split()
-        for provider in providers:
-            out = sandbox.run(f'DB_PORT=5432; print_db_stop_hint {provider}')
-            assert "no quedó levantado por este instalador" not in out, (
-                f"resolve_db_provider emits {provider!r} (DB_PROVIDER_* in installer/lib.sh) "
-                f"but print_db_stop_hint has no branch spelled that way, so it falls through "
-                f"to the 'nothing was started' message. Make the two agree."
-            )
 
 
 class TestInstallerChain:
@@ -756,51 +449,6 @@ class TestPackageHints:
     def test_everywhere_else_uv_points_at_its_own_installation_docs(self, sandbox):
         hint = sandbox.run("uv_install_hint").strip()
         assert "docs.astral.sh/uv" in hint
-
-
-class TestPostgresSetupGuide:
-    def test_arch_gets_the_pacman_command(self, sandbox):
-        fake_distro(sandbox, "pacman")
-        out = sandbox.run("DB_PORT=5432; DOCKER_BINARIO=false; print_postgres_setup_guide")
-        assert "sudo pacman -S postgresql" in out
-        assert "apt install" not in out, (
-            "an apt command on Arch sends the user to a binary that isn't there"
-        )
-
-    def test_debian_gets_the_apt_command(self, sandbox):
-        fake_distro(sandbox, "apt-get")
-        out = sandbox.run("DB_PORT=5432; DOCKER_BINARIO=false; print_postgres_setup_guide")
-        assert "sudo apt install postgresql" in out
-
-    def test_a_docker_binary_with_a_dead_daemon_is_explained_not_reinstalled(self, sandbox):
-        env = fake_docker(sandbox, info_rc=1)
-        fake_distro(sandbox, "pacman")
-        out = sandbox.run("DB_PORT=5432; detect_docker; print_postgres_setup_guide", env=env)
-        assert "docker info" in out, (
-            "the guide should point at the command that shows the real state"
-        )
-        assert "docker.sock" in out, "socket permissions are the typical cause"
-        assert "Instalá Docker primero" not in out, (
-            "they already have Docker; telling them to install it wastes their time"
-        )
-
-    def test_no_docker_at_all_means_docker_has_to_be_installed(self, sandbox):
-        fake_distro(sandbox, "pacman")
-        out = sandbox.run("DB_PORT=5432; DOCKER_BINARIO=false; print_postgres_setup_guide")
-        assert "sudo pacman -S docker" in out
-
-    def test_the_guide_warns_that_the_docker_group_is_equivalent_to_root(self, sandbox):
-        fake_distro(sandbox, "pacman")
-        out = sandbox.run("DB_PORT=5432; DOCKER_BINARIO=false; print_postgres_setup_guide")
-        assert "usermod -aG docker" in out
-        assert "equivalente a root" in out
-        assert "newgrp docker" in out
-        assert "antes de reintentar ./install.sh" in out
-
-    def test_the_guide_names_the_port_it_checked(self, sandbox):
-        fake_distro(sandbox, "pacman")
-        out = sandbox.run("DB_PORT=5544; DOCKER_BINARIO=false; print_postgres_setup_guide")
-        assert "5544" in out
 
 
 class TestCleanupLegacyOpenCodeUI:
@@ -1088,15 +736,9 @@ class TestLibraryContract:
     ENTRY_POINTS = (
         "choose_installer",
         "cleanup_legacy_opencode_ui",
-        "detect_docker",
-        "detect_postgres",
         "ensure_global_default_agent",
-        "env_value",
+        "ensure_lemoria_mcp",
         "pkg_hint",
-        "print_db_stop_hint",
-        "print_postgres_setup_guide",
-        "provide_postgres",
-        "resolve_db_port",
         "uv_install_hint",
     )
 
@@ -1121,107 +763,104 @@ done"""
 
 
 class TestInstallScriptItself:
-    """The only tests that run the real install.sh.
+    """Checks on the real install.sh.
 
-    They stop at the "no database anywhere" abort, which is before the first
-    prompt and before anything is written, so they need no sudo, no Docker and
-    no network. HOME is a tmp dir, so even a future line that writes something
-    cannot touch the machine running the suite.
+    It prompts, installs a command and writes to $HOME, so the contract is read
+    from the script plus one run that stops as soon as the sandbox has no
+    installer to offer.
     """
 
-    def _run(self, sandbox, env=None):
+    REMOVED = ("postgres", "docker", "vault", "sqlalchemy", "lemoria init")
+
+    def _run(self, sandbox, env=None, stdin="1\n"):
         return subprocess.run(
             [BASH, str(INSTALLER)],
             env=env if env is not None else sandbox.env(),
             cwd=sandbox.workdir,
             capture_output=True,
             text=True,
-            input="",
+            input=stdin,
             timeout=60,
             check=False,
         )
 
-    def test_it_aborts_with_a_setup_guide_when_no_database_answers(self, sandbox):
+    def test_it_no_longer_references_the_removed_memory_layer(self):
+        text = (INSTALLER.read_text() + "\n" + LIB.read_text()).lower()
+        for token in self.REMOVED:
+            assert token not in text, f"{token!r} sigue en el instalador"
+
+    def test_it_wires_the_lemoria_mcp(self):
+        text = INSTALLER.read_text()
+        assert "ensure_lemoria_mcp" in text
+        assert "LEMORIA_API_KEY" in text
+
+    def test_it_asks_for_the_memory_key_instead_of_a_database(self, sandbox):
+        """The first thing after installing is the MCP, not PostgreSQL."""
         sandbox.add("python3", TRIVIAL_PYTHON3)
         fake_distro(sandbox, "pacman")
-        result = self._run(sandbox)
-        assert result.returncode == 1
-        assert "postgres: NO ENCONTRADO" in result.stdout
-        assert "sudo pacman -S postgresql" in result.stdout
-        assert list(sandbox.home.iterdir()) == [], "an aborted install must not touch $HOME"
+        result = self._run(sandbox, stdin="1\n")
+        combined = result.stdout + result.stderr
+        assert "Conectando la memoria de Lemoria" in result.stdout
+        assert "postgres" not in combined.lower()
+        assert "vault" not in combined.lower()
 
-    def test_a_docker_binary_with_a_dead_daemon_aborts_with_a_guide(self, sandbox):
-        """The reported crash, end to end.
 
-        The daemon refuses the socket while `docker compose version` still exits
-        0. The old detection believed it and walked into `docker compose up -d`,
-        which died with permission denied and no explanation. The run has to stop
-        with the setup guide instead.
-        """
-        sandbox.add("python3", TRIVIAL_PYTHON3)
-        fake_distro(sandbox, "pacman")
-        env = fake_docker(sandbox, info_rc=1)
-        result = self._run(sandbox, env=env)
-        assert result.returncode == 1
-        assert "daemon NO responde" in result.stdout, "the user must see WHICH docker state failed"
-        assert "docker.sock" in result.stdout, "the guide names the actual cause"
-        assert "permission denied" not in result.stderr
-        assert not sandbox.docker_up_marker.exists(), (
-            "nothing may be started on a daemon we can't reach"
+class TestLemoriaMcpConfig:
+    """The MCP block must be written without clobbering the user's config."""
+
+    def _config(self, sandbox):
+        return sandbox.workdir / "opencode.json"
+
+    def _ensure(self, sandbox, key="lmk_test", url="https://api.lemoria.org", project=""):
+        config = self._config(sandbox)
+        sandbox.run(f'ensure_lemoria_mcp "{config}" "{key}" "{url}" "{project}"')
+        return json.loads(config.read_text())
+
+    def test_it_creates_the_block_with_the_key(self, sandbox):
+        real_python3(sandbox)
+        data = self._ensure(sandbox)
+        mcp = data["mcp"]["lemoria"]
+        assert mcp["type"] == "local"
+        assert mcp["command"] == ["lemoria-mcp"]
+        assert mcp["enabled"] is True
+        assert mcp["environment"]["LEMORIA_API_URL"] == "https://api.lemoria.org"
+        assert mcp["environment"]["LEMORIA_API_KEY"] == "lmk_test"
+
+    def test_it_preserves_other_keys_and_servers(self, sandbox):
+        real_python3(sandbox)
+        config = self._config(sandbox)
+        config.write_text(json.dumps({
+            "default_agent": "orchestrator",
+            "mcp": {"other": {"type": "local", "command": ["x"], "enabled": True}},
+        }))
+        data = self._ensure(sandbox)
+        assert data["default_agent"] == "orchestrator"
+        assert data["mcp"]["other"]["command"] == ["x"]
+        assert "lemoria" in data["mcp"]
+
+    def test_it_is_idempotent(self, sandbox):
+        real_python3(sandbox)
+        self._ensure(sandbox)
+        config = self._config(sandbox)
+        before = config.read_text()
+        out = sandbox.run(
+            f'ensure_lemoria_mcp "{config}" "lmk_test" "https://api.lemoria.org" ""'
         )
+        assert "ya estaba configurado" in out
+        assert config.read_text() == before
 
-    def test_it_does_not_ask_anything_before_it_knows_there_is_a_database(self, sandbox):
-        """A prompt on stdin with no database is a dead end: the user answers it
-        and then gets an abort.
-        """
-        sandbox.add("python3", TRIVIAL_PYTHON3)
-        fake_distro(sandbox, "pacman")
-        result = self._run(sandbox)
-        assert "¿Cómo quieres instalar" not in result.stdout
-        assert "¿Instalar? [s/N]" not in result.stdout
-
-
-class TestEnvValue:
-    """The installer must read .env without running what is inside it."""
-
-    def _write_env(self, sandbox, content: str) -> None:
-        (sandbox.workdir / ".env").write_text(content)
-
-    def test_a_key_is_read_from_the_file(self, sandbox):
-        self._write_env(sandbox, "LEMORIA_DB_USER=lector\n")
-        assert sandbox.run("env_value LEMORIA_DB_USER lemoria").strip() == "lector"
-
-    def test_a_missing_key_falls_back(self, sandbox):
-        self._write_env(sandbox, "LEMORIA_DB_USER=lector\n")
-        assert sandbox.run("env_value LEMORIA_DB_PASSWORD lemoria").strip() == "lemoria"
-
-    def test_quoted_values_keep_their_inner_spaces(self, sandbox):
-        self._write_env(sandbox, 'LEMORIA_DB_PASSWORD="  con espacios  "\n')
-        out = sandbox.run('printf "[%s]" "$(env_value LEMORIA_DB_PASSWORD x)"')
-        assert out.strip() == "[  con espacios  ]"
-
-    def test_unquoted_values_lose_an_inline_comment(self, sandbox):
-        self._write_env(sandbox, "LEMORIA_DB_NAME=lemoria # la base de siempre\n")
-        assert sandbox.run("env_value LEMORIA_DB_NAME x").strip() == "lemoria"
-
-    def test_a_trailing_space_cannot_hide_inside_an_unquoted_value(self, sandbox):
-        self._write_env(sandbox, "LEMORIA_DB_PASSWORD=secreto   \n")
-        assert sandbox.run("env_value LEMORIA_DB_PASSWORD x").strip() == "secreto"
-
-    def test_the_last_occurrence_of_a_key_wins(self, sandbox):
-        self._write_env(sandbox, "LEMORIA_DB_USER=primero\nLEMORIA_DB_USER=ultimo\n")
-        assert sandbox.run("env_value LEMORIA_DB_USER x").strip() == "ultimo"
-
-    def test_the_file_is_parsed_not_executed(self, sandbox):
-        """Sourcing .env would run whatever a repository put in it, the moment
-        before the installer gives that repository root on the machine.
-        """
-        marker = sandbox.root / "pwned"
-        self._write_env(
-            sandbox,
-            f"LEMORIA_DB_PASSWORD=$(touch {marker})\n"
-            f"LEMORIA_DB_NAME=`touch {marker}`\n",
+    def test_it_refuses_to_overwrite_a_different_key(self, sandbox):
+        real_python3(sandbox)
+        self._ensure(sandbox, key="lmk_original")
+        config = self._config(sandbox)
+        before = config.read_text()
+        out = sandbox.run(
+            f'ensure_lemoria_mcp "{config}" "lmk_other" "https://api.lemoria.org" ""'
         )
-        out = sandbox.run("echo \"[$(env_value LEMORIA_DB_PASSWORD x)]\"")
-        assert not marker.exists(), "reading .env must not run command substitution"
-        assert "$(touch" in out, "the raw text is the value, not its result"
+        assert "otra LEMORIA_API_KEY" in out
+        assert config.read_text() == before
+
+    def test_it_makes_the_config_private(self, sandbox):
+        real_python3(sandbox)
+        self._ensure(sandbox)
+        assert (self._config(sandbox).stat().st_mode & 0o777) == 0o600

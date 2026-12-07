@@ -21,6 +21,15 @@ while the project moves toward public releases.
   `commit.stats`. `--no-files` desactiva el registro para repos grandes.
 
 ### Changed
+- **El instalador ya no configura infraestructura de memoria.** Deja de
+  detectar/levantar PostgreSQL y Docker, de crear el vault y de correr
+  `lemoria init`. Ahora instala el comando, copia agentes y skills, valida las
+  definiciones con `lemoria agent sync` y conecta el MCP `lemoria` con la API
+  key del usuario (escrita en la config de OpenCode, permisos 0600, sin pisar
+  una key existente). `installer/lib.sh` pierde `resolve_db_port`,
+  `detect_postgres`, `detect_docker`, `provide_postgres`, `print_db_stop_hint`,
+  `print_postgres_setup_guide` y `env_value`; gana `ensure_lemoria_mcp`.
+- Se elimina `.env.example`: ya no hay credenciales de base que configurar.
 - **El flujo es 100 % agente-driven**: abrís OpenCode en el proyecto y describís
   la feature en el prompt; el orquestador crea proyecto, conversación, PRD y
   tareas, ejecuta los comandos de Lemoria y delega en los subagentes. El humano

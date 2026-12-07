@@ -2,61 +2,30 @@
 set -euo pipefail
 
 LEMORIA_DIR="$(cd "$(dirname "$0")" && pwd)"
-LEMORIA_VAULT_DIR="$HOME/.lemoria/vault"
 cd "$LEMORIA_DIR"
 
-# Las decisiones (qué base usar, qué instalador probar, qué paquete recomendar en
-# cada distro) viven en installer/lib.sh para poder testearlas: install.sh es lineal,
-# pide prompts y escribe en $HOME, así que no se puede correr dentro de un test.
-# Acá solo se cargan las funciones.
+# Las decisiones (qué instalador probar, qué paquete recomendar en cada distro,
+# cómo dejar la config de opencode) viven en installer/lib.sh para poder
+# testearlas: install.sh es lineal, pide prompts y escribe en $HOME, así que no
+# se puede correr dentro de un test. Acá solo se cargan las funciones.
 # shellcheck source=installer/lib.sh
 source "$LEMORIA_DIR/installer/lib.sh"
 
 echo "========================================"
-echo "  Lemoria — Instalación automatizada"
+echo "  Lemoria Agents — Instalación"
 echo "========================================"
 echo ""
 
 # ----- Verificar requisitos -----
-echo "[1/9] Verificando requisitos..."
+echo "[1/8] Verificando requisitos..."
 
 command -v python3 >/dev/null 2>&1 || { echo "ERROR: python3 no encontrado"; exit 1; }
 echo "  python3 : $(python3 --version)"
 
-# Postgres: Docker ya no es obligatorio. What matters is whether something
-# answers on the TCP port the app connects to -- pg_isready with no host only
-# checks the Unix socket, which says nothing about a container or a server
-# listening on TCP alone.
-DB_PORT="$(resolve_db_port)"
-detect_postgres
-# Docker lleva dos flags porque tiene dos formas distintas de fallar, y el
-# detalle de por qué el probe del daemon es 'docker info' y no
-# 'docker compose version' está en detect_docker(), en installer/lib.sh.
-detect_docker
-
-if $DOCKER_BINARIO; then
-    if $DOCKER_USABLE; then
-        echo "  docker   : $(docker --version 2>/dev/null || echo 'instalado') — daemon responde"
-    else
-        echo "  docker   : $(docker --version 2>/dev/null || echo 'instalado') — daemon NO responde"
-    fi
+if command -v git >/dev/null 2>&1; then
+    echo "  git     : $(git --version)"
 else
-    echo "  docker   : no instalado (opcional)"
-fi
-
-if $PG_READY; then
-    echo "  postgres: ya responde en localhost:$DB_PORT"
-elif $DOCKER_USABLE; then
-    echo "  postgres: via Docker (aún no levantado)"
-else
-    # Llegar acá significa que no hay servidor. La guía explica las dos vías
-    # en vez de una línea suelta: la diferencia entre "no tenés Docker" y "tenés
-    # Docker y no lo podés usar" es justo lo que el usuario no puede ver solo.
-    echo "  postgres: NO ENCONTRADO"
-    print_postgres_setup_guide
-    echo ""
-    echo "Abortado. Instala PostgreSQL y vuelve a correr ./install.sh"
-    exit 1
+    echo "  git     : no instalado (el github-agent lo necesita para commitear)"
 fi
 
 GH_AVAILABLE=false
@@ -64,7 +33,18 @@ if command -v gh >/dev/null 2>&1; then
     GH_AVAILABLE=true
     echo "  gh      : $(gh --version 2>&1 | head -1)"
 else
-    echo "  gh      : no instalado (opcional)"
+    echo "  gh      : no instalado (opcional, para PRs y releases)"
+fi
+
+MCP_AVAILABLE=false
+if command -v lemoria-mcp >/dev/null 2>&1; then
+    MCP_AVAILABLE=true
+    echo "  memoria : lemoria-mcp en $(command -v lemoria-mcp)"
+else
+    echo "  memoria : lemoria-mcp NO encontrado"
+    echo "            Los agentes arrancan igual, pero sin memoria hasta que lo instales:"
+    echo "              $(pkg_hint uv uv)"
+    echo "              uv tool install --from <ruta-a-lemoria-platform> lemoria-platform"
 fi
 echo "  OK"
 
@@ -82,30 +62,8 @@ read -rp "Selecciona [1/2] (default: 1): " INSTALL_MODE
 INSTALL_MODE="${INSTALL_MODE:-1}"
 echo ""
 
-# ----- .env -----
-echo "[2/9] Configurando .env..."
-if [ ! -f .env ]; then
-    cp .env.example .env
-    echo "  .env creado desde .env.example"
-else
-    echo "  .env ya existe, se mantiene"
-fi
-
-DB_USER="$(env_value LEMORIA_DB_USER lemoria)"
-DB_PASSWORD="$(env_value LEMORIA_DB_PASSWORD lemoria)"
-DB_NAME="$(env_value LEMORIA_DB_NAME lemoria)"
-# An env var from the caller still wins: it is explicit, the file is default.
-DB_USER="${LEMORIA_DB_USER:-$DB_USER}"
-DB_PASSWORD="${LEMORIA_DB_PASSWORD:-$DB_PASSWORD}"
-DB_NAME="${LEMORIA_DB_NAME:-$DB_NAME}"
-
-# ----- Docker Compose -----
-echo "[3/9] Configurando PostgreSQL..."
-# provide_postgres() deja la base andando y anota en DB_PROVIDER de dónde salió,
-# para que el resumen final no tenga que adivinarlo.
-provide_postgres "$DB_PORT" "$DB_USER" "$DB_PASSWORD" "$DB_NAME" || exit 1
-
-echo "[4/9] Instalando Lemoria como comando global..."
+# ----- Instalar el comando -----
+echo "[2/8] Instalando el comando lemoria..."
 
 # uv → venv → pip, en ese orden. Cada uno de los tres vive en installer/lib.sh:
 # son los caminos que se prueban cuando los dos anteriores fallan.
@@ -132,14 +90,14 @@ if ! choose_installer; then
     exit 1
 fi
 
-echo "  ✓ Lemoria instalado vía: $INSTALLER"
+echo "  ✓ Comando instalado vía: $INSTALLER"
 
 LOCAL_BIN="$HOME/.local/bin"
 
 # El PATH tiene que cubrir los dos destinos posibles: ~/.local/bin para venv y
 # pip, y el directorio propio de uv cuando UV_TOOL_BIN_DIR lo apunta a otro
-# lado. El resto del script llama a `lemoria init` y `lemoria agent sync`, así
-# que si el ejecutable queda fuera del PATH el instalador se rompe igual.
+# lado. El resto del script llama a `lemoria agent sync`, así que si el
+# ejecutable queda fuera del PATH el instalador se rompe igual.
 if [ -n "${UV_BIN_DIR:-}" ] && [ "$UV_BIN_DIR" != "$LOCAL_BIN" ]; then
     export PATH="$PATH:$UV_BIN_DIR"
 fi
@@ -157,20 +115,13 @@ if [[ ":$PATH:" != *":$LOCAL_BIN:"* ]]; then
 fi
 export PATH="$PATH:$LOCAL_BIN"
 
-echo "  Lemoria instalado globalmente: $(command -v lemoria || echo 'recarga tu terminal')"
-
-# ----- Inicializar -----
-echo "[5/9] Inicializando Lemoria..."
-lemoria init
-echo "  Base de datos inicializada"
-echo "  Vault listo en $LEMORIA_VAULT_DIR/"
-echo "  (memoria privada — mantenla fuera de tus repos git)"
+echo "  lemoria: $(command -v lemoria || echo 'recarga tu terminal')"
 
 # ----- Configurar OpenCode -----
 OPENCODE_GLOBAL_DIR="$HOME/.config/opencode"
 
 if [ "$INSTALL_MODE" = "1" ]; then
-    echo "[6/9] Instalando agentes en modo GLOBAL..."
+    echo "[3/8] Instalando agentes en modo GLOBAL..."
 
     # Una actualización desde 0.3.0 conserva el plugin del menú Ctrl+P y el
     # antiguo comando de flujo. Se retiran antes de copiar, y es idempotente.
@@ -189,16 +140,12 @@ if [ "$INSTALL_MODE" = "1" ]; then
     echo "  Agentes copiados a $OPENCODE_GLOBAL_DIR/agents/"
     echo "  Skills copiados a $OPENCODE_GLOBAL_DIR/skills/"
     ensure_global_default_agent "$OPENCODE_GLOBAL_DIR"
-    echo ""
-    echo "  ✓ Agentes y skills disponibles en cualquier proyecto al abrir OpenCode"
-    echo "  Abre OpenCode en tu proyecto y describí la feature; el orquestador corre el flujo."
+    OPENCODE_CONFIG_PATH="$OPENCODE_GLOBAL_DIR/opencode.json"
 else
-    echo "[6/9] Instalación en modo PROYECTO..."
+    echo "[3/8] Instalación en modo PROYECTO..."
     # El plugin viejo se instalaba siempre en el directorio global, así que se
     # limpia también acá aunque en este modo los agentes queden locales.
     cleanup_legacy_opencode_ui "$OPENCODE_GLOBAL_DIR"
-    # Los .md ya estan en .opencode/agents del repo; lo que falta es el config
-    # local apuntando al orquestador, porque no viene por defecto.
     if [ ! -f "$LEMORIA_DIR/opencode.jsonc" ]; then
         cat > "$LEMORIA_DIR/opencode.jsonc" <<- 'EOF'
 {
@@ -213,12 +160,45 @@ EOF
         echo '  Asegúrate de que incluya: "default_agent": "orchestrator"'
     fi
     echo "  Agentes en .opencode/agents/ y skills en .opencode/skills/"
-    echo "  Abre OpenCode desde esta carpeta para usarlos y describí la feature."
+    OPENCODE_CONFIG_PATH="$LEMORIA_DIR/opencode.jsonc"
+fi
+
+# ----- Conectar la memoria (MCP de Lemoria) -----
+echo ""
+echo "[4/8] Conectando la memoria de Lemoria (MCP)..."
+echo ""
+echo "  Los agentes leen y escriben la memoria del proyecto en la plataforma"
+echo "  Lemoria a través de un MCP local. Necesita una API key (lmk_...)."
+echo "  Si no tenés una: https://platform.lemoria.org"
+echo ""
+
+API_URL="${LEMORIA_API_URL:-https://api.lemoria.org}"
+API_KEY="${LEMORIA_API_KEY:-}"
+PROJECT_ID="${LEMORIA_PROJECT_ID:-}"
+
+if [ -z "$API_KEY" ]; then
+    read -rsp "  LEMORIA_API_KEY (enter para saltar): " API_KEY
+    echo ""
+fi
+if [ -z "$PROJECT_ID" ]; then
+    read -rp "  LEMORIA_PROJECT_ID (opcional, enter = default de la key): " PROJECT_ID
+fi
+
+ensure_lemoria_mcp "$OPENCODE_CONFIG_PATH" "$API_KEY" "$API_URL" "$PROJECT_ID"
+
+if [ -z "$API_KEY" ]; then
+    echo ""
+    echo "  ! Sin API key la memoria queda desactivada."
+    echo "    Volvé a correr ./install.sh o editá $OPENCODE_CONFIG_PATH a mano."
+elif [ "$MCP_AVAILABLE" = false ]; then
+    echo ""
+    echo "  ! La key quedó guardada, pero falta el binario lemoria-mcp."
+    echo "    Instalalo y reiniciá OpenCode para que la memoria empiece a funcionar."
 fi
 
 # ----- Context7 (documentation MCP) -----
 echo ""
-echo "[7/9] Context7 — documentación actualizada para librerías..."
+echo "[5/8] Context7 — documentación actualizada para librerías..."
 echo ""
 echo "  Context7 es un MCP server que provee documentación actualizada"
 echo "  de React, Next.js, Prisma, Tailwind, etc. directamente al agente."
@@ -247,7 +227,7 @@ fi
 # Omarchy panel only exists on Omarchy, and telemetry only exists if opencode
 # has a database to read. Neither is required to install.
 echo ""
-echo "[8/9] Detectando tu entorno..."
+echo "[6/8] Detectando tu entorno..."
 
 OMARCHY_AVAILABLE=false
 if [ -n "${OMARCHY_PATH:-}" ] || [ -d /usr/share/omarchy ]; then
@@ -258,13 +238,13 @@ OPENCODE_DB="${XDG_DATA_HOME:-$HOME/.local/share}/opencode/opencode.db"
 OPENCODE_AVAILABLE=false
 [ -f "$OPENCODE_DB" ] && OPENCODE_AVAILABLE=true
 
-# Register the agents. The .md files are the source of truth, so this mirrors
-# them into the database rather than the other way around.
-echo "  Registrando agentes en la base de datos..."
+# Los .md son la fuente de verdad: esto valida que todos parseen antes de que
+# el usuario abra OpenCode y se encuentre con un agente roto.
+echo "  Validando definiciones de agentes..."
 if lemoria agent sync 2>&1 | sed 's/^/    /'; then
-    echo "  ✓ Agentes sincronizados"
+    echo "  ✓ Agentes válidos"
 else
-    echo "  ! El sync falló. Revisa con: lemoria agent sync"
+    echo "  ! Hay un agente con frontmatter inválido. Revisá con: lemoria agent sync"
 fi
 
 PANEL_INSTALLED=false
@@ -303,21 +283,28 @@ fi
 
 # ----- Resumen -----
 echo ""
-echo "[9/9] Instalación completada"
+echo "[7/8] Verificando la instalación..."
+echo ""
+if command -v lemoria >/dev/null 2>&1; then
+    lemoria --version 2>&1 | sed 's/^/  /'
+fi
+
+echo ""
+echo "[8/8] Instalación completada"
 echo ""
 echo "============================================"
-echo "  Lemoria está listo"
+echo "  Lemoria Agents está listo"
 echo "============================================"
 echo ""
-echo "  Usa 'lemoria' desde cualquier terminal:"
+echo "  Comando disponible en cualquier terminal:"
 echo ""
-echo "    lemoria project create \"mi-proyecto\""
 echo "    lemoria agent list"
+echo "    lemoria usage"
 echo "    lemoria --help"
 echo ""
 if [ "$INSTALL_MODE" = "1" ]; then
 echo "  Los agentes están disponibles GLOBALMENTE."
-echo "  Abre OpenCode en cualquier proyecto y usa:"
+echo "  Abre OpenCode en cualquier proyecto y usá:"
 echo "    @orchestrator, @implementation-agent, @frontend-agent, ..."
 else
 echo "  Los agentes están disponibles solo en este proyecto."
@@ -329,13 +316,16 @@ echo "  gh (GitHub CLI) no detectado. El github-agent usará git manual."
 echo "  Para crear PRs y gestionar repos: https://cli.github.com/"
 echo ""
 fi
+echo "  Memoria (MCP de Lemoria):"
+if [ -n "$API_KEY" ] && [ "$MCP_AVAILABLE" = true ]; then
+echo "    ✓ configurada contra $API_URL"
+echo "    Probala abriendo OpenCode y pidiendo: \"¿qué sabés de este proyecto?\""
+else
+echo "    ! incompleta — revisá los avisos de arriba"
+fi
+echo ""
 echo "  Skills disponibles (8):"
 echo "    lemoria, frontend, backend, database, testing, code-review, git-workflow, documentation"
-echo ""
-echo "  Para abrir Obsidian vault:"
-    echo "    obsidian $LEMORIA_VAULT_DIR"
-    echo ""
-print_db_stop_hint "$DB_PROVIDER"
 echo ""
 echo "  Consumo de opencode:"
 if $PANEL_INSTALLED; then

@@ -1,217 +1,16 @@
 #!/usr/bin/env bash
 # Lógica del instalador, separada de install.sh para poder testearla.
 #
-# install.sh es un script lineal que hace prompts, lee de stdin, escribe en
-# $HOME y arranca contenedores: no se puede ejecutar en un test. Acá viven solo
-# las decisiones —qué base usar, qué instalador probar, cómo decirle a cada
-# distro qué paquete instalar— que son justamente las partes donde un error
-# produce un mensaje falso o un crash. Este archivo no hace nada al ser sourced:
-# solo define funciones. install.sh lo carga y sigue como antes.
+# install.sh es un script lineal que hace prompts, lee de stdin y escribe en
+# $HOME: no se puede ejecutar en un test. Acá viven solo las decisiones —qué
+# instalador probar, cómo decirle a cada distro qué paquete instalar, cómo
+# dejar la config de opencode— que son justamente las partes donde un error
+# produce un mensaje falso o un crash. Este archivo no hace nada al ser
+# sourced: solo define funciones.
 #
 # Los tests (tests/test_installer.py) corren estas mismas funciones en un
-# subshell con un PATH falso, así que lo que se prueba acá es exactamente lo que
-# corre en la máquina del usuario.
-
-# Los tres proveedores posibles de la base.
-DB_PROVIDER_PREEXISTING="preexistente"
-DB_PROVIDER_DOCKER="docker"
-DB_PROVIDER_NONE="ninguno"
-
-# ----- Detección del entorno -----
-
-# El puerto que va a escuchar la base. Sale del entorno para poder correr el
-# instalador contra un Postgres de pruebas sin editar .env.
-resolve_db_port() {
-    printf '%s' "${LEMORIA_DB_PORT:-5432}"
-}
-
-# PostgreSQL: Docker ya no es obligatorio. What matters is whether something
-# answers on the TCP port the app connects to -- pg_isready with no host only
-# checks the Unix socket, which says nothing about a container or a server
-# listening on TCP alone.
-# Deja el resultado en PG_READY (string "true"/"false", como lo espera el
-# `if $PG_READY` de install.sh).
-detect_postgres() {
-    PG_READY=false
-    if command -v pg_isready >/dev/null 2>&1 &&
-        pg_isready -h localhost -p "$DB_PORT" -q 2>/dev/null; then
-        PG_READY=true
-    fi
-}
-
-# Docker tiene dos formas distintas de fallar, así que lleva dos flags.
-# DOCKER_BINARIO dice "el ejecutable existe"; DOCKER_USABLE dice "el daemon
-# contesta". Son estados distintos y el usuario tiene que poder ver cuál falló.
-#
-# Probar 'docker compose version' NO sirve para lo segundo: eso solo lee la
-# versión del plugin CLI y nunca toca el socket, así que sale con 0 incluso
-# cuando el daemon es inaccesible. Ahí el script avanzaba hasta
-# 'docker compose up -d' y moría con "permission denied" bajo `set -e`.
-# 'docker info' sí conversa con el daemon, y por lo tanto falla cuando tiene
-# que fallar.
-detect_docker() {
-    DOCKER_BINARIO=false
-    if command -v docker >/dev/null 2>&1; then
-        DOCKER_BINARIO=true
-    fi
-    DOCKER_USABLE=false
-    if $DOCKER_BINARIO && docker info >/dev/null 2>&1; then
-        DOCKER_USABLE=true
-    fi
-}
-
-# ----- La base de datos -----
-
-# Decide de dónde sale la base SIN arrancar nada: install.sh después hace lo que
-# corresponda. La regla es que algo ya andando gana siempre, porque el
-# instalador no administra servidores que ya estaban corriendo.
-resolve_db_provider() {
-    if $PG_READY; then
-        printf '%s' "$DB_PROVIDER_PREEXISTING"
-    elif $DOCKER_USABLE; then
-        printf '%s' "$DB_PROVIDER_DOCKER"
-    else
-        printf '%s' "$DB_PROVIDER_NONE"
-    fi
-}
-
-# Verifica las credenciales de .env contra el servidor que ya estaba corriendo.
-# El resultado va en PG_CREDENTIALS ("ok" | "no-psql" | "invalid") para que quien
-# llama pueda decidir sin parsear el texto impreso.
-verify_preexisting_postgres() {
-    local port="$1" user="$2" password="$3" dbname="$4"
-    PG_CREDENTIALS="no-psql"
-    if ! command -v psql >/dev/null 2>&1; then
-        echo "  PostgreSQL responde en localhost:$port y no se tocó."
-        echo "  No encontré 'psql', así que no pude verificar las credenciales."
-        echo "  Si Lemoria falla al conectar, revisá LEMORIA_DB_* en .env."
-        return 0
-    fi
-    if PGPASSWORD="$password" psql \
-        -h localhost -p "$port" \
-        -U "$user" -d "$dbname" \
-        -tAc "SELECT 1" >/dev/null 2>&1; then
-        PG_CREDENTIALS="ok"
-        echo "  PostgreSQL ya responde en localhost:$port — no se tocó"
-        echo "  Credenciales de .env válidas ($user@localhost/$dbname)"
-    else
-        PG_CREDENTIALS="invalid"
-        echo "  ! PostgreSQL responde en localhost:$port pero las credenciales"
-        echo "    de .env no sirven. Ajusta LEMORIA_DB_* y reintenta, o crea la"
-        echo "    base a mano. El instalador no administra este servidor."
-    fi
-}
-
-# Levanta el stack de Docker y espera a que la base quede aceptando conexiones.
-# Devuelve 1 con un mensaje en vez de dejar que `set -e` aborte en silencio.
-start_docker_postgres() {
-    local port="$1"
-    # DOCKER_USABLE ya se validó antes, pero el daemon puede caer entre esa
-    # comprobación y acá. Sin este guard, `set -e` convierte el fallo en un
-    # error sin contexto y el usuario no sabe qué hacer.
-    if ! docker compose up -d; then
-        echo ""
-        echo "  ERROR: 'docker compose up -d' falló. El daemon responde pero el"
-        echo "  stack no levantó. Causas frecuentes:"
-        echo "    • otro servicio ya ocupa el puerto $port"
-        echo "    • falta la imagen o el build falló (mirá la salida de arriba)"
-        echo "  Sin Docker, la alternativa es más simple:"
-        echo "    $(pkg_hint postgresql postgresql) && sudo systemctl enable --now postgresql"
-        return 1
-    fi
-    echo "  Esperando que PostgreSQL esté saludable..."
-    # El until sin límite cuelga el instalador para siempre si el contenedor
-    # arranca pero nunca queda aceptando conexiones. 60 intentos y se declara
-    # el fallo, que es información útil; un colgado silencioso no lo es.
-    local HEALTHY=false
-    local _
-    for _ in $(seq 1 60); do
-        if docker compose exec db pg_isready -U lemoria >/dev/null 2>&1; then
-            HEALTHY=true
-            break
-        fi
-        sleep 1
-    done
-    if ! $HEALTHY; then
-        echo "  ERROR: el contenedor arrancó pero PostgreSQL no quedó listo en"
-        echo "  60 segundos. Logs:  docker compose logs db"
-        return 1
-    fi
-    echo "  PostgreSQL (Docker) listo"
-}
-
-# Punto de entrada de la sección "[3/9] Configurando PostgreSQL": deja la base
-# andando y dice en DB_PROVIDER de dónde salió, para que el resumen final no
-# tenga que adivinarlo.
-provide_postgres() {
-    local port="$1" user="$2" password="$3" dbname="$4"
-    DB_PROVIDER="$(resolve_db_provider)"
-    case "$DB_PROVIDER" in
-        "$DB_PROVIDER_PREEXISTING")
-            # Algo ya responde en el puerto y no es asunto nuestro. El
-            # instalador no administra servidores que ya estaban corriendo:
-            # solo verifica que las credenciales de .env sirvan, y avisa con
-            # precisión si no.
-            verify_preexisting_postgres "$port" "$user" "$password" "$dbname"
-            ;;
-        "$DB_PROVIDER_DOCKER")
-            start_docker_postgres "$port"
-            ;;
-        *)
-            # install.sh ya abortó antes de llegar acá con la guía de
-            # instalación; si alguien llama a esta función directo, que devuelva
-            # error en vez de seguir como si tuviera una base.
-            return 1
-            ;;
-    esac
-}
-
-# Cómo detener PostgreSQL depende de quién lo levantó. Decir 'docker compose
-# down' sin más era información falsa: a un usuario con PostgreSQL nativo eso
-# lo mandaba a un error y lo dejaba creyendo que había algo roto.
-#
-# Cada valor que resolve_db_provider puede emitir tiene SU rama, y se comparan
-# contra las variables DB_PROVIDER_* de arriba, nunca contra un literal. Un
-# provider escrito a mano en dos lugares diverge en silencio: el `case` deja de
-# coincidir, cae en '*' y el usuario lee "no quedó levantado por este
-# instalador" sobre un PostgreSQL que llevaba andando todo el rato.
-print_db_stop_hint() {
-    case "$1" in
-        "$DB_PROVIDER_PREEXISTING")
-            echo "  PostgreSQL ya estaba corriendo en localhost:$DB_PORT — no se tocó."
-            echo "  Para detenerlo:"
-            if command -v systemctl >/dev/null 2>&1 && systemctl list-unit-files 2>/dev/null | grep -q postgresql; then
-                echo "    sudo systemctl stop postgresql"
-            else
-                # Sin unidad systemd no es un servicio del sistema: alguien lo
-                # levantó de otra forma (contenedor, gestor de servicios, a mano).
-                echo "    No encontré una unidad systemd de postgresql, así que este"
-                echo "    servidor no lo maneja systemd. Si lo levantaste con Docker:"
-                echo "      docker compose down"
-                echo "    Si no, detenelo con lo que usaste para arrancarlo."
-            fi
-            ;;
-        "$DB_PROVIDER_DOCKER")
-            echo "  PostgreSQL levantado por este instalador con Docker Compose."
-            echo "  Para detenerlo:"
-            echo "    docker compose down"
-            echo "    docker compose down -v     # borra también el volumen de datos"
-            ;;
-        "$DB_PROVIDER_NONE")
-            # Sin base no hay nada que este instalador haya dejado andando, así
-            # que tampoco hay nada que detener. install.sh aborta antes de llegar
-            # acá con la guía de instalación.
-            echo "  No se eligió ninguna base: este instalador no levantó PostgreSQL."
-            echo "  Si tenés una corriendo por tu cuenta, no se tocó."
-            ;;
-        *)
-            # Solo alcanzable si alguien llama a esta función con un valor que
-            # resolve_db_provider no emite. Decir cuál recibió hace el bug
-            # visible en vez de dejar un mensaje que parece de un caso real.
-            echo "  Proveedor de base desconocido ('$1'): no hay instrucciones para detener."
-            ;;
-    esac
-}
+# subshell con un PATH falso, así que lo que se prueba acá es exactamente lo
+# que corre en la máquina del usuario.
 
 # ----- Configuración global de OpenCode -----
 
@@ -410,77 +209,111 @@ PYDEFAULT
     esac
 }
 
-# ----- Mensajes de instalación -----
 
-# Explicar cómo conseguir PostgreSQL cuando no hay ninguno escuchando. Vive
-# como función porque dos caminos la necesitan (requisitos y resumen final) y
-# la advertencia del grupo `docker` no puede quedar escrita dos veces y terminar
-# divergiendo.
-print_postgres_setup_guide() {
-    echo ""
-    echo "  Lemoria necesita PostgreSQL y nada responde en localhost:${DB_PORT}."
-    echo "  Hay dos vías. La primera es la recomendada."
-    echo ""
-    echo "  A) PostgreSQL nativo (recomendado)"
-    echo ""
-    if command -v pacman >/dev/null 2>&1; then
-        echo "     Arch / Omarchy:"
-        echo "       sudo pacman -S postgresql"
-        echo "       sudo systemctl enable --now postgresql"
-    elif command -v apt-get >/dev/null 2>&1; then
-        echo "     Debian / Ubuntu:"
-        echo "       sudo apt install postgresql"
-        echo "       sudo systemctl enable --now postgresql"
-    elif command -v dnf >/dev/null 2>&1; then
-        echo "     Fedora:"
-        echo "       sudo dnf install postgresql"
-        echo "       sudo systemctl enable --now postgresql"
-    elif command -v brew >/dev/null 2>&1; then
-        echo "     macOS:"
-        echo "       brew install postgresql"
-        echo "       brew services start postgresql"
-    else
-        echo "     No reconocí tu distribución. Instalá el paquete postgresql y"
-        echo "     dejalo escuchando en el puerto ${DB_PORT}."
-    fi
-    echo ""
-    echo "     Después creá el usuario y la base que Lemoria espera:"
-    echo "       sudo -u postgres psql -c \"CREATE USER lemoria WITH PASSWORD 'lemoria';\""
-    echo "       sudo -u postgres createdb -O lemoria lemoria"
-    echo ""
-    echo "  B) Docker (alternativa secundaria)"
-    echo ""
-    if $DOCKER_BINARIO; then
-        # "Tengo el comando" y "tengo el daemon" son estados distintos, y el
-        # segundo es el que revienta más abajo. Decirlo evita que el usuario
-        # reinstale Docker sin notar que ya lo tenía.
-        echo "     Tenés el binario 'docker' pero su daemon NO responde, así que"
-        echo "     este script no puede usarlo. El estado real se ve con:"
-        echo "       docker info"
-        echo "     El error típico es el socket sin permisos: el daemon corre, pero"
-        echo "     tu usuario no puede abrir /var/run/docker.sock."
-        echo ""
-    else
-        echo "     Instalá Docker primero:"
-        echo "       sudo pacman -S docker docker-compose"
-        echo "       sudo systemctl enable --now docker"
-        echo ""
-    fi
-    # El grupo docker concede por diseño lo mismo que root: acceso al socket del
-    # daemon, que a su vez permite montar /, editar /etc/shadow y correr
-    # contenedores privilegiados. Recomendarlo sin más esconde ese costo, así
-    # que la advertencia va pegada al comando, no en un aparte.
-    echo "     AVISO — sobre 'sudo usermod -aG docker \$USER':"
-    echo "       El grupo docker es equivalente a root SIN contraseña. Todo lo que"
-    echo "       quede en él escala a root de inmediato, sin que le pida la clave"
-    echo "       a nadie. Lemoria NO lo recomienda: usá la vía A, que no pide ese"
-    echo "       privilegio. Si aun así lo hacés, es porque aceptaste el riesgo:"
-    echo "         sudo usermod -aG docker \$USER"
-    echo "         newgrp docker   # en ESA MISMA terminal, antes de reintentar ./install.sh"
-    echo "       # alternativa: cerrá sesión y volvé a entrar"
-    echo ""
-    echo "  Después de 'newgrp docker' (o de reiniciar sesión), volvé a correr ./install.sh"
-    echo "  cuando algo responda en localhost:${DB_PORT}."
+# ----- MCP de Lemoria -----
+
+# La memoria no vive en este repo: el agente la alcanza por el MCP `lemoria`,
+# que corre local (stdio) y habla con la API. Esta función deja el bloque
+# `mcp.lemoria` en la config de opencode sin tocar otros servidores MCP ni
+# otras claves. Si ya hay una API key distinta se respeta y solo se avisa:
+# pisar una credencial existente rompería el agente sin que se entienda por qué.
+#
+# El archivo se deja en 0600 porque contiene la key. Es idempotente: correrlo
+# dos veces con los mismos valores deja "present" y no reescribe nada.
+ensure_lemoria_mcp() {
+    local config="$1"
+    local api_key="$2"
+    local api_url="$3"
+    local project_id="$4"
+    local answer=""
+
+    answer="$(OPENCODE_CONFIG="$config" LEMORIA_KEY="$api_key" LEMORIA_URL="$api_url" LEMORIA_PROJECT="$project_id" python3 - <<'PYMCP'
+import json
+import os
+import sys
+from pathlib import Path
+
+path = Path(os.environ["OPENCODE_CONFIG"])
+key = os.environ.get("LEMORIA_KEY", "")
+url = os.environ.get("LEMORIA_URL", "https://api.lemoria.org")
+project = os.environ.get("LEMORIA_PROJECT", "")
+
+try:
+    original = path.read_text()
+except FileNotFoundError:
+    original = ""
+except (OSError, UnicodeDecodeError):
+    print("unreadable", end="")
+    sys.exit(0)
+
+try:
+    data = json.loads(original or "{}")
+except json.JSONDecodeError:
+    print("invalid", end="")
+    sys.exit(0)
+if not isinstance(data, dict):
+    print("invalid", end="")
+    sys.exit(0)
+
+mcp = data.get("mcp", {})
+if not isinstance(mcp, dict):
+    print("invalid", end="")
+    sys.exit(0)
+current = mcp.get("lemoria")
+
+environment = {"LEMORIA_API_URL": url}
+if key:
+    environment["LEMORIA_API_KEY"] = key
+if project:
+    environment["LEMORIA_PROJECT_ID"] = project
+
+if isinstance(current, dict):
+    existing = dict(current.get("environment") or {})
+    existing_key = existing.get("LEMORIA_API_KEY", "")
+    if existing_key and key and existing_key != key:
+        print("differs", end="")
+        sys.exit(0)
+    if existing_key and not key:
+        environment["LEMORIA_API_KEY"] = existing_key
+    merged = dict(current)
+    merged["type"] = "local"
+    merged["command"] = ["lemoria-mcp"]
+    merged["enabled"] = True
+    merged["environment"] = {**existing, **environment}
+    if merged == current:
+        print("present", end="")
+        sys.exit(0)
+    state = "updated"
+else:
+    merged = {
+        "type": "local",
+        "command": ["lemoria-mcp"],
+        "environment": environment,
+        "enabled": True,
+    }
+    state = "added"
+
+path.parent.mkdir(parents=True, exist_ok=True)
+if original:
+    path.with_suffix(path.suffix + ".bak").write_text(original)
+data["mcp"] = {**mcp, "lemoria": merged}
+path.write_text(json.dumps(data, indent=2) + "\n")
+try:
+    path.chmod(0o600)
+except OSError:
+    pass
+print(state, end="")
+PYMCP
+)" || answer="error"
+
+    case "$answer" in
+        added)   echo "  MCP de Lemoria agregado en $config" ;;
+        updated) echo "  MCP de Lemoria actualizado en $config" ;;
+        present) echo "  MCP de Lemoria ya estaba configurado en $config" ;;
+        differs) echo "  ! $config ya tiene otra LEMORIA_API_KEY — se respeta, no se pisó" ;;
+        invalid) echo "  ! $config no es JSON válido: agregá el bloque mcp.lemoria a mano" ;;
+        *)       echo "  ! No se pudo escribir el MCP de Lemoria en $config" ;;
+    esac
 }
 
 # Nombres de paquete para el mismo requisito según la familia de distribución.
@@ -512,28 +345,6 @@ uv_install_hint() {
 # Read one key out of .env. Deliberately NOT `source .env`: that executes
 # whatever is in the file, and an installer should not run code it just
 # copied from a repository. Parse the line instead.
-env_value() {
-    local key="$1" fallback="$2" line value
-    line="$(grep -E "^${key}=" .env 2>/dev/null | tail -1)" || true
-    if [ -z "$line" ]; then
-        printf '%s' "$fallback"
-        return
-    fi
-    value="${line#*=}"
-    # Strip matching surrounding quotes. Quoted values keep their inner spaces;
-    # unquoted ones lose an inline comment and get trimmed, so a trailing
-    # space in a password can't survive and break the connection silently.
-    case "$value" in
-        \"*\") value="${value#\"}"; value="${value%\"}" ;;
-        \'*\') value="${value#\'}"; value="${value%\'}" ;;
-        *)
-            value="${value%%[[:space:]]#*}"
-            value="${value#"${value%%[![:space:]]*}"}"
-            value="${value%"${value##*[![:space:]]}"}"
-            ;;
-    esac
-    printf '%s' "$value"
-}
 
 # ----- Instalación de Lemoria como comando global -----
 
