@@ -9,7 +9,7 @@ body:
         Gracias por tomarte el tiempo de reportar. Antes de continuar:
 
         - Revisa que no exista un issue similar abierto.
-        - Si encontraste una vulnerabilidad de seguridad, **no la reportes aquí**: sigue las instrucciones de [SECURITY.md](https://github.com/devcristianlopez/lemoria/blob/main/SECURITY.md).
+        - Si encontraste una vulnerabilidad de seguridad, **no la reportes aquí**: sigue las instrucciones de [SECURITY.md](https://github.com/devcristianlopez/lemoria-agents/blob/main/SECURITY.md).
         - Elimina credenciales, rutas privadas y datos sensibles de los logs.
 
   - type: textarea
