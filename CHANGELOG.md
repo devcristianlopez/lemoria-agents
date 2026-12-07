@@ -30,6 +30,9 @@ agentes, las skills, el instalador y la telemetría.
   los 8 agentes y 8 skills, y lo instala en un venv limpio.
 - `release.yml`: un tag `v*` construye sdist y wheel, publica en PyPI con trusted
   publishing y crea el GitHub Release con la sección del CHANGELOG.
+- Landing de `agents.lemoria.org` rediseñado con la identidad de `lemoria.org`:
+  mismos tokens de color, Inter, órbitas, cards, banda CTA y FAQ. Conmutador
+  ES/EN que también responde a `?lang=en`.
 
 ### Changed
 - El paquete pasa de `lemoria` 0.3.0 a `lemoria-agents` 0.1.0. El comando

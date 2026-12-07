@@ -1,1316 +1,1163 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Lemoria Agents — agentes y MCP para la memoria Lemoria</title>
-  <meta name="description" content="Ocho agentes OpenCode, ocho skills y memoria compartida vía MCP para la plataforma Lemoria. Instalador, telemetría y panel de Omarchy.">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#060b13">
+  <meta name="color-scheme" content="dark">
+  <title>Lemoria Agents — Agentes OpenCode con memoria compartida</title>
+  <meta name="description" content="Ocho agentes de OpenCode, ocho skills y el MCP de Lemoria. Instalás una vez y cualquier proyecto hereda la memoria compartida: decisiones, restricciones y experiencia.">
+  <meta name="application-name" content="Lemoria Agents">
   <link rel="canonical" href="https://agents.lemoria.org/">
+  <meta property="og:title" content="Lemoria Agents — Agentes OpenCode con memoria compartida">
+  <meta property="og:description" content="Ocho agentes, ocho skills y el MCP de Lemoria. Sin PostgreSQL, sin Docker, sin servidores.">
+  <meta property="og:url" content="https://agents.lemoria.org/">
+  <meta property="og:site_name" content="Lemoria Agents">
+  <meta property="og:locale" content="es_ES">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://agents.lemoria.org/assets/icon-512.png">
+  <meta name="twitter:title" content="Lemoria Agents — Agentes OpenCode con memoria compartida">
+  <meta name="twitter:description" content="Ocho agentes, ocho skills y el MCP de Lemoria. Sin PostgreSQL, sin Docker, sin servidores.">
+  <meta name="twitter:image" content="https://agents.lemoria.org/assets/icon-512.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/favicon.ico" sizes="any">
-  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+  <link rel="icon" type="image/png" href="assets/icon-192.png">
   <link rel="apple-touch-icon" href="assets/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    /* ── GitHub Dark ────────────────────────────────── */
+    /* ── Tokens — alineados con lemoria.org ───────────────────────── */
     :root {
-      --bg:        #0d1117;
-      --mantle:    #161b22;
-      --surface0:  #21262d;
-      --surface1:  #30363d;
-      --surface2:  #3d444d;
-      --overlay:   #6e7681;
-      --subtext0:  #8b949e;
-      --subtext1:  #b1bac4;
-      --text:      #e6edf3;
-      --blue:      #58a6ff;
-      --cyan:      #58a6ff;
-      --green:     #3fb950;
-      --yellow:    #d29922;
-      --orange:    #d29922;
-      --red:       #f85149;
-      --purple:    #bc8cff;
-      --pink:      #db61a2;
+      --bg: #060b13;
+      --bg-soft: #08111d;
+      --panel: #0b1523;
+      --panel-2: #101d2e;
+      --line: #1e2b3c;
+      --line-strong: #2c3d52;
+      --text: #f6f8fb;
+      --muted: #9aa7ba;
+      --dim: #6f7f94;
+      --accent: #f6e7d5;
+      --accent-ink: #0a1420;
+      --accent-rgb: 246, 231, 213;
+      --indigo: #4ba3ff;
+      --indigo-rgb: 75, 163, 255;
+      --danger: #ff7b72;
+      --warn: #f5c842;
+      --radius: 16px;
+      --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+      --sans: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     }
 
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    *, *::before, *::after { box-sizing: border-box; }
+
     html { scroll-behavior: smooth; }
 
     body {
-      font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+      margin: 0;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.7;
+      font-family: var(--sans);
       font-size: 15px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
     }
 
-    a {
-      color: var(--cyan);
-      text-decoration: none;
-      transition: color .2s;
-    }
-    a:hover { color: #9cd1e6; }
-
-    .container {
-      max-width: 1100px;
-      margin: 0 auto;
-      padding: 0 24px;
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(60% 40% at 50% 0%, rgba(75, 163, 255, .08), transparent 70%),
+        radial-gradient(40% 30% at 100% 10%, rgba(246, 231, 213, .05), transparent 70%);
+      z-index: 0;
     }
 
-    /* ── Terminal frame ─────────────────────────────── */
-    .term-frame {
-      border: 1px solid var(--surface2);
-      border-radius: 12px;
-      overflow: hidden;
-      margin: 16px 0 32px;
-      box-shadow: 0 8px 40px rgba(0,0,0,.5);
-    }
-    .term-titlebar {
+    a { color: inherit; text-decoration: none; }
+    img, svg { display: block; }
+
+    ::selection { background: rgba(var(--accent-rgb), .22); }
+
+    .wrap { width: min(1200px, 100% - 48px); margin-inline: auto; position: relative; z-index: 1; }
+
+    /* ── Announce ────────────────────────────────────────────────── */
+    .announce {
       display: flex;
       align-items: center;
-      gap: 8px;
-      padding: 10px 16px;
-      background: var(--mantle);
-      border-bottom: 1px solid var(--surface1);
-      font-size: .8rem;
-      color: var(--subtext0);
-      user-select: none;
-    }
-    .term-dots {
-      display: flex;
-      gap: 6px;
-      margin-right: 8px;
-    }
-    .term-dots span {
-      width: 10px; height: 10px;
-      border-radius: 50%;
-      display: inline-block;
-    }
-    .term-dots .d-red    { background: var(--red); }
-    .term-dots .d-yellow { background: var(--yellow); }
-    .term-dots .d-green  { background: var(--green); }
-    .term-titlebar .title {
-      flex: 1;
-      text-align: center;
-      font-weight: 500;
-    }
-
-    /* ── Nav ─────────────────────────────────────────── */
-    nav {
-      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
-      background: rgba(13,17,23,.92);
-      backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--surface1);
-    }
-    nav .container {
-      display: flex; align-items: center; justify-content: space-between;
-      min-height: 56px;
-      padding-top: 4px;
-      padding-bottom: 4px;
-    }
-    .nav-logo {
-      display: flex; align-items: center;
-      text-decoration: none;
-    }
-    .nav-logo pre {
-      font-family: inherit;
+      justify-content: center;
+      gap: 12px;
+      padding: 10px 20px;
+      background: linear-gradient(90deg, var(--accent), #ffd9a8 45%, #9ccbff);
+      color: var(--accent-ink);
+      font-family: var(--mono);
       font-size: 11px;
-      line-height: 1.05;
-      margin: 0;
-      padding: 4px 0;
-      display: inline-block;
-      background: linear-gradient(135deg, var(--blue) 0%, var(--green) 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-    }
-    .nav-links { display: flex; gap: 4px; list-style: none; align-items: center; }
-    .nav-links a {
-      padding: 6px 14px;
-      border-radius: 6px;
-      font-size: .82rem;
-      font-weight: 500;
-      color: var(--subtext0);
-      transition: all .2s;
-    }
-    .nav-links a:hover {
-      color: var(--text);
-      background: var(--surface0);
-    }
-    .nav-links .nav-gh a {
-      border: 1px solid var(--surface2);
-      color: var(--cyan);
-    }
-    .nav-links .nav-gh a:hover {
-      background: var(--surface0);
-      border-color: var(--cyan);
-    }
-    .lang-btn {
-      font-family: inherit;
-      font-size: .78rem;
-      font-weight: 600;
-      padding: 4px 12px;
-      border-radius: 6px;
-      border: 1px solid var(--surface2);
-      background: transparent;
-      color: var(--subtext0);
-      cursor: pointer;
-      transition: all .2s;
-      margin: 0 4px;
-    }
-    .lang-btn:hover {
-      color: var(--text);
-      border-color: var(--subtext1);
-      background: var(--surface0);
-    }
-    .lang-btn .active-lang {
-      color: var(--text);
-    }
-    .nav-hamburger {
-      display: none; flex-direction: column; gap: 5px; cursor: pointer;
-      background: none; border: none; padding: 4px;
-    }
-    .nav-hamburger span {
-      display: block; width: 22px; height: 2px;
-      background: var(--subtext0); border-radius: 2px;
-      transition: all .3s;
-    }
-    .nav-hamburger.active span:nth-child(1) { transform: rotate(45deg) translate(5px,5px); }
-    .nav-hamburger.active span:nth-child(2) { opacity: 0; }
-    .nav-hamburger.active span:nth-child(3) { transform: rotate(-45deg) translate(5px,-5px); }
-
-    @media (max-width: 768px) {
-      .nav-links {
-        display: none; position: absolute; top: 100%; left: 0; right: 0;
-        flex-direction: column;
-        background: rgba(13,17,23,.98);
-        border-bottom: 1px solid var(--surface1);
-        padding: 12px; gap: 2px;
-      }
-      .nav-links.open { display: flex; }
-      .nav-links a { display: block; padding: 10px 16px; }
-      .lang-btn { margin: 4px 0; align-self: flex-start; }
-      .nav-hamburger { display: flex; }
-    }
-
-    /* ── Hero ────────────────────────────────────────── */
-    .hero {
-      min-height: 100vh;
-      display: flex; align-items: center;
-      padding: 100px 0 60px;
-    }
-    .hero-prompt {
-      font-size: .85rem;
-      color: var(--green);
-      margin-bottom: 16px;
-    }
-    .hero-prompt span { color: var(--subtext0); }
-    .ascii-hero {
-      font-family: inherit;
-      font-size: clamp(.8rem, 2.5vw, 1.1rem);
-      line-height: 1.1;
-      margin: 0 0 20px 0;
-      display: inline-block;
-      text-align: left;
-      background: linear-gradient(135deg, var(--blue) 0%, var(--green) 60%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-      white-space: pre;
-    }
-    .hero h1 {
-      font-size: clamp(1.4rem, 3.5vw, 2rem);
-      font-weight: 600;
-      line-height: 1.3;
-      margin-bottom: 16px;
-    }
-    .hero h1 .highlight { color: var(--yellow); }
-    .hero h1 .accent   { color: var(--cyan); }
-    .hero h1 .cursor {
-      display: inline-block;
-      width: 2px; height: 1em;
-      background: var(--yellow);
-      margin-left: 4px;
-      vertical-align: text-bottom;
-      animation: blink 1s step-end infinite;
-    }
-    @keyframes blink { 50% { opacity: 0; } }
-
-    .hero-desc {
-      font-size: .92rem;
-      color: var(--subtext0);
-      max-width: 680px;
-      margin-bottom: 28px;
-    }
-    .hero-desc strong { color: var(--text); }
-
-    .hero-cta { display: flex; gap: 12px; flex-wrap: wrap; }
-
-    .btn {
-      font-family: inherit;
-      display: inline-flex; align-items: center; gap: 8px;
-      padding: 12px 24px;
-      border-radius: 8px;
-      font-weight: 600;
-      font-size: .85rem;
-      transition: all .2s;
-      cursor: pointer;
-      border: none;
-    }
-    .btn-primary {
-      background: var(--cyan);
-      color: var(--bg);
-    }
-    .btn-primary:hover {
-      background: #9cd1e6;
-    }
-    .btn-secondary {
-      background: transparent;
-      color: var(--text);
-      border: 1px solid var(--surface2);
-    }
-    .btn-secondary:hover {
-      border-color: var(--subtext1);
-      background: var(--surface0);
-    }
-
-    .hero-stats {
-      display: flex;
-      gap: 32px;
-      margin-top: 40px;
-      padding-top: 24px;
-      border-top: 1px solid var(--surface1);
-      flex-wrap: wrap;
-    }
-    .hero-stats div {
-      text-align: center;
-    }
-    .hero-stats dt {
-      font-size: 1.4rem;
       font-weight: 700;
-      color: var(--yellow);
-    }
-    .hero-stats dd {
-      font-size: .75rem;
-      color: var(--subtext0);
+      letter-spacing: .1em;
       text-transform: uppercase;
-      letter-spacing: .5px;
+      position: relative;
+      z-index: 2;
+    }
+    .announce a { font-weight: 800; transition: transform .16s; }
+    .announce a:hover { transform: translateX(2px); }
+    .announce-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--accent-ink);
+      box-shadow: 0 0 0 4px rgba(10, 20, 32, .12);
+      flex: none;
     }
 
-    /* ── Prompt line helper ─────────────────────────── */
-    .prompt-line {
+    /* ── Nav ─────────────────────────────────────────────────────── */
+    .site-nav {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(6, 11, 19, .8);
+      border-bottom: 1px solid rgba(30, 43, 60, .7);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+    .site-nav .wrap {
       display: flex;
-      align-items: baseline;
-      gap: 8px;
-    }
-    .prompt-line .dollar {
-      color: var(--green);
-      font-weight: 700;
-      flex-shrink: 0;
-    }
-    .prompt-line .text {
-      color: var(--text);
-    }
-
-    /* ── Section headers ─────────────────────────────── */
-    section { padding: 80px 0; }
-    .section-header {
-      margin-bottom: 40px;
-    }
-    .section-header .cmd {
-      font-size: .78rem;
-      color: var(--subtext0);
-      margin-bottom: 4px;
-    }
-    .section-header .cmd code {
-      color: var(--green);
-      font-style: normal;
-    }
-    .section-header .cmd .flag {
-      color: var(--cyan);
-    }
-    .section-header h2 {
-      font-size: clamp(1.3rem, 3vw, 1.8rem);
-      font-weight: 700;
-      color: var(--yellow);
-      margin-bottom: 8px;
-    }
-    .section-header p {
-      color: var(--subtext0);
-      font-size: .85rem;
-      max-width: 600px;
-    }
-
-    /* ── Features ────────────────────────────────────── */
-    .feat-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-      gap: 12px;
-    }
-    .feat-card {
-      background: var(--mantle);
-      border: 1px solid var(--surface1);
-      border-radius: 8px;
-      padding: 20px;
-      transition: all .2s;
-      cursor: default;
-    }
-    .feat-card:hover {
-      border-color: var(--surface2);
-      background: var(--surface0);
-    }
-    .feat-card .num {
-      color: var(--subtext0);
-      font-size: .75rem;
-      margin-bottom: 4px;
-    }
-    .feat-card h3 {
-      font-size: .95rem;
-      font-weight: 600;
-      color: var(--cyan);
-      margin-bottom: 6px;
-    }
-    .feat-card p {
-      font-size: .8rem;
-      color: var(--subtext0);
-      line-height: 1.65;
-    }
-    .feat-card p code {
-      font-family: inherit;
-      font-size: .78rem;
-      color: var(--yellow);
-    }
-
-    /* ── Agents ──────────────────────────────────────── */
-    .agent-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-      gap: 10px;
-    }
-    .agent-card {
-      background: var(--mantle);
-      border: 1px solid var(--surface1);
-      border-radius: 8px;
-      padding: 18px;
-      transition: all .2s;
-    }
-    .agent-card:hover {
-      border-color: var(--surface2);
-    }
-    .agent-card .name-row {
-      display: flex;
-      align-items: baseline;
-      gap: 8px;
-      margin-bottom: 6px;
-    }
-    .agent-card .name-row .tag {
-      font-size: .75rem;
-      color: var(--purple);
-      background: var(--surface0);
-      padding: 1px 8px;
-      border-radius: 4px;
-    }
-    .agent-card .name-row h3 {
-      font-size: .9rem;
-      font-weight: 600;
-      color: var(--text);
-    }
-    .agent-card .role {
-      font-size: .72rem;
-      color: var(--green);
-      text-transform: uppercase;
-      letter-spacing: .8px;
-      margin-bottom: 6px;
-    }
-    .agent-card p {
-      font-size: .8rem;
-      color: var(--subtext0);
-      line-height: 1.6;
-    }
-
-    /* ── SDD Flow ────────────────────────────────────── */
-    .flow-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-      gap: 8px;
-    }
-    .flow-step {
-      background: var(--mantle);
-      border: 1px solid var(--surface1);
-      border-radius: 8px;
-      padding: 16px 12px;
-      text-align: center;
-      transition: all .2s;
-    }
-    .flow-step:hover {
-      border-color: var(--surface2);
-    }
-    .flow-step .step-num {
-      font-size: .72rem;
-      color: var(--subtext0);
-      margin-bottom: 4px;
-    }
-    .flow-step .step-num::before { content: '#'; }
-    .flow-step .step-label {
-      font-size: .85rem;
-      font-weight: 600;
-      color: var(--text);
-      display: block;
-    }
-    .flow-step .step-desc {
-      font-size: .72rem;
-      color: var(--subtext0);
-      margin-top: 2px;
-    }
-
-    /* ── Install / How to start ──────────────────────── */
-    .start-list {
-      max-width: 700px;
-      list-style: none;
-    }
-    .start-list li {
-      display: flex;
-      gap: 16px;
-      padding: 16px 0;
-      border-bottom: 1px solid var(--surface1);
-    }
-    .start-list li:last-child { border-bottom: none; }
-    .start-list .num {
-      min-width: 28px;
-      color: var(--green);
-      font-weight: 700;
-      font-size: .85rem;
-    }
-    .start-list .content h3 {
-      font-size: .9rem;
-      font-weight: 600;
-      color: var(--text);
-      margin-bottom: 2px;
-    }
-    .start-list .content p {
-      font-size: .8rem;
-      color: var(--subtext0);
-    }
-    .start-list .content p code {
-      font-family: inherit;
-      font-size: .78rem;
-      color: var(--yellow);
-      background: var(--surface0);
-      padding: 1px 8px;
-      border-radius: 4px;
-    }
-    /* Los argumentos dentro de un comando van en el mismo tono que en los
-       bloques de terminal, para que un `code` no se lea como un bloque entero. */
-    .start-list .content p code .arg { color: var(--subtext0); }
-
-    .install-term {
-      margin-top: 28px;
-    }
-    .install-term .line {
-      display: flex;
-      align-items: baseline;
-      gap: 8px;
-      padding: 2px 0;
-      font-size: .82rem;
-    }
-    .install-term .line .ps1 { color: var(--green); font-weight: 700; flex-shrink: 0; }
-    .install-term .line .cmd { color: var(--text); }
-    .install-term .line .arg { color: var(--subtext0); }
-    .install-term .line.out { color: var(--subtext0); }
-    .install-term .line.out .k { color: var(--text); }
-    .install-term .line.out .n { color: var(--green); font-weight: 600; }
-
-    /* Requisitos: mismo lenguaje visual que las cards de agentes, pero con las
-       listas de comandos en vez de prosa. */
-    .req-head { margin: 44px 0 18px; }
-    .req-head .cmd { font-size: .78rem; color: var(--subtext0); margin-bottom: 4px; }
-    .req-head .cmd code { color: var(--green); font-style: normal; }
-    .req-head .cmd .flag { color: var(--cyan); }
-    .req-head h3 {
-      font-size: 1.05rem;
-      font-weight: 700;
-      color: var(--yellow);
-      margin-bottom: 6px;
-    }
-    .req-head p { font-size: .8rem; color: var(--subtext0); max-width: 620px; }
-
-    .req-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
-      gap: 12px;
-      margin-bottom: 32px;
-    }
-    .req-card {
-      background: var(--mantle);
-      border: 1px solid var(--surface1);
-      border-radius: 8px;
-      padding: 20px;
-      transition: all .2s;
-      /* Las listas de comandos son nowrap. Sin min-width:0, el mínimo implícito
-         del item de grid empuja el track más allá del viewport en pantallas
-         angostas y la página entera scrollea en horizontal. Con 0, cada lista
-         scrollea sola. */
-      min-width: 0;
-    }
-    .req-card:hover { border-color: var(--surface2); }
-    .req-card > h3 {
-      font-size: .9rem;
-      font-weight: 600;
-      color: var(--text);
-      margin-bottom: 6px;
-    }
-    .req-card > p { font-size: .78rem; color: var(--subtext0); line-height: 1.65; }
-    .req-card code {
-      font-family: inherit;
-      font-size: .75rem;
-      color: var(--yellow);
-      background: var(--surface0);
-      padding: 1px 6px;
-      border-radius: 4px;
-    }
-    .req-chain { margin-top: 8px; color: var(--surface2); }
-
-    .req-opt { list-style: none; margin-top: 12px; }
-    .req-opt > li { border-top: 1px solid var(--surface1); padding-top: 12px; margin-top: 12px; }
-    .req-opt .tag {
-      display: inline-block;
-      font-size: .68rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: .8px;
-      margin-bottom: 6px;
-    }
-    .req-opt .tag.ok  { color: var(--green); }
-    .req-opt .tag.alt { color: var(--yellow); }
-    .req-opt .cmds { list-style: none; overflow-x: auto; }
-    .req-opt .cmds li {
-      display: flex;
-      align-items: baseline;
-      gap: 8px;
-      font-size: .76rem;
-      white-space: nowrap;
-    }
-    .req-opt .cmds .ps1 { color: var(--green); font-weight: 700; flex-shrink: 0; }
-    .req-opt .cmds .cmd { color: var(--text); }
-    .req-opt .cmds .arg { color: var(--subtext0); }
-    .req-opt .cmds .out { color: var(--subtext0); }
-    .req-opt .cmds .out .k { color: var(--text); }
-    .req-opt .hint { font-size: .74rem; color: var(--overlay); margin-top: 8px; line-height: 1.6; }
-
-    .req-warn {
-      margin-top: 10px;
-      background: var(--surface0);
-      border-left: 3px solid var(--yellow);
-      border-radius: 0 6px 6px 0;
-      padding: 10px 12px;
-      font-size: .74rem;
-      color: var(--subtext0);
-      line-height: 1.6;
-    }
-    .req-warn b { color: var(--yellow); font-weight: 700; }
-    .req-warn code {
-      font-family: inherit;
-      font-size: .72rem;
-      color: var(--text);
-      background: var(--mantle);
-      padding: 1px 5px;
-      border-radius: 4px;
-    }
-
-    /* ── Footer ──────────────────────────────────────── */
-    footer {
-      border-top: 1px solid var(--surface1);
-      padding: 32px 0;
-    }
-    footer .container {
-      display: flex;
-      justify-content: space-between;
       align-items: center;
-      flex-wrap: wrap;
-      gap: 16px;
+      justify-content: space-between;
+      gap: 24px;
+      height: 72px;
     }
-    footer .copy {
-      font-size: .78rem;
-      color: var(--overlay);
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
+    .brand-mark {
+      display: grid; place-items: center;
+      width: 30px; height: 30px;
+      border-radius: 9px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-size: 15px; font-weight: 800;
+      box-shadow: 0 0 0 1px rgba(var(--accent-rgb), .4), 0 10px 30px rgba(var(--accent-rgb), .16);
+      flex: none;
     }
-    footer .copy a { color: var(--subtext0); }
-    footer .copy a:hover { color: var(--cyan); }
-    footer .f-links {
+    .brand-sub {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      color: var(--dim);
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      padding: 2px 6px;
+    }
+    .nav-links { display: flex; align-items: center; gap: 22px; }
+    .nav-links a { color: var(--muted); font-size: 13px; font-weight: 500; transition: color .16s; }
+    .nav-links a:hover { color: var(--text); }
+    .nav-actions { display: flex; align-items: center; gap: 12px; }
+
+    .lang-btn {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      letter-spacing: .1em;
+      color: var(--muted);
+      background: transparent;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 5px 9px;
+      cursor: pointer;
+      transition: color .16s, border-color .16s;
+    }
+    .lang-btn:hover { color: var(--text); border-color: var(--line-strong); }
+
+    /* ── Buttons ─────────────────────────────────────────────────── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 11px 18px;
+      border-radius: 10px;
+      border: 1px solid var(--line-strong);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 13.5px;
+      font-weight: 600;
+      line-height: 1.2;
+      cursor: pointer;
+      transition: background .16s, border-color .16s, transform .16s, box-shadow .16s;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: transparent;
+      box-shadow: 0 10px 30px rgba(var(--accent-rgb), .16);
+    }
+    .btn-primary:hover { background: #fff3e4; }
+    .btn-ghost { background: transparent; color: var(--text); border-color: var(--line); }
+    .btn-ghost:hover { border-color: var(--line-strong); background: rgba(255, 255, 255, .02); }
+    .btn-sm { padding: 8px 14px; font-size: 12.5px; }
+    .btn svg { width: 16px; height: 16px; }
+
+    /* ── Hero ────────────────────────────────────────────────────── */
+    .hero { padding: 92px 0 76px; position: relative; }
+    .hero-grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: 48px; align-items: center; }
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(var(--accent-rgb), .18);
+      background: rgba(var(--accent-rgb), .04);
+      color: var(--accent);
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+    .hero-badge i { width: 5px; height: 5px; border-radius: 50%; background: var(--indigo); box-shadow: 0 0 10px var(--indigo); }
+
+    .hero h1 {
+      margin: 24px 0 20px;
+      font-size: clamp(2.4rem, 5.4vw, 4.1rem);
+      font-weight: 800;
+      line-height: 1.02;
+      letter-spacing: -.045em;
+    }
+    .gradient-text {
+      background: linear-gradient(100deg, #fff 0%, var(--accent) 34%, #ffcf9c 58%, var(--indigo) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero-lede {
+      max-width: 560px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.75;
+    }
+    .cta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 30px; }
+    .hero-meta {
       display: flex;
-      gap: 16px;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      margin: 28px 0 0;
+      padding: 0;
       list-style: none;
+      color: var(--dim);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      letter-spacing: .06em;
+      text-transform: uppercase;
     }
-    footer .f-links a {
-      font-size: .78rem;
-      color: var(--overlay);
-    }
-    footer .f-links a:hover { color: var(--cyan); }
+    .hero-meta li { display: flex; align-items: center; gap: 6px; }
+    .hero-meta svg { width: 12px; height: 12px; color: var(--accent); }
 
-    /* ── Scroll fade ─────────────────────────────────── */
-    .fade-in {
-      opacity: 0;
-      transform: translateY(20px);
-      transition: opacity .5s ease, transform .5s ease;
+    /* ── Orbit ───────────────────────────────────────────────────── */
+    .orbit { position: relative; display: grid; place-items: center; width: 100%; max-width: 460px; aspect-ratio: 1; margin-inline: auto; }
+    .orbit::before {
+      content: "";
+      position: absolute; inset: 10%;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(var(--indigo-rgb), .16), transparent 62%);
+      filter: blur(6px);
     }
-    .fade-in.visible { opacity: 1; transform: translateY(0); }
+    .orbit-ring { position: absolute; border: 1px solid rgba(var(--accent-rgb), .13); border-radius: 50%; }
+    .ring-1 { inset: 6%; }
+    .ring-2 { inset: 20%; border-color: rgba(var(--indigo-rgb), .14); }
+    .ring-3 { inset: 33%; border-style: dashed; border-color: rgba(var(--accent-rgb), .1); }
 
-    /* ── Responsive ──────────────────────────────────── */
-    @media (max-width: 640px) {
-      body { font-size: 14px; }
-      section { padding: 56px 0; }
-      .hero { padding: 80px 0 40px; }
-      .hero-stats { gap: 16px; }
-      .feat-grid { grid-template-columns: 1fr; }
-      .agent-grid { grid-template-columns: 1fr; }
-      .flow-grid { grid-template-columns: repeat(2, 1fr); }
-      .req-grid { grid-template-columns: minmax(0, 1fr); }
-      footer .container { flex-direction: column; text-align: center; }
+    .orbit-core {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      place-items: center;
+      align-content: center;
+      gap: 2px;
+      width: 154px; height: 154px;
+      border-radius: 50%;
+      border: 1px solid rgba(var(--accent-rgb), .28);
+      background: linear-gradient(160deg, #101f30, #070e18);
+      box-shadow: 0 0 70px rgba(var(--indigo-rgb), .16), inset 0 0 30px rgba(var(--accent-rgb), .05);
+    }
+    .orbit-kicker { color: var(--dim); font-family: var(--mono); font-size: 8.5px; letter-spacing: .18em; text-transform: uppercase; }
+    .orbit-core strong { font-size: 20px; font-weight: 800; letter-spacing: -.03em; }
+    .orbit-label { color: var(--muted); font-family: var(--mono); font-size: 9px; letter-spacing: .08em; }
+
+    .orbit-chip {
+      position: absolute;
+      z-index: 3;
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(11, 21, 35, .92);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: .04em;
+      white-space: nowrap;
+      animation: float 7s ease-in-out infinite;
+    }
+    .chip-1 { top: 8%; left: 6%; }
+    .chip-2 { top: 20%; right: 2%; animation-delay: -1.6s; }
+    .chip-3 { bottom: 20%; left: 0%; animation-delay: -3.1s; }
+    .chip-4 { bottom: 9%; right: 7%; animation-delay: -4.6s; }
+    @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+    @media (prefers-reduced-motion: reduce) { .orbit-chip { animation: none; } html { scroll-behavior: auto; } }
+
+    /* ── Logo cloud ──────────────────────────────────────────────── */
+    .logo-cloud { padding: 26px 0 0; }
+    .logo-cloud p {
+      margin: 0 0 14px;
+      color: var(--dim);
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      text-align: center;
+    }
+    .logo-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 9px; }
+    .logo-row span {
+      padding: 5px 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      letter-spacing: .06em;
+    }
+
+    /* ── Sections ────────────────────────────────────────────────── */
+    .section { padding: 98px 0; border-top: 1px solid rgba(30, 43, 60, .55); position: relative; }
+    .section-head { max-width: 780px; margin-bottom: 46px; }
+    .section-head.center { text-align: center; margin-inline: auto; }
+    .section-head h2 {
+      margin: 14px 0 16px;
+      font-size: clamp(1.95rem, 3.6vw, 2.9rem);
+      font-weight: 800;
+      line-height: 1.08;
+      letter-spacing: -.04em;
+    }
+    .section-head p { margin: 0; color: var(--muted); font-family: var(--mono); font-size: 13px; line-height: 1.85; }
+    .eyebrow { color: var(--accent); font-family: var(--mono); font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase; }
+
+    /* ── Feature grid ────────────────────────────────────────────── */
+    .feature-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .feature-card {
+      position: relative;
+      padding: 26px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, .027), transparent 55%), var(--panel);
+      transition: border-color .18s, transform .18s;
+    }
+    .feature-card:hover { border-color: var(--line-strong); transform: translateY(-2px); }
+    .feature-card h3 { margin: 0 0 8px; font-size: 16px; letter-spacing: -.01em; }
+    .feature-card p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.7; }
+    .feature-icon {
+      display: grid;
+      place-items: center;
+      width: 34px; height: 34px;
+      margin-bottom: 16px;
+      border-radius: 9px;
+      border: 1px solid rgba(var(--accent-rgb), .16);
+      background: rgba(var(--accent-rgb), .05);
+      color: var(--accent);
+    }
+    .feature-icon svg { width: 17px; height: 17px; }
+    .feature-icon.small { width: 28px; height: 28px; margin: 0; }
+    .feature-icon.small svg { width: 15px; height: 15px; }
+
+    /* ── Agents ──────────────────────────────────────────────────── */
+    .agent-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    .agent-card {
+      padding: 22px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--panel);
+      transition: border-color .18s, transform .18s;
+    }
+    .agent-card:hover { border-color: var(--line-strong); transform: translateY(-2px); }
+    .agent-card.primary { border-color: rgba(var(--accent-rgb), .45); background: linear-gradient(180deg, rgba(var(--accent-rgb), .07), transparent 60%), var(--panel); }
+    .agent-name { font-family: var(--mono); font-size: 11.5px; letter-spacing: .02em; color: var(--text); }
+    .agent-role { margin: 8px 0 14px; color: var(--muted); font-size: 12.5px; line-height: 1.6; min-height: 40px; }
+    .agent-tag {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 5px;
+      border: 1px solid var(--line);
+      color: var(--dim);
+      font-family: var(--mono);
+      font-size: 9px;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+    .agent-card.primary .agent-tag { color: var(--accent); border-color: rgba(var(--accent-rgb), .3); }
+
+    /* ── Steps ───────────────────────────────────────────────────── */
+    .steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .step-card {
+      position: relative;
+      overflow: hidden;
+      padding: 30px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--panel);
+    }
+    .step-card::after {
+      content: "";
+      position: absolute;
+      top: -50px; right: -50px;
+      width: 170px; height: 170px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(var(--indigo-rgb), .14), transparent 70%);
+      pointer-events: none;
+    }
+    .step-n { color: var(--dim); font-family: var(--mono); font-size: 11px; }
+    .step-kicker { display: block; margin: 10px 0 6px; color: var(--accent); font-family: var(--mono); font-size: 9.5px; letter-spacing: .16em; text-transform: uppercase; }
+    .step-card h3 { margin: 0 0 8px; font-size: 16px; }
+    .step-card p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.7; }
+
+    .step-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 22px; }
+    .step-chips span {
+      padding: 4px 9px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      color: var(--dim);
+      font-family: var(--mono);
+      font-size: 9.5px;
+      letter-spacing: .06em;
+    }
+    .step-chips span.on { color: var(--accent); border-color: rgba(var(--accent-rgb), .3); background: rgba(var(--accent-rgb), .04); }
+
+    /* ── Metric band ─────────────────────────────────────────────── */
+    .metric-band { display: grid; grid-template-columns: 1.15fr .85fr; gap: 40px; align-items: center; }
+    .metric-copy h2 { margin: 14px 0 14px; font-size: clamp(1.8rem, 3vw, 2.4rem); letter-spacing: -.04em; line-height: 1.1; }
+    .metric-copy p { margin: 0 0 10px; color: var(--muted); font-size: 14px; line-height: 1.75; }
+    .metric-copy p.dim { color: var(--dim); font-size: 13px; }
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .stat { padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: rgba(6, 11, 19, .55); }
+    .stat-label { display: block; color: var(--dim); font-family: var(--mono); font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; }
+    .stat strong { display: block; margin: 8px 0 4px; font-size: 21px; font-weight: 750; letter-spacing: -.03em; }
+    .stat-hint { color: var(--muted); font-size: 11px; }
+
+    /* ── Code ────────────────────────────────────────────────────── */
+    .code {
+      margin: 0;
+      padding: 18px 20px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #04080f;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.8;
+      overflow-x: auto;
+    }
+    .code .c { color: var(--dim); }
+    .code .p { color: var(--accent); }
+    .code .k { color: var(--indigo); }
+    .code-rows { display: grid; gap: 12px; margin-top: 18px; }
+
+    /* ── Pricing / install ───────────────────────────────────────── */
+    .pricing-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .price-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      padding: 26px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--panel);
+    }
+    .price-card.featured {
+      border-color: rgba(var(--accent-rgb), .55);
+      background: linear-gradient(180deg, rgba(var(--accent-rgb), .08), transparent 45%), var(--panel);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, .5);
+    }
+    .plan-badge {
+      position: absolute;
+      top: 18px; right: 18px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(var(--accent-rgb), .3);
+      color: var(--accent);
+      font-family: var(--mono);
+      font-size: 9px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    .price-card h3 { margin: 0; font-size: 16px; letter-spacing: -.01em; }
+    .price { font-size: 26px; font-weight: 800; letter-spacing: -.04em; }
+    .price span { color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: 0; }
+    .price-card ul { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: 12.5px; line-height: 1.55; }
+    .price-card li::before { content: "—"; color: var(--dim); margin-right: 8px; }
+    .pricing-note { margin: 18px 0 0; color: var(--dim); font-family: var(--mono); font-size: 11px; text-align: center; }
+
+    /* ── Quote ───────────────────────────────────────────────────── */
+    .quote-section blockquote {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 0;
+      text-align: center;
+      font-size: clamp(1.5rem, 3vw, 2.2rem);
+      font-weight: 700;
+      letter-spacing: -.03em;
+      line-height: 1.25;
+      color: var(--text);
+    }
+    .quote-section cite { display: block; margin-top: 18px; color: var(--dim); font-family: var(--mono); font-size: 11px; font-style: normal; letter-spacing: .1em; text-transform: uppercase; }
+
+    /* ── FAQ ─────────────────────────────────────────────────────── */
+    .faq-wrap { max-width: 860px; }
+    .faq details { padding: 20px 0; border-bottom: 1px solid var(--line); }
+    .faq summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      list-style: none;
+      cursor: pointer;
+      font-size: 14.5px;
+      font-weight: 600;
+    }
+    .faq summary::-webkit-details-marker { display: none; }
+    .faq summary::after { content: "+"; color: var(--dim); font-family: var(--mono); font-size: 18px; line-height: 1; }
+    .faq details[open] summary::after { content: "–"; }
+    .faq p { margin: 12px 0 0; color: var(--muted); font-size: 13.5px; line-height: 1.75; }
+
+    /* ── CTA band ────────────────────────────────────────────────── */
+    .cta-band {
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 30px;
+      padding: 56px;
+      border-radius: 26px;
+      background: linear-gradient(120deg, #f7e8d6, #ffd7a8 46%, #a9d0ff);
+      color: var(--accent-ink);
+    }
+    .cta-band::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(10, 20, 32, .05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(10, 20, 32, .05) 1px, transparent 1px);
+      background-size: 44px 44px;
+      -webkit-mask-image: radial-gradient(60% 100% at 100% 0%, #000 20%, transparent 90%);
+      mask-image: radial-gradient(60% 100% at 100% 0%, #000 20%, transparent 90%);
+    }
+    .cta-band > * { position: relative; z-index: 1; }
+    .cta-band h2 { margin: 0 0 10px; font-size: clamp(1.8rem, 3vw, 2.5rem); letter-spacing: -.04em; line-height: 1.08; }
+    .cta-band p { margin: 0; max-width: 520px; font-size: 14px; line-height: 1.7; }
+    .btn-dark { background: var(--accent-ink); color: #f7e8d6; border-color: transparent; }
+    .btn-dark:hover { background: #0f1d2c; }
+    .btn-outline-dark { background: transparent; color: var(--accent-ink); border-color: rgba(10, 20, 32, .35); }
+    .btn-outline-dark:hover { background: rgba(10, 20, 32, .06); }
+
+    /* ── Footer ──────────────────────────────────────────────────── */
+    .site-footer { padding: 56px 0 28px; background: var(--bg-soft); border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+    .footer-grid { display: grid; grid-template-columns: 1.6fr repeat(3, 1fr); gap: 32px; }
+    .footer-brand p { margin: 14px 0 0; color: var(--dim); font-family: var(--mono); font-size: 11px; letter-spacing: .04em; }
+    .footer-col h4 { margin: 0 0 12px; color: var(--dim); font-family: var(--mono); font-size: 9.5px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; }
+    .footer-col ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+    .footer-col a { color: var(--muted); font-size: 12.5px; transition: color .16s; }
+    .footer-col a:hover { color: var(--text); }
+    .footer-legal {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-top: 44px;
+      padding-top: 22px;
+      border-top: 1px solid var(--line);
+      color: var(--dim);
+      font-family: var(--mono);
+      font-size: 10.5px;
+    }
+
+    /* ── Responsive ──────────────────────────────────────────────── */
+    @media (max-width: 1040px) {
+      .hero-grid { grid-template-columns: 1fr; gap: 44px; }
+      .orbit { max-width: 380px; }
+      .feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .agent-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .metric-band { grid-template-columns: 1fr; gap: 28px; }
+      .footer-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 820px) {
+      .nav-links { display: none; }
+      .section { padding: 72px 0; }
+      .steps { grid-template-columns: 1fr; }
+      .pricing-grid { grid-template-columns: 1fr; }
+      .cta-band { padding: 36px; }
+    }
+    @media (max-width: 620px) {
+      .wrap { width: calc(100% - 32px); }
+      .hero { padding: 64px 0 48px; }
+      .feature-grid, .agent-grid, .stat-grid { grid-template-columns: 1fr; }
+      .footer-grid { grid-template-columns: 1fr; }
+      .announce { font-size: 9.5px; letter-spacing: .06em; }
+      .site-nav .wrap { height: 64px; }
+      .brand-sub { display: none; }
     }
   </style>
 </head>
 <body>
+  <div class="announce">
+    <span class="announce-dot" aria-hidden="true"></span>
+    <span data-i18n="announce.text">Lemoria Agents 0.1.0 · memoria compartida vía MCP</span>
+    <a href="#start" aria-label="Instalación">→</a>
+  </div>
 
-  <!-- Nav -->
-  <nav id="nav">
-    <div class="container">
-      <a href="#" class="nav-logo">
-        <pre> _    ___ __  __  ___  ___ ___   _   
-| |  | __|  \/  |/ _ \| _ \_ _| /_\  
-| |__| _|| |\/| | (_) |   /| | / _ \ 
-|____|___|_|  |_|\___/|_|_\___/_/ \_\</pre>
+  <header class="site-nav">
+    <div class="wrap">
+      <a class="brand" href="#hero" aria-label="Lemoria Agents">
+        <span class="brand-mark" aria-hidden="true">L</span>
+        <span>Lemoria</span>
+        <span class="brand-sub">agents</span>
       </a>
-      <ul class="nav-links" id="navLinks">
-        <li><a href="#features" data-i18n="nav.features">Features</a></li>
-        <li><a href="#agents" data-i18n="nav.agents">Agentes</a></li>
-        <li><a href="#sdd" data-i18n="nav.sdd">SDD Flow</a></li>
-        <li><a href="#telemetry" data-i18n="nav.telemetry">Telemetría</a></li>
-        <li><a href="#start" data-i18n="nav.install">Instalación</a></li>
-        <li class="nav-gh"><a href="https://github.com/devcristianlopez/lemoria-agents" target="_blank" data-i18n="nav.github">GitHub</a></li>
-        <li>
-          <button class="lang-btn" id="langToggle" data-i18n="lang.toggle" aria-label="Switch language">
-            <span class="active-lang">ES</span> / EN
-          </button>
-        </li>
-      </ul>
-      <button class="nav-hamburger" id="hamburger" aria-label="Menu">
-        <span></span><span></span><span></span>
-      </button>
-    </div>
-  </nav>
-
-  <!-- Hero -->
-  <section class="hero" id="hero">
-    <div class="container">
-      <div class="hero-prompt"><span>project@lemoria</span>:<span style="color:var(--cyan);">~</span><span style="color:var(--subtext0);">$</span> cat README.md | head -5</div>
-      <pre class="ascii-hero"> _     _____ __  __  ___  ____  ___    _    
-| |   | ____|  \/  |/ _ \|  _ \|_ _|  / \   
-| |   |  _| | |\/| | | | | |_) || |  / _ \  
-| |___| |___| |  | | |_| |  _ < | | / ___ \ 
-|_____|_____|_|  |_|\___/|_| \_\___/_/   \_\</pre>
-      <h1 data-i18n="hero.title">
-        Agentes para tu <span class="accent">memoria Lemoria</span><span class="cursor"></span>
-      </h1>
-      <p class="hero-desc" data-i18n="hero.desc">
-        Ocho agentes OpenCode y ocho skills que trabajan sobre una
-        <strong>memoria compartida vía MCP</strong>: contexto, decisiones y planes
-        sobreviven a cada sesión. La memoria vive en la plataforma; acá vive el cliente.
-      </p>
-      <div class="hero-cta">
-        <a href="https://agents.lemoria.org/#start" class="btn btn-primary" data-i18n="hero.btn.install">$ ./install</a>
-        <a href="https://platform.lemoria.org" target="_blank" class="btn btn-secondary" data-i18n="hero.btn.platform">Crear API key</a>
-      </div>
-      <dl class="hero-stats">
-        <div><dt>8</dt><dd data-i18n="hero.stat.agents">Agentes</dd></div>
-        <div><dt>11</dt><dd data-i18n="hero.stat.sdd">Pasos SDD</dd></div>
-        <div><dt>159</dt><dd data-i18n="hero.stat.tests">Tests</dd></div>
-        <div><dt>8</dt><dd data-i18n="hero.stat.enums">Skills</dd></div>
-      </dl>
-    </div>
-  </section>
-
-  <!-- Features -->
-  <section id="features">
-    <div class="container">
-      <div class="section-header">
-        <div class="cmd"><code>$ lemoria features</code> <span class="flag">--all</span></div>
-        <h2 data-i18n="feat.title">Características</h2>
-        <p data-i18n="feat.desc">Una memoria compartida, ocho agentes y cero infraestructura local que administrar.</p>
-      </div>
-      <div class="feat-grid">
-        <div class="feat-card fade-in">
-          <div class="num">[01]</div>
-          <h3 data-i18n="feat.01.title">Spec Driven Development</h3>
-          <p data-i18n="feat.01.desc">Recall, discovery, decisiones, plan, implementación, test, review, commit, docs, consolidación y cierre. Cada paso deja memoria.</p>
-        </div>
-        <div class="feat-card fade-in">
-          <div class="num">[02]</div>
-          <h3 data-i18n="feat.02.title">Trazabilidad con memoria</h3>
-          <p data-i18n="feat.02.desc">Cada commit lleva <code>Lemoria: &lt;memory-id&gt;</code> y cada plan es una memoria recuperable. El porqué sobrevive al código.</p>
-        </div>
-        <div class="feat-card fade-in">
-          <div class="num">[03]</div>
-          <h3 data-i18n="feat.03.title">8 Agentes OpenCode</h3>
-          <p data-i18n="feat.03.desc">Orquestador + implementation + frontend + database + testing + GitHub + review + documentation. Cada uno con contexto acotado.</p>
-        </div>
-        <div class="feat-card fade-in">
-          <div class="num">[04]</div>
-          <h3 data-i18n="feat.04.title">Memoria compartida vía MCP</h3>
-          <p data-i18n="feat.04.desc">13 tools sobre el MCP remoto: <code>memory_context</code>, <code>memory_store</code>, <code>memory_search</code>, <code>memory_decide</code>. La misma memoria entre sesiones y máquinas.</p>
-        </div>
-        <div class="feat-card fade-in">
-          <div class="num">[05]</div>
-          <h3 data-i18n="feat.05.title">Conventional Commits</h3>
-          <p data-i18n="feat.05.desc">Commits convencionales con trailer <code>Lemoria: &lt;memory-id&gt;</code>. El historial de git apunta a la memoria del plan.</p>
-        </div>
-        <div class="feat-card fade-in">
-          <div class="num">[06]</div>
-          <h3 data-i18n="feat.06.title">Decisiones con aprobación humana</h3>
-          <p data-i18n="feat.06.desc">El agente registra una decisión como <code>proposed</code>, con alternativas y rationale. Aprobarla es una acción humana en la plataforma.</p>
-        </div>
-        <div class="feat-card fade-in">
-          <div class="num">[07]</div>
-          <h3 data-i18n="feat.07.title">Plan persistente</h3>
-          <p data-i18n="feat.07.desc">El plan es una memoria <code>procedural</code> con sus tareas. Si se corta la sesión, <code>memory_search("plan &lt;feature&gt;")</code> lo retoma.</p>
-        </div>
-        <div class="feat-card fade-in">
-          <div class="num">[08]</div>
-          <h3 data-i18n="feat.08.title">Sin infraestructura local</h3>
-          <p data-i18n="feat.08.desc">No hay servidor ni base que administrar. Una API key en <code>~/.config/lemoria/agents.key</code> y el MCP remoto bastan.</p>
-        </div>
-        <div class="feat-card fade-in">
-          <div class="num">[09]</div>
-          <h3 data-i18n="feat.09.title">Instalador en 8 pasos</h3>
-          <p data-i18n="feat.09.desc">Dos modos, global o por proyecto. Prueba <code>uv</code>, venv y <code>pip</code>, y falla con un mensaje accionable si no hay API key.</p>
-        </div>
-        <div class="feat-card fade-in">
-          <div class="num">[10]</div>
-          <h3 data-i18n="feat.10.title">159 Tests + CI Automático</h3>
-          <p data-i18n="feat.10.desc">Suite con pytest y CI en GitHub Actions. Instalador, agentes, telemetría y presupuesto cubiertos sin red real.</p>
-        </div>
-        <div class="feat-card fade-in">
-          <div class="num">[11]</div>
-          <h3 data-i18n="feat.11.title">8 Skills Modulares</h3>
-          <p data-i18n="feat.11.desc">Skills especializadas: lemoria, frontend, backend, database, testing, code-review, git-workflow, documentation.</p>
-        </div>
-        <div class="feat-card fade-in">
-          <div class="num">[12]</div>
-          <h3 data-i18n="feat.12.title">Context7 MCP</h3>
-          <p data-i18n="feat.12.desc">Documentación en tiempo real de librerías y frameworks vía MCP server.</p>
-        </div>
-        <div class="feat-card fade-in">
-          <div class="num">[13]</div>
-          <h3 data-i18n="feat.13.title">Telemetría de opencode</h3>
-          <p data-i18n="feat.13.desc">Resume sesiones, tokens y costo por agente sin bloquear OpenCode. <code>lemoria usage</code> muestra total histórico, modelos y subagentes.</p>
-        </div>
-        <div class="feat-card fade-in">
-          <div class="num">[14]</div>
-          <h3 data-i18n="feat.14.title">Panel de Omarchy</h3>
-          <p data-i18n="feat.14.desc">Instala un plugin propio de Omarchy: total histórico siempre visible, presupuesto mensual y tabla por agente con modelo. No toca <code>/usr/share/omarchy</code>.</p>
-        </div>
-        <div class="feat-card fade-in">
-          <div class="num">[15]</div>
-          <h3 data-i18n="feat.15.title">Modelos por agente</h3>
-          <p data-i18n="feat.15.desc">Fija modelo y esfuerzo por subagente desde el CLI. El orquestador usa el modelo y effort de la sesión (<code>/models</code> y <code>/variants</code>). Sin editar archivos a mano.</p>
-        </div>
+      <nav class="nav-links" aria-label="Principal">
+        <a href="#features" data-i18n="nav.features">Qué incluye</a>
+        <a href="#agents" data-i18n="nav.agents">Agentes</a>
+        <a href="#sdd" data-i18n="nav.sdd">SDD</a>
+        <a href="#telemetry" data-i18n="nav.telemetry">Telemetría</a>
+        <a href="#start" data-i18n="nav.install">Instalación</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="lang-btn" id="langToggle" type="button" aria-label="Cambiar idioma">EN</button>
+        <a class="btn btn-ghost btn-sm" href="https://github.com/devcristianlopez/lemoria-agents" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.58 2 12.25c0 4.53 2.87 8.37 6.84 9.73.5.1.68-.22.68-.49v-1.7c-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.5-1.11-1.5-.91-.64.07-.62.07-.62 1 .07 1.53 1.06 1.53 1.06.89 1.56 2.34 1.11 2.91.85.09-.66.35-1.11.63-1.37-2.22-.26-4.56-1.14-4.56-5.07 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05a9.3 9.3 0 0 1 5 0c1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.94-2.34 4.8-4.57 5.06.36.32.68.94.68 1.9v2.82c0 .27.18.6.69.49A10.03 10.03 0 0 0 22 12.25C22 6.58 17.52 2 12 2Z"/></svg>
+          <span data-i18n="nav.github">GitHub</span>
+        </a>
       </div>
     </div>
-  </section>
+  </header>
 
-  <!-- Agents -->
-  <section id="agents">
-    <div class="container">
-      <div class="section-header">
-        <div class="cmd"><code>$ lemoria agents</code> <span class="flag">--list</span></div>
-        <h2 data-i18n="agents.title">Los 8 agentes</h2>
-        <p data-i18n="agents.desc">Cada agente tiene un rol específico, permisos ajustados y recibe solo el contexto que necesita de la memoria compartida.</p>
-      </div>
-      <div class="agent-grid">
-        <div class="agent-card fade-in">
-          <div class="name-row"><span class="tag">orchestrator</span><h3 data-i18n="agents.orchestrator.title">Orquestador</h3></div>
-          <div class="role" data-i18n="agents.orchestrator.role">Orquestador</div>
-          <p data-i18n="agents.orchestrator.desc">Recupera contexto, aplica SDD, decide, delega tareas a subagentes y consolida la memoria al cerrar.</p>
-        </div>
-        <div class="agent-card fade-in">
-          <div class="name-row"><span class="tag">implementation-agent</span><h3 data-i18n="agents.impl.title">Implementation</h3></div>
-          <div class="role" data-i18n="agents.impl.role">Implementación</div>
-          <p data-i18n="agents.impl.desc">Implementa lógica de backend, scripts, APIs y toda la lógica de negocio.</p>
-        </div>
-        <div class="agent-card fade-in">
-          <div class="name-row"><span class="tag">frontend-agent</span><h3 data-i18n="agents.frontend.title">Frontend</h3></div>
-          <div class="role" data-i18n="agents.frontend.role">UI / UX</div>
-          <p data-i18n="agents.frontend.desc">Implementa interfaces de usuario, componentes, estilos y routing.</p>
-        </div>
-        <div class="agent-card fade-in">
-          <div class="name-row"><span class="tag">db-agent</span><h3 data-i18n="agents.db.title">Database</h3></div>
-          <div class="role" data-i18n="agents.db.role">Base de datos</div>
-          <p data-i18n="agents.db.desc">Diseña esquemas, genera migraciones, optimiza consultas y asegura integridad referencial.</p>
-        </div>
-        <div class="agent-card fade-in">
-          <div class="name-row"><span class="tag">testing-agent</span><h3 data-i18n="agents.testing.title">Testing</h3></div>
-          <div class="role" data-i18n="agents.testing.role">Pruebas</div>
-          <p data-i18n="agents.testing.desc">Escribe tests unitarios y de integración con pytest. Verifica cobertura.</p>
-        </div>
-        <div class="agent-card fade-in">
-          <div class="name-row"><span class="tag">github-agent</span><h3 data-i18n="agents.github.title">GitHub</h3></div>
-          <div class="role" data-i18n="agents.github.role">Trazabilidad</div>
-          <p data-i18n="agents.github.desc">Mantiene trazabilidad con GitHub: commits, pushes, PRs e issues conectados al trabajo.</p>
-        </div>
-        <div class="agent-card fade-in">
-          <div class="name-row"><span class="tag">review-agent</span><h3 data-i18n="agents.review.title">Review</h3></div>
-          <div class="role" data-i18n="agents.review.role">Revisión técnica</div>
-          <p data-i18n="agents.review.desc">Revisa código, arquitectura y decisiones técnicas. Solo observa y reporta.</p>
-        </div>
-        <div class="agent-card fade-in">
-          <div class="name-row"><span class="tag">documentation-agent</span><h3 data-i18n="agents.docs.title">Documentación</h3></div>
-          <div class="role" data-i18n="agents.docs.role">Documentación</div>
-          <p data-i18n="agents.docs.desc">Mantiene README, guías, referencia, ADRs y changelog, y registra en memoria el conocimiento reutilizable.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- SDD Flow -->
-  <section id="sdd">
-    <div class="container">
-      <div class="section-header">
-        <div class="cmd"><code>$ memory_context</code> <span class="flag">--task</span></div>
-        <h2>Spec Driven Development</h2>
-        <p data-i18n="sdd.desc">Once pasos que empiezan recuperando memoria y terminan consolidándola. El plan es una memoria, no estado en la sesión.</p>
-      </div>
-      <div class="flow-grid">
-        <div class="flow-step fade-in"><span class="step-num">1</span><span class="step-label" data-i18n="sdd.step.01.label">Recall</span><span class="step-desc" data-i18n="sdd.step.01.desc">Contexto y brief del proyecto</span></div>
-        <div class="flow-step fade-in"><span class="step-num">2</span><span class="step-label" data-i18n="sdd.step.02.label">Discovery</span><span class="step-desc" data-i18n="sdd.step.02.desc">Solo lo que falta</span></div>
-        <div class="flow-step fade-in"><span class="step-num">3</span><span class="step-label" data-i18n="sdd.step.03.label">Decisiones</span><span class="step-desc" data-i18n="sdd.step.03.desc">Proposed, no autoaprobadas</span></div>
-        <div class="flow-step fade-in"><span class="step-num">4</span><span class="step-label" data-i18n="sdd.step.04.label">Plan</span><span class="step-desc" data-i18n="sdd.step.04.desc">INVEST en una memoria</span></div>
-        <div class="flow-step fade-in"><span class="step-num">5</span><span class="step-label" data-i18n="sdd.step.05.label">Implement</span><span class="step-desc" data-i18n="sdd.step.05.desc">Delegación por tarea</span></div>
-        <div class="flow-step fade-in"><span class="step-num">6</span><span class="step-label" data-i18n="sdd.step.06.label">Test</span><span class="step-desc" data-i18n="sdd.step.06.desc">Suite y verificación</span></div>
-        <div class="flow-step fade-in"><span class="step-num">7</span><span class="step-label" data-i18n="sdd.step.07.label">Review</span><span class="step-desc" data-i18n="sdd.step.07.desc">Contra plan y PRD</span></div>
-        <div class="flow-step fade-in"><span class="step-num">8</span><span class="step-label" data-i18n="sdd.step.08.label">Commit</span><span class="step-desc" data-i18n="sdd.step.08.desc">Trailer Lemoria: id</span></div>
-        <div class="flow-step fade-in"><span class="step-num">9</span><span class="step-label" data-i18n="sdd.step.09.label">Document</span><span class="step-desc" data-i18n="sdd.step.09.desc">Docs en el mismo cambio</span></div>
-        <div class="flow-step fade-in"><span class="step-num">10</span><span class="step-label" data-i18n="sdd.step.10.label">Consolidate</span><span class="step-desc" data-i18n="sdd.step.10.desc">Plan actualizado + evento</span></div>
-        <div class="flow-step fade-in"><span class="step-num">11</span><span class="step-label" data-i18n="sdd.step.11.label">Checklist</span><span class="step-desc" data-i18n="sdd.step.11.desc">Nada sin registrar</span></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Telemetry -->
-  <section id="telemetry">
-    <div class="container">
-      <div class="section-header">
-        <div class="cmd"><code>$ lemoria usage</code> <span class="flag">--json</span></div>
-        <h2 data-i18n="tele.title">Tu consumo, de verdad</h2>
-        <p data-i18n="tele.desc">Lemoria consolida sesiones, tokens y costo en una sola lectura: cuánto llevas, qué modelos usaste y qué agente generó el consumo.</p>
-      </div>
-
-      <div class="term-frame install-term fade-in">
-        <div class="term-titlebar">
-          <div class="term-dots"><span class="d-red"></span><span class="d-yellow"></span><span class="d-green"></span></div>
-          <span class="title">user@host — lemoria usage</span>
-        </div>
-        <div style="padding: 16px 20px; background: var(--bg);">
-          <div class="line"><span class="ps1">$</span><span class="cmd">lemoria usage</span></div>
-          <div class="line out" style="margin-top: 10px;"><span class="k">Total</span> <span class="n">273.8M tokens</span> <span>(2026-08-17 → 2026-09-28)</span></div>
-          <div class="line out"><span class="k">&nbsp;</span> <span>101 sessions · 4187 prompts · 11 active days</span></div>
-          <div class="line out" style="margin-top: 10px;"><span class="k">By model (all-time)</span></div>
-          <div class="line out"><span class="k">opencode/big-pickle</span> <span class="n">232.8M</span> <span>in 9.5M · out 220.8M · cache 2.6M</span></div>
-          <div class="line out"><span class="k">nvidia/…nemotron-3.5-lightning</span> <span class="n">40.8M</span> <span>in 2.0M · out 38.6M</span></div>
-          <div class="line out" style="margin-top: 10px;"><span class="k">By agent (all-time)</span></div>
-          <div class="line out"><span class="k">orchestrator</span> <span class="n">160.3M</span> <span>8 sessions</span></div>
-          <div class="line out"><span class="k">build</span> <span class="n">46.2M</span> <span>5 sessions</span></div>
-          <div class="line out"><span class="k">implementation-agent</span> <span class="n">35.7M</span> <span>36 sessions</span></div>
-        </div>
-      </div>
-
-      <ul class="start-list" style="margin-top: 28px;">
-        <li class="fade-in">
-          <span class="num">01</span>
-          <div class="content">
-            <h3 data-i18n="tele.panel.title">Panel Omarchy</h3>
-            <p data-i18n="tele.panel.desc">Si usas Omarchy, Lemoria instala <code>lemoria.usage</code>: total en la barra, uso diario, 7 días, presupuesto mensual y tabla por agente.</p>
+  <main>
+    <section class="hero" id="hero">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <span class="hero-badge"><i aria-hidden="true"></i><span data-i18n="hero.badge">OpenCode · memoria MCP</span></span>
+          <h1>
+            <span data-i18n="hero.title1">Agentes que recuerdan.</span><br>
+            <span class="gradient-text" data-i18n="hero.title2">Sin infraestructura.</span>
+          </h1>
+          <p class="hero-lede" data-i18n="hero.lede">Ocho agentes de OpenCode, ocho skills y el MCP de Lemoria. Instalás una vez y cualquier proyecto hereda la memoria compartida: decisiones, restricciones y experiencia.</p>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="#start">
+              <span data-i18n="hero.cta.install">Instalar en un minuto</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16"/><path d="m13 5 7 7-7 7"/></svg>
+            </a>
+            <a class="btn btn-ghost" href="https://github.com/devcristianlopez/lemoria-agents" target="_blank" rel="noopener" data-i18n="hero.cta.repo">Ver el repositorio</a>
           </div>
-        </li>
-        <li class="fade-in">
-          <span class="num">02</span>
-          <div class="content">
-            <h3 data-i18n="tele.cli.title">CLI para todos</h3>
-            <p data-i18n="tele.cli.desc">Aunque no uses Omarchy, el CLI entrega el mismo desglose de sesiones, modelos, agentes y tokens desde la terminal.</p>
-          </div>
-        </li>
-        <li class="fade-in">
-          <span class="num">03</span>
-          <div class="content">
-            <h3 data-i18n="tele.safe.title">Lectura segura</h3>
-            <p data-i18n="tele.safe.desc">Procesa el historial de uso sin bloquear OpenCode ni frenar una sesión activa.</p>
-          </div>
-        </li>
-      </ul>
-    </div>
-  </section>
-
-  <!-- How to start -->
-  <section id="start">
-    <div class="container">
-      <div class="section-header">
-        <div class="cmd"><code>$ ./install.sh</code></div>
-        <h2 data-i18n="install.title">Listo en 3 pasos</h2>
-        <p data-i18n="install.desc">Clona, corre el instalador y pegá tu API key. El instalador conecta el MCP y deja OpenCode listo; el detalle vive en INSTALL.md.</p>
-      </div>
-      <ul class="start-list">
-        <li class="fade-in">
-          <span class="num">step/1</span>
-          <div class="content">
-            <h3 data-i18n="install.step1.title">Clona el repositorio</h3>
-            <p><code>git clone https://github.com/devcristianlopez/lemoria-agents.git</code></p>
-          </div>
-        </li>
-        <li class="fade-in">
-          <span class="num">step/2</span>
-          <div class="content">
-            <h3 data-i18n="install.step2.title">Corre el instalador</h3>
-            <p><code>./install.sh</code> <span data-i18n="install.step2.desc">— instala el CLI, guarda la API key y conecta el MCP de Lemoria.</span></p>
-          </div>
-        </li>
-        <li class="fade-in">
-          <span class="num">step/3</span>
-          <div class="content">
-            <h3 data-i18n="install.step3.title">Abre OpenCode y pedí</h3>
-            <p><code>opencode</code> <span data-i18n="install.step3.desc">— en la carpeta del proyecto, describí la feature: el orquestador recupera memoria, decide, planifica y delega.</span></p>
-          </div>
-        </li>
-      </ul>
-
-      <div class="term-frame install-term fade-in">
-        <div class="term-titlebar">
-          <div class="term-dots"><span class="d-red"></span><span class="d-yellow"></span><span class="d-green"></span></div>
-          <span class="title">dev@lemoria — ~/lemoria-agents</span>
+          <ul class="hero-meta">
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg><span data-i18n="hero.meta.agents">8 agentes</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg><span data-i18n="hero.meta.skills">8 skills</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg><span data-i18n="hero.meta.tools">13 tools MCP</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg><span data-i18n="hero.meta.infra">0 servidores</span></li>
+          </ul>
         </div>
-        <div style="padding: 16px 20px; background: var(--bg);">
-          <div class="line"><span class="ps1">$</span><span class="cmd">git clone https://github.com/devcristianlopez/lemoria-agents.git</span></div>
-          <div class="line"><span class="ps1">$</span><span class="cmd">cd lemoria-agents &amp;&amp; ./install.sh</span></div>
-          <div class="line out" style="margin-top: 10px;"><span class="k">→ uv</span> <span class="n">uv 0.12.1</span> <span class="arg" data-i18n="install.term.uv">(primario)</span></div>
-          <div class="line out"><span class="k">→ key</span> <span class="n">~/.config/lemoria/agents.key</span> <span class="arg" data-i18n="install.term.key">(0600)</span></div>
-          <div class="line out"><span class="k">→ mcp</span> <span class="n">mcp.lemoria.org/mcp</span> <span class="arg" data-i18n="install.term.mcp">(conectado)</span></div>
-          <div class="line out"><span class="k" data-i18n="install.term.done">✓ Lemoria Agents instalado vía:</span> <span class="n">uv</span></div>
-          <div class="line" style="margin-top: 10px;"><span class="ps1">$</span><span class="cmd">mkdir mi-proyecto &amp;&amp; cd mi-proyecto</span></div>
-          <div class="line"><span class="ps1">$</span><span class="cmd">opencode</span></div>
-          <div class="line out"><span class="arg">"Quiero un endpoint POST /login con JWT"</span></div>
+        <div class="orbit" aria-hidden="true">
+          <div class="orbit-ring ring-1"></div>
+          <div class="orbit-ring ring-2"></div>
+          <div class="orbit-ring ring-3"></div>
+          <div class="orbit-core">
+            <span class="orbit-kicker" data-i18n="orbit.kicker">Memoria</span>
+            <strong data-i18n="orbit.value">MCP</strong>
+            <span class="orbit-label" data-i18n="orbit.label">una API key</span>
+          </div>
+          <span class="orbit-chip chip-1">orchestrator</span>
+          <span class="orbit-chip chip-2">implementation</span>
+          <span class="orbit-chip chip-3">testing</span>
+          <span class="orbit-chip chip-4">github</span>
         </div>
       </div>
 
-    </div>
-  </section>
+      <div class="wrap logo-cloud">
+        <p data-i18n="logos.title">Funciona con lo que ya usás</p>
+        <div class="logo-row">
+          <span>OpenCode</span><span>MCP</span><span>Python 3.11+</span><span>uv</span><span>pip</span><span>GitHub Actions</span><span>Omarchy</span>
+        </div>
+      </div>
+    </section>
 
-  <!-- Footer -->
-  <footer>
-    <div class="container">
-      <p class="copy">&copy; 2026 <a href="https://agents.lemoria.org" target="_blank">Lemoria Agents</a> <span data-i18n="footer.license">— MIT License</span></p>
-      <ul class="f-links">
-        <li><a href="https://github.com/devcristianlopez/lemoria-agents" target="_blank" data-i18n="nav.github">GitHub</a></li>
-        <li><a href="#features" data-i18n="nav.features">Features</a></li>
-        <li><a href="#agents" data-i18n="nav.agents">Agentes</a></li>
-        <li><a href="#telemetry" data-i18n="nav.telemetry">Telemetría</a></li>
-        <li><a href="#start" data-i18n="nav.install">Instalación</a></li>
-      </ul>
+    <section class="section" id="features">
+      <div class="wrap">
+        <div class="section-head center">
+          <span class="eyebrow" data-i18n="feat.eyebrow">Qué incluye</span>
+          <h2 data-i18n="feat.title">Todo lo que el agente necesita para no empezar de cero.</h2>
+          <p data-i18n="feat.desc">Sin base de datos local, sin contenedores y sin servicios que administrar. El paquete trae los agentes; la memoria la sirve Lemoria.</p>
+        </div>
+        <div class="feature-grid">
+          <article class="feature-card">
+            <span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 21 8l-9 4.5L3 8l9-4.5Z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16 9 4.5 9-4.5"/></svg></span>
+            <h3 data-i18n="feat.01.title">Memoria compartida vía MCP</h3>
+            <p data-i18n="feat.01.desc">13 tools sobre el MCP remoto: contexto, búsqueda, store, decisiones y propuestas. La misma memoria entre sesiones, máquinas y modelos.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg></span>
+            <h3 data-i18n="feat.02.title">8 agentes con roles acotados</h3>
+            <p data-i18n="feat.02.desc">Un orquestador que delega en implementation, frontend, database, testing, GitHub, review y documentation. Cada uno recibe solo su contexto.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h6l2-6 2 12 2-6h6"/></svg></span>
+            <h3 data-i18n="feat.03.title">SDD de 11 pasos</h3>
+            <p data-i18n="feat.03.desc">Recall, discovery, decisiones, plan, implementación, tests, review, commit, docs, consolidación y cierre. Cada paso deja memoria.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="3.5" width="15" height="17" rx="2.2"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg></span>
+            <h3 data-i18n="feat.04.title">Un plan que sobrevive</h3>
+            <p data-i18n="feat.04.desc">El plan es una memoria procedural con sus tareas. Si se corta la sesión, una búsqueda del plan lo retoma donde quedó.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10" width="15" height="10" rx="2.2"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/></svg></span>
+            <h3 data-i18n="feat.05.title">Decisiones con aprobación humana</h3>
+            <p data-i18n="feat.05.desc">El agente registra una decisión como propuesta, con alternativas y rationale. Aprobarla es una acción humana en la plataforma.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg></span>
+            <h3 data-i18n="feat.06.title">Instalador de 8 pasos</h3>
+            <p data-i18n="feat.06.desc">Dos modos, global o por proyecto. Prueba uv, venv y pip en ese orden, deja la API key en 0600 y conecta el MCP.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5"/><path d="M4 19h16"/><path d="m7 15 4-5 3 3 5-7"/></svg></span>
+            <h3 data-i18n="feat.07.title">Telemetría de opencode</h3>
+            <p data-i18n="feat.07.desc">Sesiones, tokens y costo por agente leídos de opencode.db en solo lectura. No bloquea la sesión activa ni envía nada a Lemoria.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span>
+            <h3 data-i18n="feat.08.title">Presupuesto mensual</h3>
+            <p data-i18n="feat.08.desc">Definí un límite en tokens con lemoria budget y miralo en el panel de Omarchy junto al total histórico y el desglose por agente.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3.5h6"/><path d="M10 3.5v6L5.5 17a2.4 2.4 0 0 0 2 3.5h9a2.4 2.4 0 0 0 2-3.5L14 9.5v-6"/></svg></span>
+            <h3 data-i18n="feat.09.title">8 skills modulares</h3>
+            <p data-i18n="feat.09.desc">Criterio por dominio: frontend, backend, database, testing, code-review, git-workflow, documentation y la orquestación.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="agents">
+      <div class="wrap">
+        <div class="section-head center">
+          <span class="eyebrow" data-i18n="agents.eyebrow">El equipo</span>
+          <h2 data-i18n="agents.title">Ocho roles. Un orquestador.</h2>
+          <p data-i18n="agents.desc">El orquestador recuerda, planifica y delega. Los subagentes heredan el modelo de la sesión salvo que fijes uno.</p>
+        </div>
+        <div class="agent-grid">
+          <article class="agent-card primary">
+            <span class="agent-name">orchestrator</span>
+            <p class="agent-role" data-i18n="agents.orchestrator">Recall, plan, delegación y cierre. Es el agente por defecto.</p>
+            <span class="agent-tag">primary</span>
+          </article>
+          <article class="agent-card">
+            <span class="agent-name">implementation-agent</span>
+            <p class="agent-role" data-i18n="agents.implementation">Lógica de backend, APIs y scripts.</p>
+            <span class="agent-tag">subagent</span>
+          </article>
+          <article class="agent-card">
+            <span class="agent-name">frontend-agent</span>
+            <p class="agent-role" data-i18n="agents.frontend">Componentes, páginas, estilos y routing.</p>
+            <span class="agent-tag">subagent</span>
+          </article>
+          <article class="agent-card">
+            <span class="agent-name">db-agent</span>
+            <p class="agent-role" data-i18n="agents.db">Esquemas, migraciones y consultas.</p>
+            <span class="agent-tag">subagent</span>
+          </article>
+          <article class="agent-card">
+            <span class="agent-name">testing-agent</span>
+            <p class="agent-role" data-i18n="agents.testing">Tests unitarios, integración y cobertura.</p>
+            <span class="agent-tag">subagent</span>
+          </article>
+          <article class="agent-card">
+            <span class="agent-name">review-agent</span>
+            <p class="agent-role" data-i18n="agents.review">Correctitud, seguridad y deuda técnica.</p>
+            <span class="agent-tag">subagent</span>
+          </article>
+          <article class="agent-card">
+            <span class="agent-name">github-agent</span>
+            <p class="agent-role" data-i18n="agents.github">Commits, ramas, PRs y releases.</p>
+            <span class="agent-tag">subagent</span>
+          </article>
+          <article class="agent-card">
+            <span class="agent-name">documentation-agent</span>
+            <p class="agent-role" data-i18n="agents.docs">README, guías, referencia y changelog.</p>
+            <span class="agent-tag">subagent</span>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="sdd">
+      <div class="wrap">
+        <div class="section-head center">
+          <span class="eyebrow" data-i18n="sdd.eyebrow">Cómo trabaja</span>
+          <h2 data-i18n="sdd.title">Un plan que sobrevive a la sesión.</h2>
+          <p data-i18n="sdd.desc">El flujo no vive en la cabeza del modelo: vive en la memoria. Cualquier agente puede retomarlo.</p>
+        </div>
+        <div class="steps">
+          <article class="step-card">
+            <span class="step-n">01</span>
+            <span class="step-kicker" data-i18n="sdd.01.kicker">Recall</span>
+            <h3 data-i18n="sdd.01.title">Antes de escribir, recuerda</h3>
+            <p data-i18n="sdd.01.desc">El orquestador pide contexto y un brief del proyecto. Lee decisiones, restricciones y experiencias previas antes de planificar.</p>
+          </article>
+          <article class="step-card">
+            <span class="step-n">02</span>
+            <span class="step-kicker" data-i18n="sdd.02.kicker">Plan</span>
+            <h3 data-i18n="sdd.02.title">Pregunta lo que falta y decide</h3>
+            <p data-i18n="sdd.02.desc">Discovery acotado, decisiones con alternativas y un plan INVEST guardado como una sola memoria procedural.</p>
+          </article>
+          <article class="step-card">
+            <span class="step-n">03</span>
+            <span class="step-kicker" data-i18n="sdd.03.kicker">Build</span>
+            <h3 data-i18n="sdd.03.title">Delega con contexto mínimo</h3>
+            <p data-i18n="sdd.03.desc">Cada subagente recibe su tarea, el id del plan y las decisiones que debe respetar. Implementa, testea y revisa.</p>
+          </article>
+          <article class="step-card">
+            <span class="step-n">04</span>
+            <span class="step-kicker" data-i18n="sdd.04.kicker">Consolidate</span>
+            <h3 data-i18n="sdd.04.title">Cierra actualizando la memoria</h3>
+            <p data-i18n="sdd.04.desc">El plan se actualiza con el estado real de las tareas y se guarda un evento del ciclo. El commit referencia la memoria.</p>
+          </article>
+        </div>
+        <div class="step-chips" aria-label="Los 11 pasos">
+          <span class="on">recall</span><span>discovery</span><span>decide</span><span>plan</span><span>implement</span><span>test</span><span>review</span><span>commit</span><span>document</span><span>consolidate</span><span>close</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="telemetry">
+      <div class="wrap">
+        <div class="metric-band">
+          <div class="metric-copy">
+            <span class="eyebrow" data-i18n="tel.eyebrow">Observabilidad</span>
+            <h2 data-i18n="tel.title">Qué corre, cuánto cuesta, qué queda.</h2>
+            <p data-i18n="tel.desc">lemoria usage lee opencode.db en modo solo lectura: total histórico, por modelo, por agente y los últimos siete días. No interviene la sesión activa.</p>
+            <p class="dim" data-i18n="tel.dim">En Omarchy el mismo dato vive en un widget propio, con presupuesto mensual y desglose por agente.</p>
+            <div class="code-rows">
+              <pre class="code"><span class="c"># consumo y presupuesto</span>
+<span class="p">$</span> lemoria usage
+<span class="p">$</span> lemoria usage <span class="k">--json</span>
+<span class="p">$</span> lemoria budget 500M</pre>
+            </div>
+          </div>
+          <div class="stat-grid">
+            <div class="stat"><span class="stat-label" data-i18n="tel.stat.1.label">Sesiones</span><strong data-i18n="tel.stat.1.value">Todas</strong><span class="stat-hint" data-i18n="tel.stat.1.hint">Histórico y por agente</span></div>
+            <div class="stat"><span class="stat-label" data-i18n="tel.stat.2.label">Costo</span><strong data-i18n="tel.stat.2.value">Medido</strong><span class="stat-hint" data-i18n="tel.stat.2.hint">Por modelo y subagente</span></div>
+            <div class="stat"><span class="stat-label" data-i18n="tel.stat.3.label">Presupuesto</span><strong data-i18n="tel.stat.3.value">Mensual</strong><span class="stat-hint" data-i18n="tel.stat.3.hint">Tokens con aviso</span></div>
+            <div class="stat"><span class="stat-label" data-i18n="tel.stat.4.label">Lectura</span><strong data-i18n="tel.stat.4.value">Solo ro</strong><span class="stat-hint" data-i18n="tel.stat.4.hint">Nunca bloquea</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="start">
+      <div class="wrap">
+        <div class="section-head center">
+          <span class="eyebrow" data-i18n="start.eyebrow">Empezar</span>
+          <h2 data-i18n="start.title">Dos formas de instalarlo.</h2>
+          <p data-i18n="start.desc">Elegí el instalador si querés el repo, o el paquete si solo querés los agentes. Ninguna de las dos levanta infraestructura.</p>
+        </div>
+        <div class="pricing-grid">
+          <article class="price-card featured">
+            <span class="plan-badge" data-i18n="start.badge.rec">Recomendado</span>
+            <h3 data-i18n="start.install.title">Instalador</h3>
+            <div class="price" data-i18n="start.install.price">Clonar <span>y listo</span></div>
+            <ul>
+              <li data-i18n="start.install.1">Instala el comando, agentes y skills</li>
+              <li data-i18n="start.install.2">Modo global o por proyecto</li>
+              <li data-i18n="start.install.3">Pide la API key y conecta el MCP</li>
+              <li data-i18n="start.install.4">Valida los 8 agentes al final</li>
+            </ul>
+            <pre class="code"><span class="p">$</span> git clone https://github.com/devcristianlopez/lemoria-agents
+<span class="p">$</span> cd lemoria-agents
+<span class="p">$</span> ./install.sh</pre>
+            <a class="btn btn-primary" href="https://github.com/devcristianlopez/lemoria-agents" target="_blank" rel="noopener" data-i18n="start.install.cta">Ver el repositorio</a>
+          </article>
+          <article class="price-card">
+            <h3 data-i18n="start.pkg.title">Paquete</h3>
+            <div class="price" data-i18n="start.pkg.price">Sin clonar <span>el repo</span></div>
+            <ul>
+              <li data-i18n="start.pkg.1">El wheel trae agentes y skills</li>
+              <li data-i18n="start.pkg.2">install-agents los despliega</li>
+              <li data-i18n="start.pkg.3">Sobrescribe la copia vieja al actualizar</li>
+              <li data-i18n="start.pkg.4">Compatible con uv y pip</li>
+            </ul>
+            <pre class="code"><span class="p">$</span> uv tool install lemoria-agents
+<span class="p">$</span> lemoria install-agents</pre>
+            <a class="btn btn-ghost" href="https://github.com/devcristianlopez/lemoria-agents/blob/main/INSTALL.md" target="_blank" rel="noopener" data-i18n="start.pkg.cta">Leer la instalación</a>
+          </article>
+        </div>
+        <p class="pricing-note" data-i18n="start.note">La memoria vive en la plataforma Lemoria. Necesitás una API key; la key se guarda en ~/.config/lemoria/agents.key con permisos 0600.</p>
+      </div>
+    </section>
+
+    <section class="section quote-section">
+      <div class="wrap">
+        <blockquote>
+          <span data-i18n="quote.text">Los agentes cambian. Los modelos cambian. El conocimiento queda.</span>
+          <cite data-i18n="quote.cite">El principio detrás de Lemoria</cite>
+        </blockquote>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap faq-wrap">
+        <div class="section-head center">
+          <span class="eyebrow" data-i18n="faq.eyebrow">FAQ</span>
+          <h2 data-i18n="faq.title">Lo que se pregunta antes de instalar.</h2>
+        </div>
+        <div class="faq">
+          <details><summary data-i18n="faq.1.q">¿Necesito PostgreSQL o Docker?</summary><p data-i18n="faq.1.a">No. Este repo no levanta nada: la memoria la sirve la plataforma Lemoria por MCP. Solo necesitás Python 3.11+, OpenCode y una API key.</p></details>
+          <details><summary data-i18n="faq.2.q">¿Dónde vive mi memoria?</summary><p data-i18n="faq.2.a">En la plataforma Lemoria, no en tu máquina. Los agentes la alcanzan por https://mcp.lemoria.org/mcp con la key que guarda el instalador.</p></details>
+          <details><summary data-i18n="faq.3.q">¿Puedo usar otro editor?</summary><p data-i18n="faq.3.a">Los agentes están escritos para OpenCode. La memoria es un MCP estándar, así que cualquier cliente MCP puede usarla; las definiciones habría que adaptarlas.</p></details>
+          <details><summary data-i18n="faq.4.q">¿El agente puede aprobar sus propias decisiones?</summary><p data-i18n="faq.4.a">No. memory_decide solo crea propuestas. La aprobación es una acción humana en platform.lemoria.org y queda auditada.</p></details>
+          <details><summary data-i18n="faq.5.q">¿Qué pasa si se corta la sesión?</summary><p data-i18n="faq.5.a">El plan está guardado como memoria. Una búsqueda del plan devuelve las tareas y el estado, y el siguiente agente sigue desde ahí.</p></details>
+          <details><summary data-i18n="faq.6.q">¿Cómo se desinstala?</summary><p data-i18n="faq.6.a">lemoria omarchy uninstall si usás el panel, se borran los .md de ~/.config/opencode, uv tool uninstall lemoria-agents y la key. La memoria queda en la plataforma hasta que la borres ahí.</p></details>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <div class="cta-band">
+          <div>
+            <h2 data-i18n="cta.title">Dale memoria a tus agentes.</h2>
+            <p data-i18n="cta.desc">Instalás una vez y cualquier proyecto hereda las decisiones, restricciones y experiencia del equipo.</p>
+          </div>
+          <div class="cta-row">
+            <a class="btn btn-dark" href="#start">
+              <span data-i18n="cta.install">Instalar</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16"/><path d="m13 5 7 7-7 7"/></svg>
+            </a>
+            <a class="btn btn-outline-dark" href="https://platform.lemoria.org" target="_blank" rel="noopener" data-i18n="cta.key">Crear API key</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="#hero">
+          <span class="brand-mark" aria-hidden="true">L</span>
+          <span>Lemoria</span>
+          <span class="brand-sub">agents</span>
+        </a>
+        <p data-i18n="footer.tagline">Agentes que recuerdan. Sin infraestructura.</p>
+      </div>
+      <div class="footer-col">
+        <h4 data-i18n="footer.product">Producto</h4>
+        <ul>
+          <li><a href="#features" data-i18n="nav.features">Qué incluye</a></li>
+          <li><a href="#agents" data-i18n="nav.agents">Agentes</a></li>
+          <li><a href="#start" data-i18n="nav.install">Instalación</a></li>
+          <li><a href="https://github.com/devcristianlopez/lemoria-agents" target="_blank" rel="noopener">GitHub</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4 data-i18n="footer.resources">Recursos</h4>
+        <ul>
+          <li><a href="https://github.com/devcristianlopez/lemoria-agents/blob/main/README.md" target="_blank" rel="noopener">README</a></li>
+          <li><a href="https://github.com/devcristianlopez/lemoria-agents/blob/main/INSTALL.md" target="_blank" rel="noopener">INSTALL</a></li>
+          <li><a href="https://github.com/devcristianlopez/lemoria-agents/blob/main/SECURITY.md" target="_blank" rel="noopener">SECURITY</a></li>
+          <li><a href="https://github.com/devcristianlopez/lemoria-agents/blob/main/docs/ROADMAP-1.0.md" target="_blank" rel="noopener">Roadmap 1.0</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4 data-i18n="footer.project">Proyecto</h4>
+        <ul>
+          <li><a href="https://lemoria.org" target="_blank" rel="noopener">Lemoria</a></li>
+          <li><a href="https://platform.lemoria.org" target="_blank" rel="noopener">Platform</a></li>
+          <li><a href="https://api.lemoria.org/docs" target="_blank" rel="noopener">API docs</a></li>
+          <li><a href="https://github.com/devcristianlopez/lemoria-selfhosted" target="_blank" rel="noopener">Self-hosted</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="wrap footer-legal">
+      <span>© 2026 Lemoria Agents</span>
+      <span data-i18n="footer.legal">Memoria por Lemoria · MIT</span>
     </div>
   </footer>
 
   <script>
-    // ── Translations ──────────────────────────────────
-    const i18n = {
-      es: {
-        'nav.features': 'Características',
-        'nav.agents': 'Agentes',
-        'nav.sdd': 'SDD Flow',
-        'nav.install': 'Instalación',
-        'nav.telemetry': 'Telemetría',
-        'nav.github': 'GitHub',
-        'lang.toggle': 'ES / EN',
-        'hero.title': 'Agentes para tu <span class="accent">memoria Lemoria</span><span class="cursor"></span>',
-        'hero.desc': 'Ocho agentes OpenCode y ocho skills que trabajan sobre una <strong>memoria compartida vía MCP</strong>: contexto, decisiones y planes sobreviven a cada sesión. La memoria vive en la plataforma; acá vive el cliente.',
-        'hero.btn.install': '$ ./install',
-        'hero.btn.platform': 'Crear API key',
-        'hero.stat.agents': 'Agentes',
-        'hero.stat.sdd': 'Pasos SDD',
-        'hero.stat.tests': 'Tests',
-        'hero.stat.enums': 'Skills',
-        'feat.title': 'Características',
-        'feat.desc': 'Una memoria compartida, ocho agentes y cero infraestructura local que administrar.',
-        'feat.01.title': 'Spec Driven Development',
-        'feat.01.desc': 'Recall, discovery, decisiones, plan, implementación, test, review, commit, docs, consolidación y cierre. Cada paso deja memoria.',
-        'feat.02.title': 'Trazabilidad con memoria',
-        'feat.02.desc': 'Cada commit lleva <code>Lemoria: &lt;memory-id&gt;</code> y cada plan es una memoria recuperable. El porqué sobrevive al código.',
-        'feat.03.title': '8 Agentes OpenCode',
-        'feat.03.desc': 'Orquestador + implementation + frontend + database + testing + GitHub + review + documentation. Cada uno con contexto acotado.',
-        'feat.04.title': 'Memoria compartida vía MCP',
-        'feat.04.desc': '13 tools sobre el MCP remoto: <code>memory_context</code>, <code>memory_store</code>, <code>memory_search</code>, <code>memory_decide</code>. La misma memoria entre sesiones y máquinas.',
-        'feat.05.title': 'Conventional Commits',
-        'feat.05.desc': 'Commits convencionales con trailer <code>Lemoria: &lt;memory-id&gt;</code>. El historial de git apunta a la memoria del plan.',
-        'feat.06.title': 'Decisiones con aprobación humana',
-        'feat.06.desc': 'El agente registra una decisión como <code>proposed</code>, con alternativas y rationale. Aprobarla es una acción humana en la plataforma.',
-        'feat.07.title': 'Plan persistente',
-        'feat.07.desc': 'El plan es una memoria <code>procedural</code> con sus tareas. Si se corta la sesión, <code>memory_search("plan &lt;feature&gt;")</code> lo retoma.',
-        'feat.08.title': 'Sin infraestructura local',
-        'feat.08.desc': 'No hay servidor ni base que administrar. Una API key en <code>~/.config/lemoria/agents.key</code> y el MCP remoto bastan.',
-        'feat.09.title': 'Instalador en 8 pasos',
-        'feat.09.desc': 'Dos modos, global o por proyecto. Prueba <code>uv</code>, venv y <code>pip</code>, y falla con un mensaje accionable si no hay API key.',
-        'feat.10.title': '159 Tests + CI Automático',
-        'feat.10.desc': 'Suite con pytest y CI en GitHub Actions. Instalador, agentes, telemetría y presupuesto cubiertos sin red real.',
-        'feat.11.title': '8 Skills Modulares',
-        'feat.11.desc': 'Skills especializadas: lemoria, frontend, backend, database, testing, code-review, git-workflow, documentation.',
-        'feat.12.title': 'Context7 MCP',
-        'feat.12.desc': 'Documentación en tiempo real de librerías y frameworks vía MCP server.',
-        'feat.13.title': 'Telemetría de opencode',
-        'feat.13.desc': '`lemoria usage` resume sesiones, tokens y costo por agente sin bloquear OpenCode.',
-        'feat.14.title': 'Panel de Omarchy',
-        'feat.14.desc': 'Instala un plugin propio de Omarchy: total histórico siempre visible, presupuesto mensual y tabla por agente con modelo. No toca /usr/share/omarchy.',
-        'feat.15.title': 'Modelos por agente',
-        'feat.15.desc': 'Fija modelo y esfuerzo por subagente desde el CLI. El orquestador usa el modelo y effort de la sesión (/models y /variants). Sin editar archivos a mano.',
-        'tele.title': 'Tu consumo, de verdad',
-        'tele.desc': 'El CLI consolida sesiones, tokens y costo en una sola lectura: cuánto llevas, qué modelos usaste y qué agente generó el consumo.',
-        'tele.panel.title': 'Panel Omarchy',
-        'tele.panel.desc': 'Si usas Omarchy, Lemoria instala `lemoria.usage`: total en la barra, uso diario, 7 días, presupuesto mensual y tabla por agente.',
-        'tele.cli.title': 'CLI para todos',
-        'tele.cli.desc': 'Aunque no uses Omarchy, el CLI entrega el mismo desglose de sesiones, modelos, agentes y tokens desde la terminal.',
-        'tele.safe.title': 'Lectura segura',
-        'tele.safe.desc': 'Procesa el historial de uso sin bloquear OpenCode ni frenar una sesión activa.',
-        'agents.title': 'Los 8 agentes',
-        'agents.desc': 'Cada agente tiene un rol específico, permisos ajustados y recibe solo el contexto que necesita de la memoria compartida.',
-        'agents.orchestrator.title': 'Orquestador',
-        'agents.orchestrator.role': 'Orquestador',
-        'agents.orchestrator.desc': 'Recupera contexto, aplica SDD, decide, delega tareas a subagentes y consolida la memoria al cerrar.',
-        'agents.impl.title': 'Implementation',
-        'agents.impl.role': 'Implementación',
-        'agents.impl.desc': 'Implementa lógica de backend, scripts, APIs y toda la lógica de negocio.',
-        'agents.frontend.title': 'Frontend',
-        'agents.frontend.role': 'UI / UX',
-        'agents.frontend.desc': 'Implementa interfaces de usuario, componentes, estilos y routing.',
-        'agents.db.title': 'Database',
-        'agents.db.role': 'Base de datos',
-        'agents.db.desc': 'Diseña esquemas, genera migraciones, optimiza consultas y asegura integridad referencial.',
-        'agents.testing.title': 'Testing',
-        'agents.testing.role': 'Pruebas',
-        'agents.testing.desc': 'Escribe tests unitarios y de integración con pytest. Verifica cobertura.',
-        'agents.github.title': 'GitHub',
-        'agents.github.role': 'Trazabilidad',
-        'agents.github.desc': 'Mantiene trazabilidad con GitHub: commits, pushes, PRs e issues conectados al trabajo.',
-        'agents.review.title': 'Review',
-        'agents.review.role': 'Revisión técnica',
-        'agents.review.desc': 'Revisa código, arquitectura y decisiones técnicas. Solo observa y reporta.',
-        'agents.docs.title': 'Documentación',
-        'agents.docs.role': 'Documentación',
-        'agents.docs.desc': 'Mantiene README, guías, referencia, ADRs y changelog, y registra en memoria el conocimiento reutilizable.',
-        'sdd.desc': 'Once pasos que empiezan recuperando memoria y terminan consolidándola. El plan es una memoria, no estado en la sesión.',
-        'sdd.step.01.label': 'Recall',
-        'sdd.step.01.desc': 'Contexto y brief del proyecto',
-        'sdd.step.02.label': 'Discovery',
-        'sdd.step.02.desc': 'Solo lo que falta',
-        'sdd.step.03.label': 'Decisiones',
-        'sdd.step.03.desc': 'Proposed, no autoaprobadas',
-        'sdd.step.04.label': 'Plan',
-        'sdd.step.04.desc': 'INVEST en una memoria',
-        'sdd.step.05.label': 'Implement',
-        'sdd.step.05.desc': 'Delegación por tarea',
-        'sdd.step.06.label': 'Test',
-        'sdd.step.06.desc': 'Suite y verificación',
-        'sdd.step.07.label': 'Review',
-        'sdd.step.07.desc': 'Contra plan y PRD',
-        'sdd.step.08.label': 'Commit',
-        'sdd.step.08.desc': 'Trailer Lemoria: id',
-        'sdd.step.09.label': 'Document',
-        'sdd.step.09.desc': 'Docs en el mismo cambio',
-        'sdd.step.10.label': 'Consolidate',
-        'sdd.step.10.desc': 'Plan actualizado + evento',
-        'sdd.step.11.label': 'Checklist',
-        'sdd.step.11.desc': 'Nada sin registrar',
-        'install.title': 'Listo en 3 pasos',
-        'install.desc': 'Clona, corre el instalador y pegá tu API key. El instalador conecta el MCP y deja OpenCode listo; el detalle vive en INSTALL.md.',
-        'install.step1.title': 'Clona el repositorio',
-        'install.step2.title': 'Corre el instalador',
-        'install.step2.desc': '— instala el CLI, guarda la API key y conecta el MCP de Lemoria.',
-        'install.step3.title': 'Abre OpenCode y pedí',
-        'install.step3.desc': '— en la carpeta del proyecto, describí la feature: el orquestador recupera memoria, decide, planifica y delega.',
-        'install.term.uv': '(primario)',
-        'install.term.key': '(0600)',
-        'install.term.mcp': '(conectado)',
-        'install.term.done': '✓ Lemoria Agents instalado vía:',
-        'footer.license': '— MIT License',
-      },
-      en: {
-        'nav.features': 'Features',
-        'nav.agents': 'Agents',
-        'nav.sdd': 'SDD Flow',
-        'nav.install': 'Install',
-        'nav.telemetry': 'Telemetry',
-        'nav.github': 'GitHub',
-        'lang.toggle': 'ES / EN',
-        'hero.title': 'Agents for your <span class="accent">Lemoria memory</span><span class="cursor"></span>',
-        'hero.desc': 'Eight OpenCode agents and eight skills working over <strong>shared memory via MCP</strong>: context, decisions and plans survive every session. Memory lives in the platform; the client lives here.',
-        'hero.btn.install': '$ ./install',
-        'hero.btn.platform': 'Create API key',
-        'hero.stat.agents': 'Agents',
-        'hero.stat.sdd': 'SDD Steps',
-        'hero.stat.tests': 'Tests',
-        'hero.stat.enums': 'Skills',
-        'feat.title': 'Features',
-        'feat.desc': 'One shared memory, eight agents, and zero local infrastructure to manage.',
-        'feat.01.title': 'Spec Driven Development',
-        'feat.01.desc': 'Recall, discovery, decisions, plan, implementation, test, review, commit, docs, consolidation and close. Every step leaves memory.',
-        'feat.02.title': 'Memory-backed traceability',
-        'feat.02.desc': 'Every commit carries <code>Lemoria: &lt;memory-id&gt;</code> and every plan is a retrievable memory. The why survives the code.',
-        'feat.03.title': '8 OpenCode Agents',
-        'feat.03.desc': 'Orchestrator + implementation + frontend + database + testing + GitHub + review + documentation. Each with bounded context.',
-        'feat.04.title': 'Shared memory via MCP',
-        'feat.04.desc': '13 tools over the remote MCP: <code>memory_context</code>, <code>memory_store</code>, <code>memory_search</code>, <code>memory_decide</code>. The same memory across sessions and machines.',
-        'feat.05.title': 'Conventional Commits',
-        'feat.05.desc': 'Conventional commits with a <code>Lemoria: &lt;memory-id&gt;</code> trailer. Git history points back to the plan memory.',
-        'feat.06.title': 'Human-approved decisions',
-        'feat.06.desc': 'The agent records a decision as <code>proposed</code>, with alternatives and rationale. Approving it is a human action in the platform.',
-        'feat.07.title': 'Persistent plan',
-        'feat.07.desc': 'The plan is a <code>procedural</code> memory with its tasks. If the session dies, <code>memory_search("plan &lt;feature&gt;")</code> picks it up.',
-        'feat.08.title': 'No local infrastructure',
-        'feat.08.desc': 'No server or database to manage. An API key in <code>~/.config/lemoria/agents.key</code> and the remote MCP are enough.',
-        'feat.09.title': '8-step installer',
-        'feat.09.desc': 'Two modes, global or per project. Tries <code>uv</code>, venv and <code>pip</code>, and fails with an actionable message when the API key is missing.',
-        'feat.10.title': '159 Tests + Automated CI',
-        'feat.10.desc': 'pytest suite and GitHub Actions CI. Installer, agents, telemetry and budget covered without real network access.',
-        'feat.11.title': '8 Modular Skills',
-        'feat.11.desc': 'Specialized skills: lemoria, frontend, backend, database, testing, code-review, git-workflow, documentation.',
-        'feat.12.title': 'Context7 MCP',
-        'feat.12.desc': 'Real-time documentation for libraries and frameworks via MCP server.',
-        'feat.13.title': 'opencode Telemetry',
-        'feat.13.desc': '`lemoria usage` summarizes sessions, tokens and cost per agent without blocking OpenCode.',
-        'feat.14.title': 'Omarchy Panel',
-        'feat.14.desc': 'Installs a dedicated Omarchy plugin: all-time total always visible, monthly token budget, and a per-agent table with the model. Never touches /usr/share/omarchy.',
-        'feat.15.title': 'Per-agent Models',
-        'feat.15.desc': 'Pin model and reasoning effort per subagent from the CLI. The orchestrator uses the session model and effort (/models and /variants). No manual file edits.',
-        'tele.title': 'Your usage, for real',
-        'tele.desc': 'The CLI consolidates sessions, tokens and cost into one view: how much you used, which models ran, and which agent generated the usage.',
-        'tele.panel.title': 'Omarchy panel',
-        'tele.panel.desc': 'If you use Omarchy, Lemoria installs `lemoria.usage`: total in the bar, daily usage, 7 days, monthly budget, and a per-agent table.',
-        'tele.cli.title': 'CLI for everyone',
-        'tele.cli.desc': 'Even without Omarchy, the CLI gives the same breakdown of sessions, models, agents and tokens from the terminal.',
-        'tele.safe.title': 'Safe reads',
-        'tele.safe.desc': 'Processes usage history without blocking OpenCode or slowing an active session.',
-        'agents.title': 'The 8 Agents',
-        'agents.desc': 'Each agent has a specific role, limited permissions, and receives only the context it needs from shared memory.',
-        'agents.orchestrator.title': 'Orchestrator',
-        'agents.orchestrator.role': 'Orchestrator',
-        'agents.orchestrator.desc': 'Recalls context, applies SDD, decides, delegates tasks to subagents, and consolidates memory on close.',
-        'agents.impl.title': 'Implementation',
-        'agents.impl.role': 'Implementation',
-        'agents.impl.desc': 'Implements backend logic, scripts, APIs, and all business logic.',
-        'agents.frontend.title': 'Frontend',
-        'agents.frontend.role': 'UI / UX',
-        'agents.frontend.desc': 'Implements user interfaces, components, styles, and routing.',
-        'agents.db.title': 'Database',
-        'agents.db.role': 'Database',
-        'agents.db.desc': 'Designs schemas, generates migrations, optimizes queries, and ensures referential integrity.',
-        'agents.testing.title': 'Testing',
-        'agents.testing.role': 'Testing',
-        'agents.testing.desc': 'Writes unit and integration tests with pytest. Verifies coverage.',
-        'agents.github.title': 'GitHub',
-        'agents.github.role': 'Traceability',
-        'agents.github.desc': 'Maintains GitHub traceability: commits, pushes, PRs and issues connected to the work.',
-        'agents.review.title': 'Review',
-        'agents.review.role': 'Code Review',
-        'agents.review.desc': 'Reviews code, architecture, and technical decisions. Observes and reports only.',
-        'agents.docs.title': 'Documentation',
-        'agents.docs.role': 'Documentation',
-        'agents.docs.desc': 'Maintains README, guides, reference, ADRs and changelog, and records reusable knowledge in memory.',
-        'sdd.desc': 'Eleven steps that start by recalling memory and end by consolidating it. The plan is a memory, not session state.',
-        'sdd.step.01.label': 'Recall',
-        'sdd.step.01.desc': 'Project context and brief',
-        'sdd.step.02.label': 'Discovery',
-        'sdd.step.02.desc': 'Only what is missing',
-        'sdd.step.03.label': 'Decisions',
-        'sdd.step.03.desc': 'Proposed, never self-approved',
-        'sdd.step.04.label': 'Plan',
-        'sdd.step.04.desc': 'INVEST in one memory',
-        'sdd.step.05.label': 'Implement',
-        'sdd.step.05.desc': 'Per-task delegation',
-        'sdd.step.06.label': 'Test',
-        'sdd.step.06.desc': 'Suite and verification',
-        'sdd.step.07.label': 'Review',
-        'sdd.step.07.desc': 'Against plan and PRD',
-        'sdd.step.08.label': 'Commit',
-        'sdd.step.08.desc': 'Lemoria: id trailer',
-        'sdd.step.09.label': 'Document',
-        'sdd.step.09.desc': 'Docs in the same change',
-        'sdd.step.10.label': 'Consolidate',
-        'sdd.step.10.desc': 'Updated plan + event',
-        'sdd.step.11.label': 'Checklist',
-        'sdd.step.11.desc': 'Nothing left unrecorded',
-        'install.title': 'Ready in 3 steps',
-        'install.desc': 'Clone, run the installer, and paste your API key. The installer connects the MCP and leaves OpenCode ready; details live in INSTALL.md.',
-        'install.step1.title': 'Clone the repository',
-        'install.step2.title': 'Run the installer',
-        'install.step2.desc': '— installs the CLI, stores the API key, and connects the Lemoria MCP.',
-        'install.step3.title': 'Open OpenCode and ask',
-        'install.step3.desc': '— in the project folder, describe the feature: the orchestrator recalls memory, decides, plans and delegates.',
-        'install.term.uv': '(primary)',
-        'install.term.key': '(0600)',
-        'install.term.mcp': '(connected)',
-        'install.term.done': '✓ Lemoria Agents installed via:',
-        'footer.license': '— MIT License',
-      }
+    const EN = {
+      "announce.text": "Lemoria Agents 0.1.0 · shared memory over MCP",
+      "nav.features": "What's inside",
+      "nav.agents": "Agents",
+      "nav.sdd": "SDD",
+      "nav.telemetry": "Telemetry",
+      "nav.install": "Install",
+      "nav.github": "GitHub",
+
+      "hero.badge": "OpenCode · MCP memory",
+      "hero.title1": "Agents that remember.",
+      "hero.title2": "No infrastructure.",
+      "hero.lede": "Eight OpenCode agents, eight skills and the Lemoria MCP. Install once and every project inherits shared memory: decisions, constraints and experience.",
+      "hero.cta.install": "Install in a minute",
+      "hero.cta.repo": "View the repository",
+      "hero.meta.agents": "8 agents",
+      "hero.meta.skills": "8 skills",
+      "hero.meta.tools": "13 MCP tools",
+      "hero.meta.infra": "0 servers",
+
+      "orbit.kicker": "Memory",
+      "orbit.value": "MCP",
+      "orbit.label": "one API key",
+
+      "logos.title": "Works with what you already use",
+
+      "feat.eyebrow": "What's inside",
+      "feat.title": "Everything the agent needs to stop starting from zero.",
+      "feat.desc": "No local database, no containers and no services to run. The package ships the agents; Lemoria serves the memory.",
+      "feat.01.title": "Shared memory over MCP",
+      "feat.01.desc": "13 tools over the remote MCP: context, search, store, decisions and proposals. The same memory across sessions, machines and models.",
+      "feat.02.title": "8 agents with narrow roles",
+      "feat.02.desc": "An orchestrator that delegates to implementation, frontend, database, testing, GitHub, review and documentation. Each one gets only its context.",
+      "feat.03.title": "11-step SDD",
+      "feat.03.desc": "Recall, discovery, decisions, plan, implementation, tests, review, commit, docs, consolidation and close. Every step leaves memory.",
+      "feat.04.title": "A plan that survives",
+      "feat.04.desc": "The plan is a procedural memory with its tasks. If the session dies, searching for the plan picks it up where it stopped.",
+      "feat.05.title": "Decisions need human approval",
+      "feat.05.desc": "The agent records a decision as a proposal, with alternatives and rationale. Approving it is a human action in the platform.",
+      "feat.06.title": "8-step installer",
+      "feat.06.desc": "Two modes, global or per project. It tries uv, venv and pip in that order, stores the API key in 0600 and wires the MCP.",
+      "feat.07.title": "opencode telemetry",
+      "feat.07.desc": "Sessions, tokens and cost per agent read from opencode.db in read-only mode. It never blocks the active session and sends nothing to Lemoria.",
+      "feat.08.title": "Monthly budget",
+      "feat.08.desc": "Set a token limit with lemoria budget and see it in the Omarchy panel next to the all-time total and the per-agent breakdown.",
+      "feat.09.title": "8 modular skills",
+      "feat.09.desc": "Per-domain judgement: frontend, backend, database, testing, code-review, git-workflow, documentation and orchestration.",
+
+      "agents.eyebrow": "The team",
+      "agents.title": "Eight roles. One orchestrator.",
+      "agents.desc": "The orchestrator recalls, plans and delegates. Subagents inherit the session model unless you pin one.",
+      "agents.orchestrator": "Recall, plan, delegation and close. The default agent.",
+      "agents.implementation": "Backend logic, APIs and scripts.",
+      "agents.frontend": "Components, pages, styles and routing.",
+      "agents.db": "Schemas, migrations and queries.",
+      "agents.testing": "Unit, integration tests and coverage.",
+      "agents.review": "Correctness, security and technical debt.",
+      "agents.github": "Commits, branches, PRs and releases.",
+      "agents.docs": "README, guides, reference and changelog.",
+
+      "sdd.eyebrow": "How it works",
+      "sdd.title": "A plan that outlives the session.",
+      "sdd.desc": "The workflow does not live in the model's head: it lives in memory. Any agent can pick it up.",
+      "sdd.01.kicker": "Recall",
+      "sdd.01.title": "Remember before writing",
+      "sdd.01.desc": "The orchestrator asks for context and a project brief. It reads decisions, constraints and prior experience before planning.",
+      "sdd.02.kicker": "Plan",
+      "sdd.02.title": "Ask what's missing, then decide",
+      "sdd.02.desc": "Narrow discovery, decisions with alternatives and an INVEST plan stored as a single procedural memory.",
+      "sdd.03.kicker": "Build",
+      "sdd.03.title": "Delegate with minimal context",
+      "sdd.03.desc": "Each subagent gets its task, the plan id and the decisions it must respect. It implements, tests and reviews.",
+      "sdd.04.kicker": "Consolidate",
+      "sdd.04.title": "Close by updating memory",
+      "sdd.04.desc": "The plan is updated with the real task status and a cycle event is stored. The commit references the memory.",
+
+      "tel.eyebrow": "Observability",
+      "tel.title": "What runs, what it costs, what stays.",
+      "tel.desc": "lemoria usage reads opencode.db in read-only mode: all-time total, by model, by agent and the last seven days. It never touches the active session.",
+      "tel.dim": "On Omarchy the same data lives in a dedicated widget, with a monthly budget and a per-agent breakdown.",
+      "tel.stat.1.label": "Sessions",
+      "tel.stat.1.value": "All",
+      "tel.stat.1.hint": "All-time and per agent",
+      "tel.stat.2.label": "Cost",
+      "tel.stat.2.value": "Measured",
+      "tel.stat.2.hint": "By model and subagent",
+      "tel.stat.3.label": "Budget",
+      "tel.stat.3.value": "Monthly",
+      "tel.stat.3.hint": "Tokens with a warning",
+      "tel.stat.4.label": "Read",
+      "tel.stat.4.value": "Read-only",
+      "tel.stat.4.hint": "Never blocks",
+
+      "start.eyebrow": "Get started",
+      "start.title": "Two ways to install it.",
+      "start.desc": "Use the installer if you want the repo, or the package if you only want the agents. Neither one runs infrastructure.",
+      "start.badge.rec": "Recommended",
+      "start.install.title": "Installer",
+      "start.install.price": "Clone <span>and go</span>",
+      "start.install.1": "Installs the command, agents and skills",
+      "start.install.2": "Global or per-project mode",
+      "start.install.3": "Asks for the API key and wires the MCP",
+      "start.install.4": "Validates the 8 agents at the end",
+      "start.install.cta": "View the repository",
+      "start.pkg.title": "Package",
+      "start.pkg.price": "No clone <span>needed</span>",
+      "start.pkg.1": "The wheel ships agents and skills",
+      "start.pkg.2": "install-agents deploys them",
+      "start.pkg.3": "Overwrites the old copy on upgrade",
+      "start.pkg.4": "Works with uv and pip",
+      "start.pkg.cta": "Read the install guide",
+      "start.note": "Memory lives in the Lemoria platform. You need an API key; the key is stored in ~/.config/lemoria/agents.key with 0600 permissions.",
+
+      "quote.text": "Agents change. Models change. Knowledge remains.",
+      "quote.cite": "The principle behind Lemoria",
+
+      "faq.eyebrow": "FAQ",
+      "faq.title": "What people ask before installing.",
+      "faq.1.q": "Do I need PostgreSQL or Docker?",
+      "faq.1.a": "No. This repo runs nothing: the Lemoria platform serves memory over MCP. You only need Python 3.11+, OpenCode and an API key.",
+      "faq.2.q": "Where does my memory live?",
+      "faq.2.a": "In the Lemoria platform, not on your machine. Agents reach it at https://mcp.lemoria.org/mcp with the key the installer stores.",
+      "faq.3.q": "Can I use another editor?",
+      "faq.3.a": "The agents are written for OpenCode. Memory is a standard MCP, so any MCP client can use it; the definitions would need adapting.",
+      "faq.4.q": "Can an agent approve its own decisions?",
+      "faq.4.a": "No. memory_decide only creates proposals. Approval is a human action at platform.lemoria.org and it is audited.",
+      "faq.5.q": "What happens when the session dies?",
+      "faq.5.a": "The plan is stored as memory. A plan search returns the tasks and their status, and the next agent continues from there.",
+      "faq.6.q": "How do I uninstall it?",
+      "faq.6.a": "Run lemoria omarchy uninstall if you use the panel, remove the .md files from ~/.config/opencode, run uv tool uninstall lemoria-agents and delete the key. Memory stays in the platform until you delete it there.",
+
+      "cta.title": "Give your agents memory.",
+      "cta.desc": "Install once and every project inherits the team's decisions, constraints and experience.",
+      "cta.install": "Install",
+      "cta.key": "Create API key",
+
+      "footer.tagline": "Agents that remember. No infrastructure.",
+      "footer.product": "Product",
+      "footer.resources": "Resources",
+      "footer.project": "Project",
+      "footer.legal": "Memory by Lemoria · MIT"
     };
 
-    // ── Language switcher ─────────────────────────────
-    let currentLang = localStorage.getItem('lemoria-lang') || 'es';
-
-    function switchLang(lang) {
-      currentLang = lang;
-      localStorage.setItem('lemoria-lang', lang);
-      const t = i18n[lang];
-
-      document.querySelectorAll('[data-i18n]').forEach(el => {
-        const key = el.dataset.i18n;
-        if (t[key] !== undefined) {
-          el.innerHTML = t[key];
-        }
-      });
-
-      // Update toggle button text
-      const toggle = document.getElementById('langToggle');
-      if (toggle) {
-        const otherLang = lang === 'es' ? 'EN' : 'ES';
-        toggle.innerHTML = `<span class="active-lang">${lang.toUpperCase()}</span> / ${otherLang}`;
-      }
-
-      // Set html lang attribute
-      document.documentElement.lang = lang;
-    }
-
-    // ── Init ──────────────────────────────────────────
-    switchLang(currentLang);
-
-    // Toggle button click
-    document.getElementById('langToggle')?.addEventListener('click', () => {
-      switchLang(currentLang === 'es' ? 'en' : 'es');
+    const ES = {};
+    document.querySelectorAll("[data-i18n]").forEach((node) => {
+      ES[node.dataset.i18n] = node.innerHTML;
     });
 
-    // ── Scroll fade-in ────────────────────────────────
-    (function() {
-      const o = new IntersectionObserver(entries => {
-        entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
-      }, { threshold: .1 });
-      document.querySelectorAll('.fade-in').forEach(el => o.observe(el));
-    })();
+    const toggle = document.getElementById("langToggle");
+    const fromQuery = new URLSearchParams(location.search).get("lang");
+    let lang = fromQuery === "en" || fromQuery === "es"
+      ? fromQuery
+      : (localStorage.getItem("lemoria-agents-lang") || "es");
 
-    // ── Mobile hamburger ─────────────────────────────
-    (function() {
-      const btn = document.getElementById('hamburger');
-      const links = document.getElementById('navLinks');
-      btn.addEventListener('click', () => {
-        btn.classList.toggle('active');
-        links.classList.toggle('open');
+    function apply(next) {
+      lang = next;
+      document.documentElement.lang = lang;
+      document.querySelectorAll("[data-i18n]").forEach((node) => {
+        const key = node.dataset.i18n;
+        const value = lang === "en" ? EN[key] : ES[key];
+        if (value !== undefined) node.innerHTML = value;
       });
-      links.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
-        btn.classList.remove('active');
-        links.classList.remove('open');
-      }));
-    })();
+      toggle.textContent = lang === "es" ? "EN" : "ES";
+      localStorage.setItem("lemoria-agents-lang", lang);
+    }
+
+    toggle.addEventListener("click", () => apply(lang === "es" ? "en" : "es"));
+    if (lang === "en") apply("en");
   </script>
 </body>
 </html>
