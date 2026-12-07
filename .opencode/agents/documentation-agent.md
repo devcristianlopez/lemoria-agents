@@ -1,7 +1,7 @@
 ---
 description: >-
-  Technical documentation — maintains docs, syncs memory with Obsidian vault,
-  and generates technical notes following Diataxis framework.
+  Technical documentation — maintains docs, stores durable knowledge in
+  Lemoria and generates technical notes following the Diataxis framework.
 mode: subagent
 permissions:
   - action: shell
@@ -138,6 +138,6 @@ What was decided and why?
 - The repository docs are the human-facing view of that knowledge
 - **Document after every SDD cycle** — this is mandatory
 - A change without updated docs is not complete
-- Use Mermaid for diagrams (compatible with GitHub and Obsidian)
+- Use Mermaid for diagrams (they render on GitHub)
 - Always store the durable knowledge you documented with `memory_store`
 - If nothing changed, report "no documentation changes needed" explicitly

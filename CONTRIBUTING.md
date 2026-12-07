@@ -1,60 +1,97 @@
-# Contributing to Lemoria
+# Contributing to Lemoria Agents
 
-Thanks for considering a contribution. Lemoria is moving from a single-user tool
-toward a reusable CLI for AI-assisted development workflows, so reproducibility
-and traceability matter as much as code.
+Este repo contiene definiciones de agentes, skills, el instalador y la telemetría
+de opencode. La memoria y las decisiones viven en la plataforma Lemoria; acá se
+versiona el cliente que las usa.
 
-## Development setup
+## Setup
 
 ```bash
-git clone git@github.com:devcristianlopez/lemoria.git
-cd lemoria
+git clone https://github.com/devcristianlopez/lemoria-agents.git
+cd lemoria-agents
 uv sync --extra dev
-uv run pytest -q
-uv run ruff check lemoria/ tests/
 ```
 
-If you do not use `uv`, install editable dependencies with:
+Sin `uv`:
 
 ```bash
-python -m pip install -e ".[dev]"
+python3 -m venv .venv
+.venv/bin/pip install -e ".[dev]"
 ```
 
-## Before opening a PR
+## Checks
 
-Run the same checks CI runs:
+Los mismos que corre CI:
 
 ```bash
-LEMORIA_ENV=test uv run pytest tests/ --cov=lemoria --cov-report=term-missing
-uv run ruff check lemoria/
+uv run pytest
+uv run ruff check .
 ```
 
-For install or packaging changes, also verify:
+Si tocaste el instalador:
 
 ```bash
-uvx --from build pyproject-build --sdist --wheel
+shellcheck install.sh installer/lib.sh
+uv run pytest tests/test_installer.py -q
 ```
 
-## Traceability
+Si tocaste agentes o skills:
 
-Every non-trivial change should be connected to a Lemoria task. Use conventional
-commits and include the task trailer in the commit body:
+```bash
+uv run lemoria agent sync
+```
+
+`agent sync` no escribe nada: valida que cada `.md` tenga frontmatter parseable.
+Un archivo inválido aparece en la lista `invalid` y rompe el instalador.
+
+## Commits
+
+Conventional Commits (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`),
+en imperativo y con alcance cuando aplique:
 
 ```text
-Task: <task-id>
+feat(agent): agregar effort por agente
+fix(telemetry): tolerar columnas faltantes en opencode.db
+docs(readme): describir el repo de agentes
 ```
 
-After merging or pushing, run:
+Cada commit de un ciclo SDD lleva el trailer con la memoria del plan:
 
-```bash
-lemoria commit sync
-lemoria vault sync <project-id>
+```text
+Lemoria: <memory-id>
 ```
 
-This keeps the chain `PRD -> Task -> Commit -> Vault` navigable.
+Ejemplo completo:
 
-## Style
+```text
+feat(installer): conectar el MCP remoto
 
-- Keep CLI commands explicit and safe; prefer clear errors over tracebacks.
-- Do not version private memory (`~/.lemoria/vault`) or local `.env` files.
-- Update README/INSTALL/docs when behavior changes.
+El instalador escribe la key en ~/.config/lemoria/agents.key con 0600
+y referencia el archivo desde opencode.json.
+
+Lemoria: 0ceb0e5f-3eea-49a6-a674-8a595fb0c2ba
+```
+
+## Decisiones
+
+Una decisión significativa se registra con `memory_decide` en la plataforma. El
+agente solo puede crearla como `proposed`; la aprobación es humana. No edites el
+estado a mano ni la presentes como aceptada en el PR: enlazá el id y dejá que se
+revise en `platform.lemoria.org`.
+
+## Pull requests
+
+- Un PR, un cambio coherente.
+- Tests para el comportamiento nuevo; sin tests que dependan de la red real.
+- Docs y CHANGELOG en el mismo PR si el cambio es visible.
+- Si tocás `install.sh` o `installer/lib.sh`, describí cómo lo probaste en un
+  entorno limpio.
+- No incluyas keys, prompts privados ni contenido de memoria.
+
+## Estilo
+
+- Python 3.11+, `ruff` con línea de 100.
+- Errores claros antes que tracebacks.
+- Los `.md` de agentes son la fuente de verdad: se editan a mano o con
+  `lemoria agent model`, nunca se regeneran desde otro formato.
+- No agregues dependencias si la biblioteca estándar alcanza.

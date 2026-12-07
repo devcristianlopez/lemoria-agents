@@ -5,11 +5,12 @@ cómo se publica el consumo al widget propio de Omarchy sin tocar Codex.
 
 Tres ideas explican casi todo lo de esta página:
 
-1. **El `.md` es la fuente de verdad.** La tabla `agents` es un espejo.
+1. **El `.md` es la fuente de verdad.** No hay una copia en otro lugar que pueda
+   contradecirlo. `lemoria agent sync` valida que todos parseen.
 2. **El modelo se hereda, no se supone.** Si el frontmatter no declara `model`,
-   opencode usa el de quien invoca. Una columna vacía es el estado normal.
-3. **La telemetría no se pide a los agentes.** Ya está en la base de datos de
-   opencode; Lemoria la lee de solo lectura.
+   opencode usa el de quien invoca. La ausencia de `model` es el estado normal.
+3. **La telemetría no se pide a los agentes.** Ya está en el registro de
+   opencode; Lemoria lo lee de solo lectura.
 
 ---
 
@@ -32,7 +33,7 @@ La revisión de compatibilidad v2 dejó estos contratos documentados:
   y global del usuario.
 
 Validación histórica de la migración: 152 tests pasaron, lint de archivos
-cambiados pasó y el smoke test pasó (hoy la suite completa son 252 tests). El
+cambiados pasó y el smoke test pasó (hoy la suite completa son 159 tests). El
 lint completo del repo conserva incidencias de import/style preexistentes fuera
 de esta migración.
 
@@ -41,24 +42,24 @@ de esta migración.
 ## Por qué el `.md` manda
 
 opencode carga los agentes desde `.opencode/agents/*.md`. Si Lemoria guardara el
-modelo solo en PostgreSQL, bastaría con que alguien editara el `.md` a mano para
-que la DB dijera una cosa y opencode otra. El orden importa:
+modelo en otro lado, bastaría con que alguien editara el `.md` a mano para que
+las dos vistas dijeran cosas distintas. Por eso no hay espejo: el archivo es la
+única fuente y `sync` solo lo valida.
 
 ```
-.opencode/agents/*.md          ← fuente de verdad
+.opencode/agents/*.md          ← fuente de verdad y único lugar que se edita
         │  lemoria agent sync
         ▼
-tabla agents (PostgreSQL)      ← espejo: reporte, vault, atribución
+reporte: parsed / invalid      ← validación, sin escritura
 ```
 
-`sync` hace *upsert* por nombre y es idempotente: correrlo dos veces sobre los
-mismos archivos no cambia nada. Además marca como `active = false` los agentes
-cuyo `.md` desapareció — **pero solo los que él mismo escribió** (los que llevan
-`config.source == "sync"`). Un agente registrado a mano con `lemoria agent
-register` sobrevive aunque no tenga archivo detrás.
+`sync` recorre los `.md` y devuelve dos listas: los que parsean y los que tienen
+frontmatter inválido. Correrlo dos veces da el mismo resultado porque no escribe
+nada.
 
 ```bash
-lemoria agent sync --dry-run    # qué cambiaría, sin escribir
+lemoria agent sync              # valida todos los .md
+lemoria agent sync --dir PATH   # valida otro directorio
 ```
 
 ---
@@ -174,7 +175,7 @@ db-agent: inherited (no model in frontmatter)
 
 ---
 
-## Telemetría: la DB de opencode
+## Telemetría: el registro de opencode
 
 opencode ya registra cada sesión en
 `$XDG_DATA_HOME/opencode/opencode.db`: qué agente la abrió, con qué modelo, el
@@ -275,11 +276,10 @@ que opencode realmente usó en la sesión más reciente de ese agente).
 fueron lanzadas por otro agente (`parent_id IS NOT NULL`).
 
 El payload incluye los `builtin` de opencode (`build`, `plan`, `explore`,
-`general`) aunque no tengan fila en la DB ni `.md` que configurar. Para
-distinguir los dos grupos, cada entrada trae un booleano `managed`: `true` para
-los agentes que Lemoria administra, `false` para los propios de opencode. Un
-`builtin` nunca reporta `inheritsFrom`, porque no tiene frontmatter del que
-heredar.
+`general`) aunque no tengan sesiones ni `.md` que configurar. Para distinguir los
+dos grupos, cada entrada trae un booleano `managed`: `true` para los agentes que
+Lemoria administra, `false` para los propios de opencode. Un `builtin` nunca
+reporta `inheritsFrom`, porque no tiene frontmatter del que heredar.
 
 ---
 
@@ -495,10 +495,9 @@ systemctl --user daemon-reload
 
 | Comando | Efecto |
 |---|---|
-| `lemoria agent sync` | Refleja `.opencode/agents/*.md` en la tabla `agents` |
-| `lemoria agent sync --dry-run` | Igual, sin escribir |
-| `lemoria agent sync --dir PATH` | Lee los `.md` de otro directorio |
-| `lemoria agent list` | Agentes registrados |
+| `lemoria agent sync` | Valida `.opencode/agents/*.md` y reporta inválidos |
+| `lemoria agent sync --dir PATH` | Valida los `.md` de otro directorio |
+| `lemoria agent list` | Agentes gestionados |
 | `lemoria agent model <name>` | Muestra el modelo actual |
 | `lemoria agent model <name> <model>` | Lo fija en el frontmatter |
 | `lemoria agent model <name> <model> -v <variant>` | Fija modelo y reasoning effort |
@@ -516,41 +515,28 @@ systemctl --user daemon-reload
 |---|---|---|
 | `LEMORIA_OPENCODE_AGENTS_DIR` | `./.opencode/agents` | De dónde lee los `.md` de agentes |
 
-### Esquema
+### Sin esquema local
 
-La tabla `agents` tiene dos columnas nuevas:
-
-```python
-model   VARCHAR(255) NULL   # NULL = heredado del agente invocador
-variant VARCHAR(64)  NULL   # reasoning effort
-```
-
-La migración corre en `init_db()` con `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`,
-que es idempotente: `create_all()` crea tablas nuevas pero nunca altera una
-existente, y `IF NOT EXISTS` hace que repetir `lemoria init` sea inofensivo.
-Corre sola en `lemoria init`.
+No hay tabla de agentes que mantener. `model` y `variant` viven en el frontmatter
+del `.md` y nada más; `lemoria agent model` edita ese archivo y `lemoria agent
+sync` lo valida. Si el repo se borra después de instalar, las definiciones siguen
+en el directorio de OpenCode.
 
 ---
 
 ## Límites conocidos
 
 - **El modelo efectivo es una atribución, no una medición.** Cuando un agente
-  hereda, Lemoria muestra el modelo del orquestador. Si el invocador cambia, la
-  columna sigue mostrando el valor leído del último registro de ese agente. El
-  campo `observedModel` del `--json` es el dato duro: lo que opencode
-  realmente usó.
+  hereda, Lemoria muestra el modelo del orquestador. Si el invocador cambia, el
+  valor sigue mostrando la última lectura de ese agente. El campo
+  `observedModel` del `--json` es el dato duro: lo que opencode realmente usó.
 - **En el record de Omarchy, `model` es display/configuración actual.** El
   histórico derivado de uso vive en `observedModel`; no vuelvas a tratar `model`
   como "modelo dominante".
 - **`--dir` solo existe en `sync`.** `agent model` siempre usa
-  `LEMORIA_OPENCODE_AGENTS_DIR`. Con la variable apuntando a un directorio
-  incompleto, `agent model` sincronizaría solo esos archivos y desactivaría el
-  resto; un `lemoria agent sync` a secas lo corrige.
+  `LEMORIA_OPENCODE_AGENTS_DIR`. Apuntá la variable al directorio que OpenCode
+  realmente carga para no editar un `.md` que nadie lee.
 - **`modelUsage` sigue limitado por el contrato de Omarchy.** No tiene campo para razonamiento, pero el record conserva `totalTokens` y `agents[]` para el plugin propio, y el CLI usa `ModelBucket.tokens` para totales exactos.
-- **La nota `agents.md` del vault no incluye el modelo.** `export_agents()`
-  escribe nombre, rol y descripción. Como los agentes se registran por proyecto
-  y los modelos se heredan del invocador, la vista por agente con su modelo
-  efectivo vive en `lemoria agent status`, no en Obsidian.
 - **`omarchy.agents` queda aislado.** Lemoria no escribe records en su directorio
   nativo; si aparece un `lemoria.json` legado allí, `lemoria omarchy install` lo
   borra para no tocar Claude/Codex/Fireworks.

@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Lemoria — Memory OS for AI Development</title>
-  <meta name="description" content="Spec-driven development memory for AI agents: 8 OpenCode agents, PostgreSQL traceability, opencode usage telemetry.">
+  <title>Lemoria Agents — agentes y MCP para la memoria Lemoria</title>
+  <meta name="description" content="Ocho agentes OpenCode, ocho skills y memoria compartida vía MCP para la plataforma Lemoria. Instalador, telemetría y panel de Omarchy.">
+  <link rel="canonical" href="https://agents.lemoria.org/">
   <link rel="icon" href="assets/favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
   <link rel="apple-touch-icon" href="assets/icon-192.png">
@@ -685,7 +686,7 @@
         <li><a href="#sdd" data-i18n="nav.sdd">SDD Flow</a></li>
         <li><a href="#telemetry" data-i18n="nav.telemetry">Telemetría</a></li>
         <li><a href="#start" data-i18n="nav.install">Instalación</a></li>
-        <li class="nav-gh"><a href="https://github.com/devcristianlopez/lemoria" target="_blank" data-i18n="nav.github">GitHub</a></li>
+        <li class="nav-gh"><a href="https://github.com/devcristianlopez/lemoria-agents" target="_blank" data-i18n="nav.github">GitHub</a></li>
         <li>
           <button class="lang-btn" id="langToggle" data-i18n="lang.toggle" aria-label="Switch language">
             <span class="active-lang">ES</span> / EN
@@ -708,21 +709,21 @@
 | |___| |___| |  | | |_| |  _ < | | / ___ \ 
 |_____|_____|_|  |_|\___/|_| \_\___/_/   \_\</pre>
       <h1 data-i18n="hero.title">
-        Memory OS para tu <span class="accent">desarrollo con IA</span><span class="cursor"></span>
+        Agentes para tu <span class="accent">memoria Lemoria</span><span class="cursor"></span>
       </h1>
       <p class="hero-desc" data-i18n="hero.desc">
-        Orquesta proyectos de software con trazabilidad total usando <strong>Spec Driven Development</strong>,
-        8 agentes OpenCode y PostgreSQL como fuente de verdad.
-        Desde la idea hasta el commit y la documentación.
+        Ocho agentes OpenCode y ocho skills que trabajan sobre una
+        <strong>memoria compartida vía MCP</strong>: contexto, decisiones y planes
+        sobreviven a cada sesión. La memoria vive en la plataforma; acá vive el cliente.
       </p>
       <div class="hero-cta">
-        <a href="#start" class="btn btn-primary" data-i18n="hero.btn.install">$ ./install</a>
-        <a href="https://github.com/devcristianlopez/lemoria" target="_blank" class="btn btn-secondary" data-i18n="hero.btn.github">Ver en GitHub</a>
+        <a href="https://agents.lemoria.org/#start" class="btn btn-primary" data-i18n="hero.btn.install">$ ./install</a>
+        <a href="https://platform.lemoria.org" target="_blank" class="btn btn-secondary" data-i18n="hero.btn.platform">Crear API key</a>
       </div>
       <dl class="hero-stats">
         <div><dt>8</dt><dd data-i18n="hero.stat.agents">Agentes</dd></div>
-        <div><dt>13</dt><dd data-i18n="hero.stat.sdd">Pasos SDD</dd></div>
-        <div><dt>252</dt><dd data-i18n="hero.stat.tests">Tests</dd></div>
+        <div><dt>11</dt><dd data-i18n="hero.stat.sdd">Pasos SDD</dd></div>
+        <div><dt>159</dt><dd data-i18n="hero.stat.tests">Tests</dd></div>
         <div><dt>8</dt><dd data-i18n="hero.stat.enums">Skills</dd></div>
       </dl>
     </div>
@@ -734,58 +735,58 @@
       <div class="section-header">
         <div class="cmd"><code>$ lemoria features</code> <span class="flag">--all</span></div>
         <h2 data-i18n="feat.title">Características</h2>
-        <p data-i18n="feat.desc">Cada decisión, cada línea de código, cada conversación — todo queda registrado y trazable.</p>
+        <p data-i18n="feat.desc">Una memoria compartida, ocho agentes y cero infraestructura local que administrar.</p>
       </div>
       <div class="feat-grid">
         <div class="feat-card fade-in">
           <div class="num">[01]</div>
           <h3 data-i18n="feat.01.title">Spec Driven Development</h3>
-          <p data-i18n="feat.01.desc">Flujo completo: discovery → spec → PRD → tasks → architecture → implementation → testing → review → commit → push → documentation → memory.</p>
+          <p data-i18n="feat.01.desc">Recall, discovery, decisiones, plan, implementación, test, review, commit, docs, consolidación y cierre. Cada paso deja memoria.</p>
         </div>
         <div class="feat-card fade-in">
           <div class="num">[02]</div>
-          <h3 data-i18n="feat.02.title">Trazabilidad total</h3>
-          <p data-i18n="feat.02.desc">Cada tarea tiene un ID único y cada commit queda enlazado con <code>Task: &lt;uuid&gt;</code>. Todo vuelve al PRD original.</p>
+          <h3 data-i18n="feat.02.title">Trazabilidad con memoria</h3>
+          <p data-i18n="feat.02.desc">Cada commit lleva <code>Lemoria: &lt;memory-id&gt;</code> y cada plan es una memoria recuperable. El porqué sobrevive al código.</p>
         </div>
         <div class="feat-card fade-in">
           <div class="num">[03]</div>
           <h3 data-i18n="feat.03.title">8 Agentes OpenCode</h3>
-          <p data-i18n="feat.03.desc">Orquestador + implementation + frontend + DB + testing + GitHub + review + documentation. Cada uno con contexto limitado.</p>
+          <p data-i18n="feat.03.desc">Orquestador + implementation + frontend + database + testing + GitHub + review + documentation. Cada uno con contexto acotado.</p>
         </div>
         <div class="feat-card fade-in">
           <div class="num">[04]</div>
-          <h3 data-i18n="feat.04.title">PostgreSQL fuente de verdad</h3>
-          <p data-i18n="feat.04.desc">Todo se persiste en PostgreSQL 16 con SQLAlchemy. La base de datos es la única fuente de verdad.</p>
+          <h3 data-i18n="feat.04.title">Memoria compartida vía MCP</h3>
+          <p data-i18n="feat.04.desc">13 tools sobre el MCP remoto: <code>memory_context</code>, <code>memory_store</code>, <code>memory_search</code>, <code>memory_decide</code>. La misma memoria entre sesiones y máquinas.</p>
         </div>
         <div class="feat-card fade-in">
           <div class="num">[05]</div>
           <h3 data-i18n="feat.05.title">Conventional Commits</h3>
-          <p data-i18n="feat.05.desc">Commits convencionales con trailer <code>Task: &lt;uuid&gt;</code>. Trazabilidad automática código ↔ requerimientos.</p>
+          <p data-i18n="feat.05.desc">Commits convencionales con trailer <code>Lemoria: &lt;memory-id&gt;</code>. El historial de git apunta a la memoria del plan.</p>
         </div>
         <div class="feat-card fade-in">
           <div class="num">[06]</div>
-          <h3 data-i18n="feat.06.title">Architecture Decision Records</h3>
-          <p data-i18n="feat.06.desc">Cada decisión técnica se registra con contexto, opciones consideradas y justificación.</p>
+          <h3 data-i18n="feat.06.title">Decisiones con aprobación humana</h3>
+          <p data-i18n="feat.06.desc">El agente registra una decisión como <code>proposed</code>, con alternativas y rationale. Aprobarla es una acción humana en la plataforma.</p>
         </div>
         <div class="feat-card fade-in">
           <div class="num">[07]</div>
-          <h3 data-i18n="feat.07.title">State Machine Resumible</h3>
-          <p data-i18n="feat.07.desc">Si una sesión se corta o el contexto se pierde, el flujo queda guardado y puede retomarse sin partir de cero.</p>
+          <h3 data-i18n="feat.07.title">Plan persistente</h3>
+          <p data-i18n="feat.07.desc">El plan es una memoria <code>procedural</code> con sus tareas. Si se corta la sesión, <code>memory_search("plan &lt;feature&gt;")</code> lo retoma.</p>
         </div>
         <div class="feat-card fade-in">
           <div class="num">[08]</div>
-          <h3 data-i18n="feat.08.title">Vault Bidireccional</h3>
-          <p data-i18n="feat.08.desc">Exporta DB a markdown con wikilinks y restaura DB desde notas. Sin pérdida de datos.</p>
+          <h3 data-i18n="feat.08.title">Sin infraestructura local</h3>
+          <p data-i18n="feat.08.desc">No hay servidor ni base que administrar. Una API key en <code>~/.config/lemoria/agents.key</code> y el MCP remoto bastan.</p>
         </div>
         <div class="feat-card fade-in">
           <div class="num">[09]</div>
-          <h3 data-i18n="feat.09.title">Datos consistentes</h3>
-          <p data-i18n="feat.09.desc">Estados y relaciones validados en la base de datos para evitar registros ambiguos o rotos.</p>
+          <h3 data-i18n="feat.09.title">Instalador en 8 pasos</h3>
+          <p data-i18n="feat.09.desc">Dos modos, global o por proyecto. Prueba <code>uv</code>, venv y <code>pip</code>, y falla con un mensaje accionable si no hay API key.</p>
         </div>
         <div class="feat-card fade-in">
           <div class="num">[10]</div>
-          <h3 data-i18n="feat.10.title">252 Tests + CI Automático</h3>
-          <p data-i18n="feat.10.desc">Suite con pytest en SQLite in-memory + CI en GitHub Actions con matrix Python 3.11/3.12/3.13.</p>
+          <h3 data-i18n="feat.10.title">159 Tests + CI Automático</h3>
+          <p data-i18n="feat.10.desc">Suite con pytest y CI en GitHub Actions. Instalador, agentes, telemetría y presupuesto cubiertos sin red real.</p>
         </div>
         <div class="feat-card fade-in">
           <div class="num">[11]</div>
@@ -822,13 +823,13 @@
       <div class="section-header">
         <div class="cmd"><code>$ lemoria agents</code> <span class="flag">--list</span></div>
         <h2 data-i18n="agents.title">Los 8 agentes</h2>
-        <p data-i18n="agents.desc">Cada agente tiene un rol específico, permisos ajustados y recibe solo el contexto que necesita.</p>
+        <p data-i18n="agents.desc">Cada agente tiene un rol específico, permisos ajustados y recibe solo el contexto que necesita de la memoria compartida.</p>
       </div>
       <div class="agent-grid">
         <div class="agent-card fade-in">
           <div class="name-row"><span class="tag">orchestrator</span><h3 data-i18n="agents.orchestrator.title">Orquestador</h3></div>
           <div class="role" data-i18n="agents.orchestrator.role">Orquestador</div>
-          <p data-i18n="agents.orchestrator.desc">Analiza el contexto, aplica SDD, delega tareas a subagentes y consolida resultados.</p>
+          <p data-i18n="agents.orchestrator.desc">Recupera contexto, aplica SDD, decide, delega tareas a subagentes y consolida la memoria al cerrar.</p>
         </div>
         <div class="agent-card fade-in">
           <div class="name-row"><span class="tag">implementation-agent</span><h3 data-i18n="agents.impl.title">Implementation</h3></div>
@@ -863,7 +864,7 @@
         <div class="agent-card fade-in">
           <div class="name-row"><span class="tag">documentation-agent</span><h3 data-i18n="agents.docs.title">Documentación</h3></div>
           <div class="role" data-i18n="agents.docs.role">Documentación</div>
-          <p data-i18n="agents.docs.desc">Genera y mantiene documentación en Obsidian vault, READMEs y markdown.</p>
+          <p data-i18n="agents.docs.desc">Mantiene README, guías, referencia, ADRs y changelog, y registra en memoria el conocimiento reutilizable.</p>
         </div>
       </div>
     </div>
@@ -873,24 +874,22 @@
   <section id="sdd">
     <div class="container">
       <div class="section-header">
-        <div class="cmd"><code>$ lemoria flow</code> <span class="flag">--help</span></div>
+        <div class="cmd"><code>$ memory_context</code> <span class="flag">--task</span></div>
         <h2>Spec Driven Development</h2>
-        <p data-i18n="sdd.desc">Flujo completo desde la idea hasta la memoria actualizada. Cada etapa queda registrada y se puede auditar.</p>
+        <p data-i18n="sdd.desc">Once pasos que empiezan recuperando memoria y terminan consolidándola. El plan es una memoria, no estado en la sesión.</p>
       </div>
       <div class="flow-grid">
-        <div class="flow-step fade-in"><span class="step-num">1</span><span class="step-label" data-i18n="sdd.step.01.label">Discovery</span><span class="step-desc" data-i18n="sdd.step.01.desc">Preguntas esenciales</span></div>
-        <div class="flow-step fade-in"><span class="step-num">2</span><span class="step-label" data-i18n="sdd.step.02.label">Spec</span><span class="step-desc" data-i18n="sdd.step.02.desc">Especificación detallada</span></div>
-        <div class="flow-step fade-in"><span class="step-num">3</span><span class="step-label" data-i18n="sdd.step.03.label">PRD</span><span class="step-desc" data-i18n="sdd.step.03.desc">Product Requirements</span></div>
-        <div class="flow-step fade-in"><span class="step-num">4</span><span class="step-label" data-i18n="sdd.step.04.label">Tasks</span><span class="step-desc" data-i18n="sdd.step.04.desc">Desglose en tareas</span></div>
-        <div class="flow-step fade-in"><span class="step-num">5</span><span class="step-label" data-i18n="sdd.step.05.label">Architecture</span><span class="step-desc" data-i18n="sdd.step.05.desc">Diseño arquitectónico</span></div>
-        <div class="flow-step fade-in"><span class="step-num">6</span><span class="step-label" data-i18n="sdd.step.06.label">Implementation</span><span class="step-desc" data-i18n="sdd.step.06.desc">Código por agentes</span></div>
-        <div class="flow-step fade-in"><span class="step-num">7</span><span class="step-label" data-i18n="sdd.step.07.label">Testing</span><span class="step-desc" data-i18n="sdd.step.07.desc">Tests unitarios + integración</span></div>
-        <div class="flow-step fade-in"><span class="step-num">8</span><span class="step-label" data-i18n="sdd.step.08.label">Review</span><span class="step-desc" data-i18n="sdd.step.08.desc">Revisión técnica</span></div>
-        <div class="flow-step fade-in"><span class="step-num">9</span><span class="step-label" data-i18n="sdd.step.09.label">Commit</span><span class="step-desc" data-i18n="sdd.step.09.desc">Conventional Commit</span></div>
-        <div class="flow-step fade-in"><span class="step-num">10</span><span class="step-label" data-i18n="sdd.step.10.label">Push</span><span class="step-desc" data-i18n="sdd.step.10.desc">Subida a GitHub</span></div>
-        <div class="flow-step fade-in"><span class="step-num">11</span><span class="step-label" data-i18n="sdd.step.11.label">Documentation</span><span class="step-desc" data-i18n="sdd.step.11.desc">Documentación generada</span></div>
-        <div class="flow-step fade-in"><span class="step-num">12</span><span class="step-label" data-i18n="sdd.step.12.label">Memory Update</span><span class="step-desc" data-i18n="sdd.step.12.desc">Actualizar memoria</span></div>
-        <div class="flow-step fade-in"><span class="step-num">13</span><span class="step-label" data-i18n="sdd.step.13.label">State Machine</span><span class="step-desc" data-i18n="sdd.step.13.desc">Estado persistente</span></div>
+        <div class="flow-step fade-in"><span class="step-num">1</span><span class="step-label" data-i18n="sdd.step.01.label">Recall</span><span class="step-desc" data-i18n="sdd.step.01.desc">Contexto y brief del proyecto</span></div>
+        <div class="flow-step fade-in"><span class="step-num">2</span><span class="step-label" data-i18n="sdd.step.02.label">Discovery</span><span class="step-desc" data-i18n="sdd.step.02.desc">Solo lo que falta</span></div>
+        <div class="flow-step fade-in"><span class="step-num">3</span><span class="step-label" data-i18n="sdd.step.03.label">Decisiones</span><span class="step-desc" data-i18n="sdd.step.03.desc">Proposed, no autoaprobadas</span></div>
+        <div class="flow-step fade-in"><span class="step-num">4</span><span class="step-label" data-i18n="sdd.step.04.label">Plan</span><span class="step-desc" data-i18n="sdd.step.04.desc">INVEST en una memoria</span></div>
+        <div class="flow-step fade-in"><span class="step-num">5</span><span class="step-label" data-i18n="sdd.step.05.label">Implement</span><span class="step-desc" data-i18n="sdd.step.05.desc">Delegación por tarea</span></div>
+        <div class="flow-step fade-in"><span class="step-num">6</span><span class="step-label" data-i18n="sdd.step.06.label">Test</span><span class="step-desc" data-i18n="sdd.step.06.desc">Suite y verificación</span></div>
+        <div class="flow-step fade-in"><span class="step-num">7</span><span class="step-label" data-i18n="sdd.step.07.label">Review</span><span class="step-desc" data-i18n="sdd.step.07.desc">Contra plan y PRD</span></div>
+        <div class="flow-step fade-in"><span class="step-num">8</span><span class="step-label" data-i18n="sdd.step.08.label">Commit</span><span class="step-desc" data-i18n="sdd.step.08.desc">Trailer Lemoria: id</span></div>
+        <div class="flow-step fade-in"><span class="step-num">9</span><span class="step-label" data-i18n="sdd.step.09.label">Document</span><span class="step-desc" data-i18n="sdd.step.09.desc">Docs en el mismo cambio</span></div>
+        <div class="flow-step fade-in"><span class="step-num">10</span><span class="step-label" data-i18n="sdd.step.10.label">Consolidate</span><span class="step-desc" data-i18n="sdd.step.10.desc">Plan actualizado + evento</span></div>
+        <div class="flow-step fade-in"><span class="step-num">11</span><span class="step-label" data-i18n="sdd.step.11.label">Checklist</span><span class="step-desc" data-i18n="sdd.step.11.desc">Nada sin registrar</span></div>
       </div>
     </div>
   </section>
@@ -955,28 +954,28 @@
       <div class="section-header">
         <div class="cmd"><code>$ ./install.sh</code></div>
         <h2 data-i18n="install.title">Listo en 3 pasos</h2>
-        <p data-i18n="install.desc">Clona, corre el instalador y abre OpenCode. El detalle fino vive en INSTALL.md; la landing va al grano.</p>
+        <p data-i18n="install.desc">Clona, corre el instalador y pegá tu API key. El instalador conecta el MCP y deja OpenCode listo; el detalle vive en INSTALL.md.</p>
       </div>
       <ul class="start-list">
         <li class="fade-in">
           <span class="num">step/1</span>
           <div class="content">
             <h3 data-i18n="install.step1.title">Clona el repositorio</h3>
-            <p><code>git clone https://github.com/devcristianlopez/lemoria.git</code></p>
+            <p><code>git clone https://github.com/devcristianlopez/lemoria-agents.git</code></p>
           </div>
         </li>
         <li class="fade-in">
           <span class="num">step/2</span>
           <div class="content">
             <h3 data-i18n="install.step2.title">Corre el instalador</h3>
-            <p><code>./install.sh</code> <span data-i18n="install.step2.desc">— instala Lemoria, configura agentes y deja listo OpenCode.</span></p>
+            <p><code>./install.sh</code> <span data-i18n="install.step2.desc">— instala el CLI, guarda la API key y conecta el MCP de Lemoria.</span></p>
           </div>
         </li>
         <li class="fade-in">
           <span class="num">step/3</span>
           <div class="content">
-            <h3 data-i18n="install.step3.title">Crea tu primer proyecto</h3>
-            <p><code>opencode</code> <span data-i18n="install.step3.desc">— en la carpeta del proyecto, describí la feature: el orquestador crea el proyecto, el PRD y las tareas.</span></p>
+            <h3 data-i18n="install.step3.title">Abre OpenCode y pedí</h3>
+            <p><code>opencode</code> <span data-i18n="install.step3.desc">— en la carpeta del proyecto, describí la feature: el orquestador recupera memoria, decide, planifica y delega.</span></p>
           </div>
         </li>
       </ul>
@@ -984,15 +983,15 @@
       <div class="term-frame install-term fade-in">
         <div class="term-titlebar">
           <div class="term-dots"><span class="d-red"></span><span class="d-yellow"></span><span class="d-green"></span></div>
-          <span class="title">project@lemoria — ~/lemoria</span>
+          <span class="title">dev@lemoria — ~/lemoria-agents</span>
         </div>
         <div style="padding: 16px 20px; background: var(--bg);">
-          <div class="line"><span class="ps1">$</span><span class="cmd">git clone https://github.com/devcristianlopez/lemoria.git</span></div>
-          <div class="line"><span class="ps1">$</span><span class="cmd">cd lemoria</span></div>
-          <div class="line"><span class="ps1">$</span><span class="cmd">./install.sh</span></div>
+          <div class="line"><span class="ps1">$</span><span class="cmd">git clone https://github.com/devcristianlopez/lemoria-agents.git</span></div>
+          <div class="line"><span class="ps1">$</span><span class="cmd">cd lemoria-agents &amp;&amp; ./install.sh</span></div>
           <div class="line out" style="margin-top: 10px;"><span class="k">→ uv</span> <span class="n">uv 0.12.1</span> <span class="arg" data-i18n="install.term.uv">(primario)</span></div>
-          <div class="line out"><span class="k">→ postgres</span> <span class="n">localhost:5432</span> <span class="arg" data-i18n="install.term.pg">(ya respondía — no se tocó)</span></div>
-          <div class="line out"><span class="k" data-i18n="install.term.done">✓ Lemoria instalado vía:</span> <span class="n">uv</span></div>
+          <div class="line out"><span class="k">→ key</span> <span class="n">~/.config/lemoria/agents.key</span> <span class="arg" data-i18n="install.term.key">(0600)</span></div>
+          <div class="line out"><span class="k">→ mcp</span> <span class="n">mcp.lemoria.org/mcp</span> <span class="arg" data-i18n="install.term.mcp">(conectado)</span></div>
+          <div class="line out"><span class="k" data-i18n="install.term.done">✓ Lemoria Agents instalado vía:</span> <span class="n">uv</span></div>
           <div class="line" style="margin-top: 10px;"><span class="ps1">$</span><span class="cmd">mkdir mi-proyecto &amp;&amp; cd mi-proyecto</span></div>
           <div class="line"><span class="ps1">$</span><span class="cmd">opencode</span></div>
           <div class="line out"><span class="arg">"Quiero un endpoint POST /login con JWT"</span></div>
@@ -1005,9 +1004,9 @@
   <!-- Footer -->
   <footer>
     <div class="container">
-      <p class="copy">&copy; 2026 <a href="https://github.com/devcristianlopez/lemoria" target="_blank">Lemoria</a> <span data-i18n="footer.license">— MIT License</span></p>
+      <p class="copy">&copy; 2026 <a href="https://agents.lemoria.org" target="_blank">Lemoria Agents</a> <span data-i18n="footer.license">— MIT License</span></p>
       <ul class="f-links">
-        <li><a href="https://github.com/devcristianlopez/lemoria" target="_blank" data-i18n="nav.github">GitHub</a></li>
+        <li><a href="https://github.com/devcristianlopez/lemoria-agents" target="_blank" data-i18n="nav.github">GitHub</a></li>
         <li><a href="#features" data-i18n="nav.features">Features</a></li>
         <li><a href="#agents" data-i18n="nav.agents">Agentes</a></li>
         <li><a href="#telemetry" data-i18n="nav.telemetry">Telemetría</a></li>
@@ -1027,36 +1026,36 @@
         'nav.telemetry': 'Telemetría',
         'nav.github': 'GitHub',
         'lang.toggle': 'ES / EN',
-        'hero.title': 'Memory OS para tu <span class="accent">desarrollo con IA</span><span class="cursor"></span>',
-        'hero.desc': 'Orquesta proyectos de software con trazabilidad total usando <strong>Spec Driven Development</strong>, 8 agentes OpenCode y PostgreSQL como fuente de verdad. Desde la idea hasta el commit y la documentación.',
+        'hero.title': 'Agentes para tu <span class="accent">memoria Lemoria</span><span class="cursor"></span>',
+        'hero.desc': 'Ocho agentes OpenCode y ocho skills que trabajan sobre una <strong>memoria compartida vía MCP</strong>: contexto, decisiones y planes sobreviven a cada sesión. La memoria vive en la plataforma; acá vive el cliente.',
         'hero.btn.install': '$ ./install',
-        'hero.btn.github': 'Ver en GitHub',
+        'hero.btn.platform': 'Crear API key',
         'hero.stat.agents': 'Agentes',
         'hero.stat.sdd': 'Pasos SDD',
         'hero.stat.tests': 'Tests',
         'hero.stat.enums': 'Skills',
         'feat.title': 'Características',
-        'feat.desc': 'Cada decisión, cada línea de código, cada conversación — todo queda registrado y trazable.',
+        'feat.desc': 'Una memoria compartida, ocho agentes y cero infraestructura local que administrar.',
         'feat.01.title': 'Spec Driven Development',
-        'feat.01.desc': 'Flujo completo: discovery → spec → PRD → tasks → architecture → implementation → testing → review → commit → push → documentation → memory.',
-        'feat.02.title': 'Trazabilidad total',
-        'feat.02.desc': 'Cada tarea tiene un ID único y cada commit queda enlazado con <code>Task: &lt;uuid&gt;</code>. Todo vuelve al PRD original.',
+        'feat.01.desc': 'Recall, discovery, decisiones, plan, implementación, test, review, commit, docs, consolidación y cierre. Cada paso deja memoria.',
+        'feat.02.title': 'Trazabilidad con memoria',
+        'feat.02.desc': 'Cada commit lleva <code>Lemoria: &lt;memory-id&gt;</code> y cada plan es una memoria recuperable. El porqué sobrevive al código.',
         'feat.03.title': '8 Agentes OpenCode',
-        'feat.03.desc': 'Orquestador + implementation + frontend + DB + testing + GitHub + review + documentation. Cada uno con contexto limitado.',
-        'feat.04.title': 'PostgreSQL fuente de verdad',
-        'feat.04.desc': 'Todo se persiste en PostgreSQL 16 con SQLAlchemy. La base de datos es la única fuente de verdad.',
+        'feat.03.desc': 'Orquestador + implementation + frontend + database + testing + GitHub + review + documentation. Cada uno con contexto acotado.',
+        'feat.04.title': 'Memoria compartida vía MCP',
+        'feat.04.desc': '13 tools sobre el MCP remoto: <code>memory_context</code>, <code>memory_store</code>, <code>memory_search</code>, <code>memory_decide</code>. La misma memoria entre sesiones y máquinas.',
         'feat.05.title': 'Conventional Commits',
-        'feat.05.desc': 'Commits convencionales con trailer <code>Task: &lt;uuid&gt;</code>. Trazabilidad automática código ↔ requerimientos.',
-        'feat.06.title': 'Architecture Decision Records',
-        'feat.06.desc': 'Cada decisión técnica se registra con contexto, opciones consideradas y justificación.',
-        'feat.07.title': 'State Machine Resumible',
-        'feat.07.desc': 'Si una sesión se corta o el contexto se pierde, el flujo queda guardado y puede retomarse sin partir de cero.',
-        'feat.08.title': 'Vault Bidireccional',
-        'feat.08.desc': 'Exporta DB a markdown con wikilinks y restaura DB desde notas. Sin pérdida de datos.',
-        'feat.09.title': 'Datos consistentes',
-        'feat.09.desc': 'Estados y relaciones validados en la base de datos para evitar registros ambiguos o rotos.',
-        'feat.10.title': '252 Tests + CI Automático',
-        'feat.10.desc': 'Suite con pytest en SQLite in-memory + CI en GitHub Actions con matrix Python 3.11/3.12/3.13.',
+        'feat.05.desc': 'Commits convencionales con trailer <code>Lemoria: &lt;memory-id&gt;</code>. El historial de git apunta a la memoria del plan.',
+        'feat.06.title': 'Decisiones con aprobación humana',
+        'feat.06.desc': 'El agente registra una decisión como <code>proposed</code>, con alternativas y rationale. Aprobarla es una acción humana en la plataforma.',
+        'feat.07.title': 'Plan persistente',
+        'feat.07.desc': 'El plan es una memoria <code>procedural</code> con sus tareas. Si se corta la sesión, <code>memory_search("plan &lt;feature&gt;")</code> lo retoma.',
+        'feat.08.title': 'Sin infraestructura local',
+        'feat.08.desc': 'No hay servidor ni base que administrar. Una API key en <code>~/.config/lemoria/agents.key</code> y el MCP remoto bastan.',
+        'feat.09.title': 'Instalador en 8 pasos',
+        'feat.09.desc': 'Dos modos, global o por proyecto. Prueba <code>uv</code>, venv y <code>pip</code>, y falla con un mensaje accionable si no hay API key.',
+        'feat.10.title': '159 Tests + CI Automático',
+        'feat.10.desc': 'Suite con pytest y CI en GitHub Actions. Instalador, agentes, telemetría y presupuesto cubiertos sin red real.',
         'feat.11.title': '8 Skills Modulares',
         'feat.11.desc': 'Skills especializadas: lemoria, frontend, backend, database, testing, code-review, git-workflow, documentation.',
         'feat.12.title': 'Context7 MCP',
@@ -1068,7 +1067,7 @@
         'feat.15.title': 'Modelos por agente',
         'feat.15.desc': 'Fija modelo y esfuerzo por subagente desde el CLI. El orquestador usa el modelo y effort de la sesión (/models y /variants). Sin editar archivos a mano.',
         'tele.title': 'Tu consumo, de verdad',
-        'tele.desc': 'Lemoria consolida sesiones, tokens y costo en una sola lectura: cuánto llevas, qué modelos usaste y qué agente generó el consumo.',
+        'tele.desc': 'El CLI consolida sesiones, tokens y costo en una sola lectura: cuánto llevas, qué modelos usaste y qué agente generó el consumo.',
         'tele.panel.title': 'Panel Omarchy',
         'tele.panel.desc': 'Si usas Omarchy, Lemoria instala `lemoria.usage`: total en la barra, uso diario, 7 días, presupuesto mensual y tabla por agente.',
         'tele.cli.title': 'CLI para todos',
@@ -1076,10 +1075,10 @@
         'tele.safe.title': 'Lectura segura',
         'tele.safe.desc': 'Procesa el historial de uso sin bloquear OpenCode ni frenar una sesión activa.',
         'agents.title': 'Los 8 agentes',
-        'agents.desc': 'Cada agente tiene un rol específico, permisos ajustados y recibe solo el contexto que necesita.',
+        'agents.desc': 'Cada agente tiene un rol específico, permisos ajustados y recibe solo el contexto que necesita de la memoria compartida.',
         'agents.orchestrator.title': 'Orquestador',
         'agents.orchestrator.role': 'Orquestador',
-        'agents.orchestrator.desc': 'Analiza el contexto, aplica SDD, delega tareas a subagentes y consolida resultados.',
+        'agents.orchestrator.desc': 'Recupera contexto, aplica SDD, decide, delega tareas a subagentes y consolida la memoria al cerrar.',
         'agents.impl.title': 'Implementation',
         'agents.impl.role': 'Implementación',
         'agents.impl.desc': 'Implementa lógica de backend, scripts, APIs y toda la lógica de negocio.',
@@ -1100,44 +1099,41 @@
         'agents.review.desc': 'Revisa código, arquitectura y decisiones técnicas. Solo observa y reporta.',
         'agents.docs.title': 'Documentación',
         'agents.docs.role': 'Documentación',
-        'agents.docs.desc': 'Genera y mantiene documentación en Obsidian vault, READMEs y markdown.',
-        'sdd.desc': 'Flujo completo desde la idea hasta la memoria actualizada. Cada etapa queda registrada y se puede auditar.',
-        'sdd.step.01.label': 'Discovery',
-        'sdd.step.01.desc': 'Preguntas esenciales',
-        'sdd.step.02.label': 'Spec',
-        'sdd.step.02.desc': 'Especificación detallada',
-        'sdd.step.03.label': 'PRD',
-        'sdd.step.03.desc': 'Product Requirements',
-        'sdd.step.04.label': 'Tasks',
-        'sdd.step.04.desc': 'Desglose en tareas',
-        'sdd.step.05.label': 'Architecture',
-        'sdd.step.05.desc': 'Diseño arquitectónico',
-        'sdd.step.06.label': 'Implementation',
-        'sdd.step.06.desc': 'Código por agentes',
-        'sdd.step.07.label': 'Testing',
-        'sdd.step.07.desc': 'Tests unitarios + integración',
-        'sdd.step.08.label': 'Review',
-        'sdd.step.08.desc': 'Revisión técnica',
-        'sdd.step.09.label': 'Commit',
-        'sdd.step.09.desc': 'Conventional Commit',
-        'sdd.step.10.label': 'Push',
-        'sdd.step.10.desc': 'Subida a GitHub',
-        'sdd.step.11.label': 'Documentation',
-        'sdd.step.11.desc': 'Documentación generada',
-        'sdd.step.12.label': 'Memory Update',
-        'sdd.step.12.desc': 'Actualizar memoria',
-        'sdd.step.13.label': 'State Machine',
-        'sdd.step.13.desc': 'Estado persistente',
+        'agents.docs.desc': 'Mantiene README, guías, referencia, ADRs y changelog, y registra en memoria el conocimiento reutilizable.',
+        'sdd.desc': 'Once pasos que empiezan recuperando memoria y terminan consolidándola. El plan es una memoria, no estado en la sesión.',
+        'sdd.step.01.label': 'Recall',
+        'sdd.step.01.desc': 'Contexto y brief del proyecto',
+        'sdd.step.02.label': 'Discovery',
+        'sdd.step.02.desc': 'Solo lo que falta',
+        'sdd.step.03.label': 'Decisiones',
+        'sdd.step.03.desc': 'Proposed, no autoaprobadas',
+        'sdd.step.04.label': 'Plan',
+        'sdd.step.04.desc': 'INVEST en una memoria',
+        'sdd.step.05.label': 'Implement',
+        'sdd.step.05.desc': 'Delegación por tarea',
+        'sdd.step.06.label': 'Test',
+        'sdd.step.06.desc': 'Suite y verificación',
+        'sdd.step.07.label': 'Review',
+        'sdd.step.07.desc': 'Contra plan y PRD',
+        'sdd.step.08.label': 'Commit',
+        'sdd.step.08.desc': 'Trailer Lemoria: id',
+        'sdd.step.09.label': 'Document',
+        'sdd.step.09.desc': 'Docs en el mismo cambio',
+        'sdd.step.10.label': 'Consolidate',
+        'sdd.step.10.desc': 'Plan actualizado + evento',
+        'sdd.step.11.label': 'Checklist',
+        'sdd.step.11.desc': 'Nada sin registrar',
         'install.title': 'Listo en 3 pasos',
-        'install.desc': 'Clona, corre el instalador y abre OpenCode. El detalle fino vive en INSTALL.md; la landing va al grano.',
+        'install.desc': 'Clona, corre el instalador y pegá tu API key. El instalador conecta el MCP y deja OpenCode listo; el detalle vive en INSTALL.md.',
         'install.step1.title': 'Clona el repositorio',
         'install.step2.title': 'Corre el instalador',
-        'install.step2.desc': '— instala Lemoria, configura agentes y deja listo OpenCode.',
-        'install.step3.title': 'Crea tu primer proyecto',
-        'install.step3.desc': '— en la carpeta del proyecto, describí la feature: el orquestador crea el proyecto, el PRD y las tareas.',
+        'install.step2.desc': '— instala el CLI, guarda la API key y conecta el MCP de Lemoria.',
+        'install.step3.title': 'Abre OpenCode y pedí',
+        'install.step3.desc': '— en la carpeta del proyecto, describí la feature: el orquestador recupera memoria, decide, planifica y delega.',
         'install.term.uv': '(primario)',
-        'install.term.pg': '(ya respondía — no se tocó)',
-        'install.term.done': '✓ Lemoria instalado vía:',
+        'install.term.key': '(0600)',
+        'install.term.mcp': '(conectado)',
+        'install.term.done': '✓ Lemoria Agents instalado vía:',
         'footer.license': '— MIT License',
       },
       en: {
@@ -1148,36 +1144,36 @@
         'nav.telemetry': 'Telemetry',
         'nav.github': 'GitHub',
         'lang.toggle': 'ES / EN',
-        'hero.title': 'Memory OS for your <span class="accent">AI development</span><span class="cursor"></span>',
-        'hero.desc': 'Orchestrates software projects with full traceability using <strong>Spec Driven Development</strong>, 8 OpenCode agents, and PostgreSQL as the source of truth. From idea to commit and documentation.',
+        'hero.title': 'Agents for your <span class="accent">Lemoria memory</span><span class="cursor"></span>',
+        'hero.desc': 'Eight OpenCode agents and eight skills working over <strong>shared memory via MCP</strong>: context, decisions and plans survive every session. Memory lives in the platform; the client lives here.',
         'hero.btn.install': '$ ./install',
-        'hero.btn.github': 'View on GitHub',
+        'hero.btn.platform': 'Create API key',
         'hero.stat.agents': 'Agents',
         'hero.stat.sdd': 'SDD Steps',
         'hero.stat.tests': 'Tests',
         'hero.stat.enums': 'Skills',
         'feat.title': 'Features',
-        'feat.desc': 'Every decision, every line of code, every conversation — all logged and traceable.',
+        'feat.desc': 'One shared memory, eight agents, and zero local infrastructure to manage.',
         'feat.01.title': 'Spec Driven Development',
-        'feat.01.desc': 'Full flow: discovery → spec → PRD → tasks → architecture → implementation → testing → review → commit → push → documentation → memory.',
-        'feat.02.title': 'Full Traceability',
-        'feat.02.desc': 'Every task has a unique ID and every commit is linked with <code>Task: &lt;uuid&gt;</code>. Everything points back to the original PRD.',
+        'feat.01.desc': 'Recall, discovery, decisions, plan, implementation, test, review, commit, docs, consolidation and close. Every step leaves memory.',
+        'feat.02.title': 'Memory-backed traceability',
+        'feat.02.desc': 'Every commit carries <code>Lemoria: &lt;memory-id&gt;</code> and every plan is a retrievable memory. The why survives the code.',
         'feat.03.title': '8 OpenCode Agents',
-        'feat.03.desc': 'Orchestrator + implementation + frontend + DB + testing + GitHub + review + documentation. Each with limited context.',
-        'feat.04.title': 'PostgreSQL Source of Truth',
-        'feat.04.desc': 'Everything persisted in PostgreSQL 16 with SQLAlchemy. The database is the single source of truth.',
+        'feat.03.desc': 'Orchestrator + implementation + frontend + database + testing + GitHub + review + documentation. Each with bounded context.',
+        'feat.04.title': 'Shared memory via MCP',
+        'feat.04.desc': '13 tools over the remote MCP: <code>memory_context</code>, <code>memory_store</code>, <code>memory_search</code>, <code>memory_decide</code>. The same memory across sessions and machines.',
         'feat.05.title': 'Conventional Commits',
-        'feat.05.desc': 'Conventional commits with a <code>Task: &lt;uuid&gt;</code> trailer. Automatic code ↔ requirements traceability.',
-        'feat.06.title': 'Architecture Decision Records',
-        'feat.06.desc': 'Every technical decision recorded with context, options considered, and rationale.',
-        'feat.07.title': 'Resumable State Machine',
-        'feat.07.desc': 'If a session is interrupted or context is lost, the flow is saved and can resume without starting over.',
-        'feat.08.title': 'Bidirectional Vault',
-        'feat.08.desc': 'Export DB to markdown with wikilinks and restore DB from notes. No data loss.',
-        'feat.09.title': 'Consistent data',
-        'feat.09.desc': 'Database-validated states and relationships keep records unambiguous and intact.',
-        'feat.10.title': '252 Tests + Automated CI',
-        'feat.10.desc': 'Test suite with pytest on SQLite in-memory + CI on GitHub Actions with Python 3.11/3.12/3.13 matrix.',
+        'feat.05.desc': 'Conventional commits with a <code>Lemoria: &lt;memory-id&gt;</code> trailer. Git history points back to the plan memory.',
+        'feat.06.title': 'Human-approved decisions',
+        'feat.06.desc': 'The agent records a decision as <code>proposed</code>, with alternatives and rationale. Approving it is a human action in the platform.',
+        'feat.07.title': 'Persistent plan',
+        'feat.07.desc': 'The plan is a <code>procedural</code> memory with its tasks. If the session dies, <code>memory_search("plan &lt;feature&gt;")</code> picks it up.',
+        'feat.08.title': 'No local infrastructure',
+        'feat.08.desc': 'No server or database to manage. An API key in <code>~/.config/lemoria/agents.key</code> and the remote MCP are enough.',
+        'feat.09.title': '8-step installer',
+        'feat.09.desc': 'Two modes, global or per project. Tries <code>uv</code>, venv and <code>pip</code>, and fails with an actionable message when the API key is missing.',
+        'feat.10.title': '159 Tests + Automated CI',
+        'feat.10.desc': 'pytest suite and GitHub Actions CI. Installer, agents, telemetry and budget covered without real network access.',
         'feat.11.title': '8 Modular Skills',
         'feat.11.desc': 'Specialized skills: lemoria, frontend, backend, database, testing, code-review, git-workflow, documentation.',
         'feat.12.title': 'Context7 MCP',
@@ -1189,7 +1185,7 @@
         'feat.15.title': 'Per-agent Models',
         'feat.15.desc': 'Pin model and reasoning effort per subagent from the CLI. The orchestrator uses the session model and effort (/models and /variants). No manual file edits.',
         'tele.title': 'Your usage, for real',
-        'tele.desc': 'Lemoria consolidates sessions, tokens and cost into one view: how much you used, which models ran, and which agent generated the usage.',
+        'tele.desc': 'The CLI consolidates sessions, tokens and cost into one view: how much you used, which models ran, and which agent generated the usage.',
         'tele.panel.title': 'Omarchy panel',
         'tele.panel.desc': 'If you use Omarchy, Lemoria installs `lemoria.usage`: total in the bar, daily usage, 7 days, monthly budget, and a per-agent table.',
         'tele.cli.title': 'CLI for everyone',
@@ -1197,10 +1193,10 @@
         'tele.safe.title': 'Safe reads',
         'tele.safe.desc': 'Processes usage history without blocking OpenCode or slowing an active session.',
         'agents.title': 'The 8 Agents',
-        'agents.desc': 'Each agent has a specific role, limited permissions, and receives only the context it needs.',
+        'agents.desc': 'Each agent has a specific role, limited permissions, and receives only the context it needs from shared memory.',
         'agents.orchestrator.title': 'Orchestrator',
         'agents.orchestrator.role': 'Orchestrator',
-        'agents.orchestrator.desc': 'Analyzes context, applies SDD, delegates tasks to subagents, and consolidates results.',
+        'agents.orchestrator.desc': 'Recalls context, applies SDD, decides, delegates tasks to subagents, and consolidates memory on close.',
         'agents.impl.title': 'Implementation',
         'agents.impl.role': 'Implementation',
         'agents.impl.desc': 'Implements backend logic, scripts, APIs, and all business logic.',
@@ -1221,44 +1217,41 @@
         'agents.review.desc': 'Reviews code, architecture, and technical decisions. Observes and reports only.',
         'agents.docs.title': 'Documentation',
         'agents.docs.role': 'Documentation',
-        'agents.docs.desc': 'Generates and maintains documentation in Obsidian vault, READMEs, and markdown files.',
-        'sdd.desc': 'A full flow from idea to updated memory. Every stage is recorded and auditable.',
-        'sdd.step.01.label': 'Discovery',
-        'sdd.step.01.desc': 'Essential questions',
-        'sdd.step.02.label': 'Spec',
-        'sdd.step.02.desc': 'Detailed specification',
-        'sdd.step.03.label': 'PRD',
-        'sdd.step.03.desc': 'Product Requirements',
-        'sdd.step.04.label': 'Tasks',
-        'sdd.step.04.desc': 'Breakdown into tasks',
-        'sdd.step.05.label': 'Architecture',
-        'sdd.step.05.desc': 'Architectural design',
-        'sdd.step.06.label': 'Implementation',
-        'sdd.step.06.desc': 'Code by agents',
-        'sdd.step.07.label': 'Testing',
-        'sdd.step.07.desc': 'Unit + integration tests',
-        'sdd.step.08.label': 'Review',
-        'sdd.step.08.desc': 'Technical review',
-        'sdd.step.09.label': 'Commit',
-        'sdd.step.09.desc': 'Conventional Commit',
-        'sdd.step.10.label': 'Push',
-        'sdd.step.10.desc': 'Push to GitHub',
-        'sdd.step.11.label': 'Documentation',
-        'sdd.step.11.desc': 'Generated documentation',
-        'sdd.step.12.label': 'Memory Update',
-        'sdd.step.12.desc': 'Update memory',
-        'sdd.step.13.label': 'State Machine',
-        'sdd.step.13.desc': 'Persistent state',
+        'agents.docs.desc': 'Maintains README, guides, reference, ADRs and changelog, and records reusable knowledge in memory.',
+        'sdd.desc': 'Eleven steps that start by recalling memory and end by consolidating it. The plan is a memory, not session state.',
+        'sdd.step.01.label': 'Recall',
+        'sdd.step.01.desc': 'Project context and brief',
+        'sdd.step.02.label': 'Discovery',
+        'sdd.step.02.desc': 'Only what is missing',
+        'sdd.step.03.label': 'Decisions',
+        'sdd.step.03.desc': 'Proposed, never self-approved',
+        'sdd.step.04.label': 'Plan',
+        'sdd.step.04.desc': 'INVEST in one memory',
+        'sdd.step.05.label': 'Implement',
+        'sdd.step.05.desc': 'Per-task delegation',
+        'sdd.step.06.label': 'Test',
+        'sdd.step.06.desc': 'Suite and verification',
+        'sdd.step.07.label': 'Review',
+        'sdd.step.07.desc': 'Against plan and PRD',
+        'sdd.step.08.label': 'Commit',
+        'sdd.step.08.desc': 'Lemoria: id trailer',
+        'sdd.step.09.label': 'Document',
+        'sdd.step.09.desc': 'Docs in the same change',
+        'sdd.step.10.label': 'Consolidate',
+        'sdd.step.10.desc': 'Updated plan + event',
+        'sdd.step.11.label': 'Checklist',
+        'sdd.step.11.desc': 'Nothing left unrecorded',
         'install.title': 'Ready in 3 steps',
-        'install.desc': 'Clone, run the installer, and open OpenCode. Details live in INSTALL.md; the landing stays focused.',
+        'install.desc': 'Clone, run the installer, and paste your API key. The installer connects the MCP and leaves OpenCode ready; details live in INSTALL.md.',
         'install.step1.title': 'Clone the repository',
         'install.step2.title': 'Run the installer',
-        'install.step2.desc': '— installs Lemoria, configures agents, and leaves OpenCode ready.',
-        'install.step3.title': 'Create your first project',
-        'install.step3.desc': '— in the project folder, describe the feature: the orchestrator creates the project, PRD and tasks.',
+        'install.step2.desc': '— installs the CLI, stores the API key, and connects the Lemoria MCP.',
+        'install.step3.title': 'Open OpenCode and ask',
+        'install.step3.desc': '— in the project folder, describe the feature: the orchestrator recalls memory, decides, plans and delegates.',
         'install.term.uv': '(primary)',
-        'install.term.pg': '(already answering — left alone)',
-        'install.term.done': '✓ Lemoria installed via:',
+        'install.term.key': '(0600)',
+        'install.term.mcp': '(connected)',
+        'install.term.done': '✓ Lemoria Agents installed via:',
         'footer.license': '— MIT License',
       }
     };

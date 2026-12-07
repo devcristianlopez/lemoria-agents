@@ -1,39 +1,58 @@
-# PRD — Lemoria
+# PRD — Lemoria Agents
 
-## Sistema Operativo de Memoria y Orquestación para Desarrollo con IA
+## Problema
 
-### Problema
+Un agente de código sin memoria compartida repite el discovery en cada sesión,
+pierde las decisiones con su justificación y no puede retomar un plan a medias.
+Cada herramienta guarda su historial en un formato distinto y nada de eso
+sobrevive al cambio de máquina o de modelo.
 
-Las herramientas actuales de IA para programación presentan: pérdida de contexto entre sesiones, conversaciones desconectadas, decisiones técnicas no registradas, commits sin relación con requerimientos, documentación desactualizada, agentes sin memoria persistente.
+## Solución
 
-### Solución
+Este repo entrega las definiciones que convierten a OpenCode en un cliente de la
+memoria Lemoria:
 
-Lemoria es una plataforma local-first que proporciona:
-- Memoria persistente y estructurada
-- Coordinación multiagente
-- Trazabilidad técnica completa
-- Integración con GitHub
-- Sincronización con Obsidian
-- Desarrollo guiado por especificaciones (SDD)
+- Ocho agentes con roles acotados y un orquestador que aplica el flujo SDD.
+- Ocho skills que aportan el criterio de cada dominio.
+- Un MCP remoto con 13 tools de memoria; la autenticación es una API key.
+- Un instalador que deja agentes, skills y MCP listos en dos modos.
+- Telemetría local del consumo de OpenCode, sin enviar nada a la plataforma.
 
-### MVP Fase 1
+La memoria en sí —persistencia, búsqueda, aprobación de decisiones— es de la
+plataforma Lemoria, no de este repo.
 
-- PostgreSQL como núcleo persistente
-- Agente mayor/orquestador
-- Sistema de proyectos
-- Memoria estructurada
-- Manejo de PRDs
-- Sistema de tareas
-- Registro de decisiones
-- Historial de conversaciones
-- Integración básica con GitHub
-- Sincronización Markdown con Obsidian
-- Flujo básico SDD
+## Alcance
 
-### Métricas de éxito
+Incluye:
 
-- Reducción de pérdida de contexto
-- Continuidad entre sesiones
-- Trazabilidad completa
-- Reutilización de conocimiento
-- Reducción de prompts repetitivos
+- Definiciones de agentes y skills versionadas como markdown.
+- Instalación global o por proyecto, con `uv`, venv o `pip`.
+- Conexión del MCP con `{file:...}` y key en `0600`.
+- CLI para listar, validar, fijar modelo y consultar consumo.
+- Panel de Omarchy y presupuesto mensual.
+
+No incluye:
+
+- Servidor de memoria, API, esquema o migraciones.
+- Almacenamiento local de conversaciones o decisiones.
+- Interfaz web de la plataforma.
+- Aprobación automática de decisiones.
+
+## Métricas
+
+| Métrica | Objetivo |
+|---|---|
+| Instalación en limpio | `./install.sh` sin pasos manuales salvo la API key |
+| Retomar contexto | Un `memory_search("plan <feature>")` reconstruye el plan |
+| Decisiones autoaprobadas | 0 |
+| Validación de agentes | `lemoria agent sync` sin archivos inválidos |
+| Telemetría | `lemoria usage` funciona sin bloquear una sesión activa |
+| Tests | 159 en verde |
+
+## Riesgos
+
+- Dependencia de disponibilidad del MCP: si la plataforma no responde, el agente
+  pierde memoria, no la capacidad de trabajar.
+- API key mal gestionada: se mitiga con `0600` y `{file:...}`.
+- Deriva entre las definiciones `.md` y lo que OpenCode espera: se mitiga con
+  `lemoria agent sync` en el instalador y en CI.

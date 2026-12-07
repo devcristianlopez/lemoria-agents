@@ -1,11 +1,48 @@
 # Changelog
 
-All notable changes to Lemoria will be documented in this file.
+All notable changes to Lemoria Agents will be documented in this file.
 
-The format follows Keep a Changelog, and versions follow Semantic Versioning
-while the project moves toward public releases.
+The format follows Keep a Changelog, and versions follow Semantic Versioning.
 
-## [Unreleased]
+## [0.1.0] - 2026-12-07
+
+Primera versión como **Lemoria Agents**. El paquete `lemoria` 0.3.0 se dividió en
+dos: la memoria pasó a la plataforma Lemoria y este repositorio quedó con los
+agentes, las skills, el instalador y la telemetría.
+
+### Added
+- 8 agentes y 8 skills migrados al MCP de Lemoria: `memory_context`,
+  `memory_search`, `memory_store`, `memory_decide`, `memory_propose` y 8 tools
+  más. Las tareas de un feature se guardan en una sola memoria de plan con
+  `structured_data.tasks`.
+- Instalador de 8 pasos: instala el CLI, copia agentes y skills, valida los
+  `.md` con `lemoria agent sync` y conecta el MCP remoto con la API key en
+  `~/.config/lemoria/agents.key` (`0600`).
+- `lemoria agent sync` valida el frontmatter de los agentes y sale con error si
+  alguno no parsea.
+
+### Changed
+- El paquete pasa de `lemoria` 0.3.0 a `lemoria-agents` 0.1.0. El comando
+  `lemoria` se mantiene; se agrega `lemoria-agents`.
+- README, INSTALL, SECURITY, ARCHITECTURE, PRD, SDD, ROADMAP, ROADMAP-1.0,
+  AGENT-MANAGEMENT, CONTRIBUTING y el landing se reescribieron para el nuevo
+  alcance. El landing pasa a `agents.lemoria.org`.
+- Las decisiones se registran con `memory_decide` y quedan en `proposed`: la
+  aprobación es humana y ocurre en la plataforma.
+
+### Removed
+- `database/`, `alembic.ini`, `docker-compose.yml` y `Dockerfile`.
+- Los módulos de memoria: `core`, `database`, `memory`, `vault`, `flow`,
+  `project`, `orchestrator`, `git_service` y `git_history`.
+- Los comandos `init`, `project`, `conv`, `flow`, `task`, `commit`, `decision`,
+  `spec`, `error`, `context` y `vault`.
+- El vault de Obsidian y su sincronización.
+- `.env.example`: ya no hay credenciales de base que configurar.
+
+## [Sin publicar — línea 0.3.x, previa a la separación]
+
+> Trabajo de la etapa anterior (memoria local con PostgreSQL). Ese código ya no
+> forma parte de este paquete; se conserva como historial.
 
 ### Added
 - `docs/ROADMAP-1.0.md`: auditoría de estabilidad del 2026-11-30 y contrato de
@@ -21,6 +58,8 @@ while the project moves toward public releases.
   `commit.stats`. `--no-files` desactiva el registro para repos grandes.
 
 ### Changed
+- Docs: README, INSTALL, SECURITY, ARCHITECTURE, PRD, SDD, ROADMAP y el landing
+  reescritos para el repo de agentes; la memoria ya no se documenta acá.
 - **El instalador ya no configura infraestructura de memoria.** Deja de
   detectar/levantar PostgreSQL y Docker, de crear el vault y de correr
   `lemoria init`. Ahora instala el comando, copia agentes y skills, valida las

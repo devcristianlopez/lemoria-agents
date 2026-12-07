@@ -1,66 +1,82 @@
-# Spec Driven Development (SDD)
+# Spec Driven Development
 
-## Flujo
+SDD en Lemoria es un ciclo de 11 pasos que el orquestador ejecuta y registra en
+la memoria de la plataforma. No es un slash command ni una máquina de estados con
+tabla propia: el plan es una memoria `procedural`.
 
-```
-Idea
-  ↓
-Discovery — Preguntas esenciales (tech stack, DB, auth, deploy, testing, API style)
-  ↓
-Spec — Especificación detallada
-  ↓
-PRD — Product Requirements Document
-  ↓
-Tasks — Desglose en tareas
-  ↓
-Architecture — Diseño arquitectónico
-  ↓
-Implementation — Implementación
-  ↓
-Testing — Pruebas
-  ↓
-Review — Revisión técnica
-  ↓
-Commit — Registro con trazabilidad
-  ↓
-Push — Publicación
-  ↓
-Documentation — Actualización de docs
-  ↓
-Memory Update — Persistencia en memoria
-```
+## Los 11 pasos
 
-## State Machine
+| # | Paso | Artefacto | Tool |
+|---|---|---|---|
+| 1 | **Recall** | Contexto de decisiones, restricciones y hechos | `memory_context`, `memory_project_brief` |
+| 2 | **Discovery** | Solo las preguntas que el contexto no responde | — |
+| 3 | **Decisiones** | Una decisión por alternativa, con rationale | `memory_decide` |
+| 4 | **Plan INVEST** | UNA memoria `procedural` con `structured_data.tasks` | `memory_store` |
+| 5 | **Implement** | Cambios de código delegados por tarea | subagentes |
+| 6 | **Test** | Suite y verificación del cambio | `testing-agent` |
+| 7 | **Review** | Hallazgos contra el plan y el PRD | `review-agent` |
+| 8 | **Commit** | Conventional commit + `Lemoria: <memory-id>` | `github-agent` |
+| 9 | **Document** | Docs actualizadas en el mismo cambio | `documentation-agent` |
+| 10 | **Consolidate** | Plan actualizado + evento del ciclo | `memory_update`, `memory_store` |
+| 11 | **Closing checklist** | Verificación de que nada quedó sin registrar | orquestador |
 
-Cada ejecución del flujo se persiste en `flow_steps`. Pasos:
+## El artefacto de plan
 
-```bash
-lemoria flow step <prd-id> <step-name> --status running
-  # → orquestador ejecuta el paso
-lemoria flow step <prd-id> <step-name> --status completed --output "resumen"
-  # → paso registrado
-lemoria flow status <prd-id>
-  # → muestra todos los pasos y overall state
+El plan es **una sola** memoria `procedural`:
+
+```json
+{
+  "type": "procedural",
+  "title": "Plan: <feature>",
+  "content": "Objetivo, contexto y restricciones del ciclo.",
+  "structured_data": {
+    "tasks": [
+      {"title": "...", "status": "pending", "acceptance": "..."},
+      {"title": "...", "status": "pending", "acceptance": "..."}
+    ]
+  }
+}
 ```
 
-Esto permite **reanudar flujos** incluso si el contexto del LLM se pierde.
+Las tareas se actualizan con `memory_update` sobre esa misma memoria, no creando
+una nueva por tarea. Al cerrar, todas deben quedar en `done` o con un motivo
+explícito.
 
-## Principios
+## Reglas de memoria
 
-1. Toda implementación comienza con un PRD
-2. Toda tarea se deriva de un PRD o spec
-3. Todo commit referencia una tarea
-4. Toda decisión se registra antes de implementar
-5. La documentación se actualiza en cada ciclo
-6. Todo paso del flujo se persiste como flow step en la DB
+1. **Recall antes de preguntar.** Si `memory_context` ya trae la respuesta, no se
+   vuelve a preguntar al usuario.
+2. **Decidir antes de implementar.** Cada decisión significativa va con
+   `memory_decide`; entra como `proposed` y la aprueba una persona.
+3. **Sin autoaprobación.** `memory_decide(status="accepted")` falla. No se
+   reintenta con otro estado para forzarla.
+4. **Hechos verificables.** `semantic` es para lo comprobado; `episodic` para lo
+   que pasó; `procedural` para cómo se hace; `decision` para lo elegido.
+5. **Pocas memorias, alto valor.** No se guardan transcripciones ni reasoning
+   temporal.
+6. **Trazabilidad.** El commit referencia la memoria del plan con
+   `Lemoria: <memory-id>`.
 
-## Roles en el flujo
+## Qué se persiste
 
-- **Orquestador**: decide el flujo, asigna tareas, ejecuta closing checklist
-- **Implementation Agent**: implementación de código (backend, scripts)
-- **Frontend Agent**: implementación de UI/UX
-- **DB Agent**: gestiona esquemas y modelos
-- **Testing Agent**: escribe y ejecuta tests
-- **Review Agent**: revisa código y PRDs
-- **GitHub Agent**: registra commits, pushes y PRs
-- **Documentation Agent**: documenta y sincroniza con vault
+- El plan y su estado por tarea.
+- Las decisiones con alternativas y rationale.
+- Restricciones y procedimientos reutilizables.
+- Un evento episódico al cerrar el ciclo.
+
+## Qué no se persiste
+
+- Saludos, reasoning intermedio o borradores descartados.
+- Secretos, tokens, claves o datos personales.
+- Contenido que ya vive en el repo (código, docs): se enlaza, no se duplica.
+- Una memoria por cada paso del flujo.
+
+## Retomar tras perder contexto
+
+```text
+memory_search("plan <feature>")
+```
+
+Eso devuelve la memoria del plan. `memory_history` muestra qué cambió y
+`memory_project_brief` da el estado reciente del proyecto. El contexto se
+reconstruye desde la plataforma, no desde la sesión anterior.
