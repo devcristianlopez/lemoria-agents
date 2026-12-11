@@ -433,6 +433,8 @@
     .step-chips span.on { color: var(--accent); border-color: rgba(var(--accent-rgb), .3); background: rgba(var(--accent-rgb), .04); }
 
     /* ── Metric band ─────────────────────────────────────────────── */
+    .mem-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+    .mem-links { display: grid; gap: 10px; }
     .metric-band { display: grid; grid-template-columns: 1.15fr .85fr; gap: 40px; align-items: center; }
     .metric-copy h2 { margin: 14px 0 14px; font-size: clamp(1.8rem, 3vw, 2.4rem); letter-spacing: -.04em; line-height: 1.1; }
     .metric-copy p { margin: 0 0 10px; color: var(--muted); font-size: 14px; line-height: 1.75; }
@@ -639,6 +641,7 @@
         <a href="#why" data-i18n="nav.why">Por qué</a>
         <a href="#flow" data-i18n="nav.flow">Flujo</a>
         <a href="#telemetry" data-i18n="nav.telemetry">Telemetría</a>
+        <a href="#memory" data-i18n="nav.memory">Memoria</a>
         <a href="#start" data-i18n="nav.install">Instalación</a>
       </nav>
       <div class="nav-actions">
@@ -921,7 +924,32 @@
             <a class="btn btn-ghost" href="https://github.com/devcristianlopez/lemoria-agents/blob/main/INSTALL.md" target="_blank" rel="noopener" data-i18n="start.pkg.cta">Leer la instalación</a>
           </article>
         </div>
-        <p class="pricing-note" data-i18n="start.note">Si querés que el agente guarde memoria entre sesiones, necesitás una API key de Lemoria. La key va en ~/.config/lemoria/agents.key con permisos 0600.</p>
+        <p class="pricing-note" data-i18n="start.note">La memoria es opcional: se conecta con una API key de Lemoria y la key va en ~/.config/lemoria/agents.key con permisos 0600. <a href="#memory">Cómo funciona</a>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="memory">
+      <div class="wrap">
+        <div class="metric-band">
+          <div class="metric-copy">
+            <span class="eyebrow" data-i18n="mem.eyebrow">Memoria opcional</span>
+            <h2 data-i18n="mem.title">El agente funciona sin Lemoria.</h2>
+            <p data-i18n="mem.desc">Este paquete es el agente y las skills: no incluye memoria ni base de datos. Si querés que recuerde decisiones, procedimientos y errores ya resueltos entre sesiones y máquinas, conectá el MCP de Lemoria con una API key. Si no, trabaja con tu repo y listo: la memoria nunca bloquea una tarea.</p>
+            <p class="dim" data-i18n="mem.dim">La memoria vive en la plataforma, no en tu repo. Podés empezar sin cuenta y conectarla después.</p>
+            <div class="mem-actions">
+              <a class="btn btn-primary" href="https://lemoria.org" target="_blank" rel="noopener" data-i18n="mem.cta">Conocer Lemoria</a>
+              <a class="btn btn-ghost" href="https://platform.lemoria.org" target="_blank" rel="noopener" data-i18n="mem.cta.key">Crear una API key</a>
+            </div>
+          </div>
+          <div class="mem-links">
+            <pre class="code"><span class="c"># optional: memory between sessions</span>
+<span class="p">$</span> lemoria doctor <span class="k">--online</span>
+<span class="c"># endpoint: https://mcp.lemoria.org/mcp</span></pre>
+            <pre class="code"><span class="c"># works without a key</span>
+<span class="p">$</span> lemoria doctor
+<span class="c"># memory  note  Lemoria MCP not configured</span></pre>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -938,6 +966,7 @@
           <details><summary data-i18n="faq.4.q">¿Cómo fijo el modelo de un agente?</summary><p data-i18n="faq.4.a">Con lemoria agent model &lt;agente&gt; &lt;modelo&gt; --effort &lt;efecto&gt;. Escribe model: provider/model#variant en el markdown del agente; sin pin, hereda el modelo de la sesión.</p></details>
           <details><summary data-i18n="faq.5.q">¿Cómo se actualiza?</summary><p data-i18n="faq.5.a">Con el paquete, uv tool upgrade lemoria-agents y después lemoria install-agents. Con el repo, git pull y ./install.sh. install-agents sobrescribe la copia vieja y retira lo que ya no se publica.</p></details>
           <details><summary data-i18n="faq.6.q">¿Cómo se desinstala?</summary><p data-i18n="faq.6.a">lemoria uninstall saca el agente, las skills y la conexión MCP; --panel quita el widget de Omarchy y --purge la API key. Después, uv tool uninstall lemoria-agents.</p></details>
+          <details><summary data-i18n="faq.7.q">¿Necesito Lemoria para usarlo?</summary><p data-i18n="faq.7.a">No. El agente y las skills funcionan solos. Lemoria es la plataforma de memoria, opcional: si conectás su MCP con una API key, el agente recuerda decisiones y procedimientos entre sesiones. Sin key trabaja igual, solo que no recuerda. <a href="https://lemoria.org" target="_blank" rel="noopener">lemoria.org</a></p></details>
         </div>
       </div>
     </section>
@@ -976,6 +1005,7 @@
         <ul>
           <li><a href="#features" data-i18n="nav.features">Qué incluye</a></li>
           <li><a href="#agents" data-i18n="nav.agents">Agente</a></li>
+          <li><a href="#memory" data-i18n="nav.memory">Memoria</a></li>
           <li><a href="#start" data-i18n="nav.install">Instalación</a></li>
           <li><a href="https://github.com/devcristianlopez/lemoria-agents" target="_blank" rel="noopener">GitHub</a></li>
         </ul>
@@ -1011,6 +1041,15 @@
       "nav.features": "What's inside",
       "nav.agents": "Agent",
       "nav.flow": "Workflow",
+      "nav.memory": "Memory",
+      "mem.eyebrow": "Optional memory",
+      "mem.title": "The agent works without Lemoria.",
+      "mem.desc": "This package is the agent and the skills: it ships no memory and no database. If you want it to remember decisions, procedures and fixes across sessions and machines, connect Lemoria's MCP with an API key. If not, it works with your repo and that's it: memory never blocks a task.",
+      "mem.dim": "Memory lives in the platform, not in your repo. You can start without an account and connect it later.",
+      "mem.cta": "Meet Lemoria",
+      "mem.cta.key": "Create an API key",
+      "faq.7.q": "Do I need Lemoria to use it?",
+      "faq.7.a": "No. The agent and the skills work on their own. Lemoria is the optional memory platform: connect its MCP with an API key and the agent remembers decisions and procedures across sessions. Without a key it works the same, it just does not remember. <a href=\"https://lemoria.org\" target=\"_blank\" rel=\"noopener\">lemoria.org</a>",
       "nav.telemetry": "Telemetry",
       "nav.install": "Install",
       "nav.github": "GitHub",
