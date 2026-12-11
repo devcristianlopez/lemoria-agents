@@ -15,3 +15,7 @@ htmlcov/
 # VaultService.protect_from_git() agrega esto automaticamente a cualquier
 # repo donde caiga el vault; ver lemoria/vault.py
 vault/
+
+# Lab (docker, resultados y credenciales temporales)
+lab/results/
+lab/auth/

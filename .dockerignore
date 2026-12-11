@@ -1,0 +1,10 @@
+.git
+.venv
+build
+dist
+lab/results
+lab/auth
+__pycache__
+*.pyc
+.pytest_cache
+.ruff_cache
