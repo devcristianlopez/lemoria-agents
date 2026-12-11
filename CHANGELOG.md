@@ -32,6 +32,9 @@ The format follows Keep a Changelog, and versions follow Semantic Versioning.
   cuenta como activa solo si no quedó idle después del último cambio, así el
   pulso se apaga cuando el turno termina. Si hay varios proyectos trabajando a
   la vez, el aviso los nombra a todos (`lemoria + build · working now`).
+- Cada agente del panel muestra en qué carpeta está trabajando (`lemoria-agents ·
+  deepseek-flash`), tomada de su sesión más reciente, y el aviso de actividad
+  incluye el proyecto: `lemoria (Lemoria) + build (lemoria-agents) · working now`.
 - El panel se refresca solo aunque el collector reemplace el archivo de forma
   atómica: un poll liviano cada 20 s mantiene el total, los agentes y el aviso
   al día sin depender de inotify.

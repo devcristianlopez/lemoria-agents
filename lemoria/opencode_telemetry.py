@@ -88,6 +88,9 @@ class AgentUsage:
     cost: float = 0.0
     model: str | None = None
     variant: str | None = None
+    # Folder of the newest session for this agent. With several projects open
+    # at once, the panel needs to say where the work is happening.
+    project: str | None = None
     prompts: int = 0
     # What this agent spent since midnight. Without it the panel can only show
     # an all-time number per agent, which is not a number anyone acts on.
@@ -184,25 +187,26 @@ def _message_cte(tables: set[str]) -> str:
     return f"WITH src({_MESSAGE_COLUMNS}) AS ({' UNION ALL '.join(branches)}) "
 
 
-def _session_source(tables: set[str], idle_column: bool = False) -> str:
+def _session_source(
+    tables: set[str], idle_column: bool = False, directory_column: bool = False
+) -> str:
     """The session table, with legacy rows added when v2 has taken over.
 
     v2 sessions live in `session_v2`; `session` keeps the pre-v2 rows. Both
     carry the same four facts the report needs.
     """
     columns = "id, agent, cost, parent_id, time_updated"
-    if "session_v2" not in tables:
-        # A v1 database has no idle column; NULL keeps every query that reads
-        # it valid without special-casing the caller.
-        return f"(SELECT {columns}, NULL AS time_idle FROM session) AS session"
-    # v2 records when a session went idle; the legacy table has no such column,
-    # and the pre-v2 rows are old enough that the time window is enough there.
+    # Old shapes may lack these columns entirely (v1 never had idle; older v2
+    # builds may predate directory). NULL keeps every reader valid.
+    directory = "directory" if directory_column else "NULL AS directory"
     idle = "time_idle" if idle_column else "NULL AS time_idle"
-    v2 = f"SELECT {columns}, {idle} FROM session_v2"
+    if "session_v2" not in tables:
+        return f"(SELECT {columns}, {directory}, NULL AS time_idle FROM session) AS session"
+    v2 = f"SELECT {columns}, {directory}, {idle} FROM session_v2"
     if "session" not in tables:
         return f"({v2}) AS session"
     return (
-        f"({v2} UNION ALL SELECT {columns}, NULL AS time_idle FROM session"
+        f"({v2} UNION ALL SELECT {columns}, {directory}, NULL AS time_idle FROM session"
         " WHERE id NOT IN (SELECT id FROM session_v2)) AS session"
     )
 
@@ -330,10 +334,16 @@ class OpenCodeTelemetry:
         active_cutoff = int((time.time() - ACTIVE_WINDOW_SECONDS) * 1000)
         tables = self._tables(conn)
         messages = _message_cte(tables)
-        idle_column = "session_v2" in tables and "time_idle" in {
-            row[1] for row in conn.execute("PRAGMA table_info(session_v2)")
-        }
-        sessions = _session_source(tables, idle_column)
+        v2_columns = (
+            {row[1] for row in conn.execute("PRAGMA table_info(session_v2)")}
+            if "session_v2" in tables
+            else set()
+        )
+        sessions = _session_source(
+            tables,
+            idle_column="time_idle" in v2_columns,
+            directory_column="directory" in v2_columns,
+        )
 
         row = conn.execute(
             "SELECT COUNT(*),"
@@ -468,6 +478,22 @@ class OpenCodeTelemetry:
             entry.sessions += agent_sessions
             entry.cost += cost or 0.0
             out.by_agent[agent] = entry
+
+        # Where each agent is working: the folder of its newest session. A
+        # window function keeps this to one row per agent without a second
+        # scan in Python.
+        for agent, directory in conn.execute(
+            "SELECT agent, directory FROM ("
+            " SELECT agent, directory,"
+            " ROW_NUMBER() OVER (PARTITION BY agent ORDER BY time_updated DESC) AS rank"
+            f" FROM {sessions}"
+            ") WHERE rank = 1"
+        ):
+            if not directory:
+                continue
+            entry = out.by_agent.get(agent)
+            if entry is not None:
+                entry.project = Path(directory).name
 
         # Prompts per agent, as its own query. A correlated subquery reading
         # session.agent would be the obvious way to write this, but that is not

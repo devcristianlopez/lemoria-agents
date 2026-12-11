@@ -143,12 +143,17 @@ Panel {
     if (root.working.length === 0) return ""
     if (root.working.length === 1) {
       var one = root.working[0]
-      return String(one.agent) + " · "
+      return String(one.agent)
+        + (one.project ? " (" + String(one.project) + ")" : "")
+        + " · "
         + (one.observedModel ? root.shortModel(one.observedModel) : root.shortModel(one.model))
         + " · working now"
     }
     var names = []
-    for (var i = 0; i < root.working.length && i < 3; i++) names.push(String(root.working[i].agent))
+    for (var i = 0; i < root.working.length && i < 3; i++) {
+      var item = root.working[i]
+      names.push(String(item.agent) + (item.project ? " (" + String(item.project) + ")" : ""))
+    }
     var extra = root.working.length > 3 ? " +" + (root.working.length - 3) : ""
     return names.join(" + ") + extra + " · working now"
   }
@@ -490,6 +495,7 @@ Panel {
               readonly property string modelName: entry.observedModel
                 ? root.shortModel(entry.observedModel)
                 : (entry.model ? root.shortModel(entry.model) : "session model")
+              readonly property string projectName: entry.project ? String(entry.project) : ""
 
               Item {
                 id: agentRowBody
@@ -545,33 +551,40 @@ Panel {
                   }
                 }
 
-                Text {
-                  id: nameText
+                Column {
+                  id: nameColumn
                   anchors.left: dotItem.right
                   anchors.leftMargin: Style.space(8)
                   anchors.verticalCenter: parent.verticalCenter
-                  width: parent.width * 0.30
-                  textFormat: Text.PlainText
-                  text: String(agentRow.entry.agent)
-                  color: agentRow.active || agentRow.primary ? root.foreground : root.dim
-                  font.family: root.fontFamily
-                  font.pixelSize: Style.font.bodySmall
-                  font.bold: agentRow.active || agentRow.primary
-                  elide: Text.ElideRight
-                }
+                  width: parent.width - dotItem.width - Style.space(8)
+                    - tokensText.implicitWidth - Style.space(10)
+                  spacing: 1
 
-                Text {
-                  id: modelText
-                  anchors.left: nameText.right
-                  anchors.leftMargin: Style.space(6)
-                  anchors.verticalCenter: parent.verticalCenter
-                  width: parent.width * 0.38
-                  textFormat: Text.PlainText
-                  text: agentRow.modelName
-                  color: root.dim
-                  font.family: root.fontFamily
-                  font.pixelSize: Style.font.caption
-                  elide: Text.ElideRight
+                  Text {
+                    id: nameText
+                    width: parent.width
+                    textFormat: Text.PlainText
+                    text: String(agentRow.entry.agent)
+                    color: agentRow.active || agentRow.primary ? root.foreground : root.dim
+                    font.family: root.fontFamily
+                    font.pixelSize: Style.font.bodySmall
+                    font.bold: agentRow.active || agentRow.primary
+                    elide: Text.ElideRight
+                  }
+
+                  // Folder first: with two projects open, "where" is the
+                  // question the model name cannot answer.
+                  Text {
+                    id: modelText
+                    width: parent.width
+                    textFormat: Text.PlainText
+                    text: (agentRow.projectName !== "" ? agentRow.projectName + " · " : "")
+                      + agentRow.modelName
+                    color: root.dim
+                    font.family: root.fontFamily
+                    font.pixelSize: Style.font.caption
+                    elide: Text.ElideRight
+                  }
                 }
 
                 Text {

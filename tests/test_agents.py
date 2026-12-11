@@ -1890,3 +1890,67 @@ class TestActiveSessions:
         telemetry = OpenCodeTelemetry(db).read()
 
         assert telemetry.by_agent["build"].active_sessions == 0
+
+
+class TestProjectFolder:
+    """The panel says where each agent is working, not only which model it uses."""
+
+    def _db(self, path, rows):
+        conn = sqlite3.connect(path)
+        conn.execute(
+            "CREATE TABLE session_v2 (id text PRIMARY KEY, agent text, model text,"
+            " cost real, parent_id text, time_created integer, time_updated integer,"
+            " time_idle integer, directory text)"
+        )
+        conn.execute(
+            "CREATE TABLE session_message (id text PRIMARY KEY, session_id text,"
+            " type text, seq integer, time_created integer, time_updated integer,"
+            " data text)"
+        )
+        conn.executemany(
+            "INSERT INTO session_v2 (id, agent, model, cost, parent_id, time_created,"
+            " time_updated, time_idle, directory) VALUES (?,?,?,?,?,?,?,?,?)",
+            rows,
+        )
+        conn.commit()
+        conn.close()
+        return path
+
+    def test_the_newest_session_decides_the_folder(self, tmp_path):
+        now = int(time.time() * 1000)
+        db = self._db(
+            tmp_path / "projects.db",
+            [
+                ("a1", "build", "{}", 0.0, None, now - 60_000, now - 60_000, None, "/p/old"),
+                ("a2", "build", "{}", 0.0, None, now, now, now, "/p/lemoria-agents"),
+                ("b1", "lemoria", "{}", 0.0, None, now, now, None, "/p/Lemoria"),
+            ],
+        )
+
+        telemetry = OpenCodeTelemetry(db).read()
+
+        assert telemetry.by_agent["build"].project == "lemoria-agents"
+        assert telemetry.by_agent["lemoria"].project == "Lemoria"
+
+    def test_a_session_without_a_directory_does_not_invent_one(self, tmp_path):
+        now = int(time.time() * 1000)
+        db = self._db(
+            tmp_path / "nodir.db",
+            [("a1", "build", "{}", 0.0, None, now, now, None, None)],
+        )
+
+        telemetry = OpenCodeTelemetry(db).read()
+
+        assert telemetry.by_agent["build"].project is None
+
+    def test_the_record_carries_the_folder(self, opencode_db, tmp_path):
+        from lemoria.omarchy import KnownAgent
+        from lemoria.opencode_telemetry import AgentUsage
+
+        telemetry = OpenCodeTelemetry(opencode_db).read()
+        telemetry.by_agent["lemoria"] = AgentUsage(name="lemoria", project="Lemoria")
+
+        record = build_record(telemetry, known={"lemoria": KnownAgent("lemoria")})
+        entry = next(a for a in record["agents"] if a["agent"] == "lemoria")
+
+        assert entry["project"] == "Lemoria"

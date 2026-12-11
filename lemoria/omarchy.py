@@ -479,6 +479,7 @@ def build_record(
                 # crew after the move to a single agent. Its tokens are real
                 # and stay counted; the panel just says it is retired instead
                 # of pretending it is a running agent.
+                "project": entry.project,
                 "retired": _is_retired(entry.name, known or {}),
                 "primary": entry.name == primary,
             }
