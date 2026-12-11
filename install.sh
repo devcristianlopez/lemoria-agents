@@ -313,7 +313,10 @@ echo "    ! incompleta — revisá los avisos de arriba"
 fi
 echo ""
 echo "  Skills disponibles:"
-ls .opencode/skills | sed 's/^/    /'
+for skill_dir in .opencode/skills/*/; do
+    skill_name="${skill_dir%/}"
+    echo "    ${skill_name##*/}"
+done
 echo ""
 echo "  Consumo de opencode:"
 if $PANEL_INSTALLED; then
