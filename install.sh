@@ -120,11 +120,12 @@ if [ "$INSTALL_MODE" = "1" ]; then
 
     mkdir -p "$OPENCODE_GLOBAL_DIR/agents"
     mkdir -p "$OPENCODE_GLOBAL_DIR/skills"
-    for skill_dir in lemoria frontend backend database testing code-review git-workflow documentation; do
-        if [ -d ".opencode/skills/$skill_dir" ]; then
-            mkdir -p "$OPENCODE_GLOBAL_DIR/skills/$skill_dir"
-            cp ".opencode/skills/$skill_dir/SKILL.md" "$OPENCODE_GLOBAL_DIR/skills/$skill_dir/"
-        fi
+    for skill_dir in .opencode/skills/*/; do
+        [ -d "$skill_dir" ] || continue
+        skill_name="${skill_dir%/}"
+        skill_name="${skill_name##*/}"
+        mkdir -p "$OPENCODE_GLOBAL_DIR/skills/$skill_name"
+        cp "$skill_dir/SKILL.md" "$OPENCODE_GLOBAL_DIR/skills/$skill_name/"
     done
 
     cp .opencode/agents/*.md "$OPENCODE_GLOBAL_DIR/agents/"
@@ -311,8 +312,8 @@ else
 echo "    ! incompleta — revisá los avisos de arriba"
 fi
 echo ""
-echo "  Skills disponibles (8):"
-echo "    lemoria, frontend, backend, database, testing, code-review, git-workflow, documentation"
+echo "  Skills disponibles:"
+ls .opencode/skills | sed 's/^/    /'
 echo ""
 echo "  Consumo de opencode:"
 if $PANEL_INSTALLED; then
