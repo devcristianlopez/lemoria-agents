@@ -684,6 +684,7 @@ Description=Publish lemoria opencode usage to the Lemoria Omarchy plugin
 
 [Service]
 Type=oneshot
+Nice=10
 ExecStart={executable} omarchy record
 """
 

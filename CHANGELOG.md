@@ -6,6 +6,14 @@ The format follows Keep a Changelog, and versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Fixed
+- La recolección de telemetría hacía una docena de escaneos de la tabla de
+  mensajes (300 MB): ~20 s de CPU y 500 MB de pico **cada minuto** desde el
+  timer de Omarchy, que en una máquina de 7 GB se siente como lag. Ahora es un
+  solo `GROUP BY` por agente, carpeta, modelo y día: ~2,3 s y ~220 MB. La
+  caché de SQLite se limita a 16 MB y el servicio corre con `Nice=10`.
+
+
 ### Changed
 - Un solo agente, `lemoria`, en lugar de los ocho anteriores: lee el pedido,
   carga la skill que aplica, edita directo y verifica. Sin flujo fijo y sin
