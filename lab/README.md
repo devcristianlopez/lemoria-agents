@@ -39,7 +39,8 @@ Resultados en `lab/results/<run-id>/`: `summary.md` y el crudo por tarea
 (`run.jsonl`, `run.err`, `check.log`, `usage.json`, `result.json`).
 
 Variables: `LAB_MODEL` (default `deepseek/deepseek-flash`), `LAB_TASKS`,
-`LAB_TIMEOUT` (900 s por tarea), `LAB_RUN_ID`, `LAB_SKILLS_REF` (default `main`).
+`LAB_TIMEOUT` (900 s por tarea), `LAB_RUN_ID`, `LAB_SKILLS_REF` (vacío = skills de
+cada variante).
 
 ## Variantes
 
@@ -51,9 +52,8 @@ Una variante es `nombre:valor`, donde `valor` es:
 - **un directorio del repo** (`solo:lab/variants/solo`): contiene `agents/` y un
   `lab.json` opcional con `{"agent": "<agente de entrada>"}`.
 
-**Las skills son iguales para todas las variantes**: se toman de
-`LAB_SKILLS_REF` (por defecto `main`). Así el único cambio entre variantes es la
-estructura de agentes y delegación, no el criterio.
+**Las skills salen de la variante** (su propio ref). Si querés comparar solo la
+estructura de agentes con las mismas skills, fijá `LAB_SKILLS_REF=main`.
 
 ### Las dos variantes de la comparación
 

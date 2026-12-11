@@ -1,5 +1,7 @@
 """Tests for CLI commands."""
 
+from pathlib import Path
+
 from click.testing import CliRunner
 
 from lemoria.cli import cli
@@ -111,12 +113,16 @@ def _stub_omarchy_install_side_effects(monkeypatch):
 
 
 class TestInstallAgentsCommand:
+    REPO = Path(__file__).resolve().parents[1]
+    AGENTS = len(list((REPO / ".opencode" / "agents").glob("*.md")))
+    SKILLS = len(list((REPO / ".opencode" / "skills").glob("*/SKILL.md")))
+
     def test_dry_run_reports_the_bundle(self, tmp_path):
         runner = CliRunner()
         result = runner.invoke(cli, ["install-agents", "--dir", str(tmp_path), "--dry-run"])
 
         assert result.exit_code == 0, result.output
-        assert "8 agent(s) and 8 skill(s)" in result.output
+        assert f"{self.AGENTS} agent(s) and {self.SKILLS} skill(s)" in result.output
         assert not (tmp_path / "agents").exists()
 
     def test_it_deploys_the_bundle(self, tmp_path):
@@ -124,5 +130,5 @@ class TestInstallAgentsCommand:
         result = runner.invoke(cli, ["install-agents", "--dir", str(tmp_path)])
 
         assert result.exit_code == 0, result.output
-        assert len(list((tmp_path / "agents").glob("*.md"))) == 8
-        assert len(list((tmp_path / "skills").glob("*/SKILL.md"))) == 8
+        assert len(list((tmp_path / "agents").glob("*.md"))) == self.AGENTS
+        assert len(list((tmp_path / "skills").glob("*/SKILL.md"))) == self.SKILLS

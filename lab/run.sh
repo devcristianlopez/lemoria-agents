@@ -16,7 +16,7 @@ LAB_TASKS="${LAB_TASKS:-all}"
 LAB_TIMEOUT="${LAB_TIMEOUT:-900}"
 LAB_RUN_ID="${LAB_RUN_ID:-$(date +%Y%m%d-%H%M%S)}"
 LAB_AUTH="${LAB_AUTH:-/lab/auth/auth.json}"
-LAB_SKILLS_REF="${LAB_SKILLS_REF:-main}"
+LAB_SKILLS_REF="${LAB_SKILLS_REF:-}"
 LAB_UID="${LAB_UID:-0}"
 LAB_GID="${LAB_GID:-0}"
 LAB_OUT="/lab/results/${LAB_RUN_ID}"
@@ -33,7 +33,7 @@ if [ ! -s "$LAB_AUTH" ]; then
 fi
 
 mkdir -p "$LAB_OUT"
-echo "run=$LAB_RUN_ID model=$LAB_MODEL skills=$LAB_SKILLS_REF"
+echo "run=$LAB_RUN_ID model=$LAB_MODEL skills=${LAB_SKILLS_REF:-variant}"
 echo "variants=$LAB_VARIANTS tasks=$LAB_TASKS"
 echo "output=$LAB_OUT"
 echo
@@ -50,12 +50,21 @@ task_dirs() {
 }
 
 prepare_harness() {
-    local spec="$1" dest="$2" variant_dir="$REPO/$1"
+    local spec="$1" dest="$2" variant_dir="$REPO/$1" skills_ref="$LAB_SKILLS_REF"
 
     mkdir -p "$dest/.opencode"
 
-    # Skills are identical for every variant: always take them from the ref.
-    git -C "$REPO" archive "$LAB_SKILLS_REF" .opencode/skills | tar -x -C "$dest"
+    # Skills come from the variant itself unless LAB_SKILLS_REF pins them:
+    # pinning main compares agent topology with the same skills; leaving it
+    # empty compares whole harnesses (agents + skills).
+    if [ -z "$skills_ref" ]; then
+        if [ -d "$variant_dir" ]; then
+            skills_ref=main
+        else
+            skills_ref="$spec"
+        fi
+    fi
+    git -C "$REPO" archive "$skills_ref" .opencode/skills | tar -x -C "$dest"
 
     if [ -d "$variant_dir" ]; then
         cp -R "$variant_dir/." "$dest/.opencode/"
@@ -84,6 +93,8 @@ try:
 except Exception:
     print("orchestrator")
 PY
+    elif [ -f "$repo/.opencode/agents/lemoria.md" ]; then
+        echo "lemoria"
     else
         echo "orchestrator"
     fi

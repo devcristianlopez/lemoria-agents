@@ -12,7 +12,7 @@ LAB_TASKS="${LAB_TASKS:-all}"
 LAB_VARIANTS="${LAB_VARIANTS:-baseline:main}"
 LAB_MODEL="${LAB_MODEL:-deepseek/deepseek-flash}"
 LAB_RUN_ID="${LAB_RUN_ID:-}"
-LAB_SKILLS_REF="${LAB_SKILLS_REF:-main}"
+LAB_SKILLS_REF="${LAB_SKILLS_REF:-}"
 
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -31,8 +31,8 @@ Usage: lab/lab.sh [--tasks name[,name]] [--variants name:ref[,name:ref]]
                 directory with agents/ and lab.json (solo:lab/variants/solo).
   --model       model to run, default deepseek/deepseek-flash
   --run-id      result directory name, default timestamp
-  --skills-ref  ref the skills are taken from, default main (same skills for
-                every variant, so only the agent structure changes)
+  --skills-ref  ref the skills are taken from. Default: each variant's own
+                ref (compare whole harnesses). Set main to compare agents only.
 EOF
             exit 0
             ;;

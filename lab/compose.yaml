@@ -12,7 +12,7 @@ services:
       LAB_TIMEOUT: ${LAB_TIMEOUT:-900}
       LAB_RUN_ID: ${LAB_RUN_ID:-}
       LAB_AUTH: /lab/auth/auth.json
-      LAB_SKILLS_REF: ${LAB_SKILLS_REF:-main}
+      LAB_SKILLS_REF: ${LAB_SKILLS_REF:-}
       LAB_UID: ${LAB_UID:-0}
       LAB_GID: ${LAB_GID:-0}
       HOME: /root

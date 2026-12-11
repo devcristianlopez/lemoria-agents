@@ -1,17 +1,18 @@
 # Arquitectura
 
-Lemoria Agents es el lado cliente: definiciones de agentes y skills en markdown,
-un instalador shell, un CLI en Python y la telemetría local de OpenCode. No
-contiene servidores, bases de datos ni migraciones. El detalle del método de
-trabajo está en [SDD.md](SDD.md); el alcance, en [PRD.md](PRD.md).
+Lemoria Agents es el lado cliente: la definición del agente y las skills
+vendorizadas en markdown, un instalador shell, un CLI en Python y la telemetría
+local de OpenCode. No contiene servidores, bases de datos ni migraciones. El
+detalle del método de trabajo está en [SDD.md](SDD.md); el alcance, en
+[PRD.md](PRD.md).
 
 ## Componentes
 
 ```mermaid
 graph TB
   subgraph REPO["lemoria-agents (este repo)"]
-    MD[".opencode/agents/*.md<br/>8 definiciones"]
-    SK[".opencode/skills/*<br/>8 skills"]
+    MD[".opencode/agents/lemoria.md<br/>1 definición"]
+    SK[".opencode/skills/*<br/>12 skills vendorizadas"]
     INSTALL["install.sh<br/>8 pasos"]
     LIB["installer/lib.sh<br/>decisiones testeables"]
     CLI["lemoria/cli.py<br/>Click"]
@@ -59,10 +60,11 @@ graph TB
 
 ### Los `.md` son la fuente de verdad
 
-OpenCode carga agentes desde `.opencode/agents/*.md`. No hay una copia en una base
-de datos que pueda contradecirlos. `lemoria agent sync` es una validación de
-parseo: recorre los archivos, informa cuáles parsean y cuáles tienen frontmatter
-inválido. El instalador y CI lo usan como chequeo.
+OpenCode carga el agente desde `.opencode/agents/lemoria.md` y las skills desde
+`.opencode/skills/*/SKILL.md`. No hay una copia en una base de datos que pueda
+contradecirlos. `lemoria agent sync` es una validación de parseo: recorre los
+archivos, informa cuáles parsean y cuáles tienen frontmatter inválido. El
+instalador y CI lo usan como chequeo.
 
 ```mermaid
 flowchart LR
@@ -111,5 +113,5 @@ toca el directorio nativo de `omarchy.agents`.
 
 La memoria persistente no es parte de este repo: es un MCP remoto que se conecta
 opcionalmente con una API key (`https://mcp.lemoria.org/mcp`, docs en
-`https://api.lemoria.org/docs`). Sin esa conexión los agentes funcionan igual,
-solo no recuerdan nada entre sesiones.
+`https://api.lemoria.org/docs`). Sin esa conexión el agente funciona igual, solo
+no recuerda nada entre sesiones.

@@ -1,18 +1,19 @@
 # Instalación de Lemoria Agents
 
-Este repo instala agentes, skills, el CLI `lemoria` y la telemetría. No instala
-ningún servidor ni base de datos: las definiciones son archivos markdown.
+Este repo instala el agente, las doce skills, el CLI `lemoria` y la telemetría.
+No instala ningún servidor ni base de datos: las definiciones son archivos
+markdown.
 
 La memoria persistente es opcional: si la querés, se conecta el MCP de Lemoria
-con una API key y el plan y las decisiones se guardan allá. Sin key, el paquete
-funciona igual.
+con una API key y las decisiones se guardan allá. Sin key, el paquete funciona
+igual.
 
 ## Requisitos
 
 | Requisito | Para qué | Cómo verificarlo |
 |---|---|---|
 | Python 3.11+ | CLI `lemoria` | `python3 --version` |
-| OpenCode | Ejecutar agentes | `opencode --version` |
+| OpenCode | Ejecutar el agente | `opencode --version` |
 | `uv` (recomendado) | Instalar el CLI aislado | `uv --version` |
 | API key `lmk_...` (opcional) | Conectar el MCP de Lemoria | [platform.lemoria.org](https://platform.lemoria.org) |
 
@@ -33,16 +34,16 @@ cd lemoria-agents
 |---|---|
 | 1 | Verifica Python, `git` y `gh` (opcional) |
 | 2 | Instala el comando `lemoria` con `uv` → venv → `pip` |
-| 3 | Copia agentes y skills, según el modo elegido |
+| 3 | Copia el agente y las skills, según el modo elegido |
 | 4 | Si querés memoria: pide la API key, la escribe en `~/.config/lemoria/agents.key` (`0600`) y conecta el MCP |
 | 5 | Ofrece Context7 (opcional, requiere Node.js) |
-| 6 | Detecta Omarchy y `opencode.db`; valida los `.md` con `lemoria agent sync`; ofrece el panel |
+| 6 | Detecta Omarchy y `opencode.db`; valida el agente con `lemoria agent sync` y lista las skills; ofrece el panel |
 | 7 | Verifica `lemoria --version` |
 | 8 | Resumen y próximos comandos |
 
 ## Instalar sin clonar el repo
 
-El wheel trae los agentes y las skills. Con el paquete instalado:
+El wheel trae el agente y las skills. Con el paquete instalado:
 
 ```bash
 uv tool install lemoria-agents        # o: pip install lemoria-agents
@@ -55,20 +56,20 @@ upgrade no quedan definiciones viejas mezcladas.
 
 ## Dos modos
 
-| Modo | Dónde quedan los agentes | Cuándo usarlo |
+| Modo | Dónde quedan las definiciones | Cuándo usarlo |
 |---|---|---|
-| **Global** (default) | `~/.config/opencode/agents/` y `skills/` | Querés los agentes en cualquier proyecto |
+| **Global** (default) | `~/.config/opencode/agents/` y `skills/` | Querés el agente en cualquier proyecto |
 | **Proyecto** | `.opencode/agents/` y `.opencode/skills/` del repo | Querés que viajen con el proyecto |
 
 En modo global, el instalador crea `~/.config/opencode/opencode.json` si falta o
-le agrega `default_agent: orchestrator` sin pisar otras claves. Si ya hay otro
+le agrega `default_agent: lemoria` sin pisar otras claves. Si ya hay otro
 default, lo respeta y avisa.
 
 ## Qué pide y qué escribe
 
 Si elegís conectar la memoria, pide una vez la `LEMORIA_API_KEY` (`lmk_...`);
-también se acepta por variable de entorno. Es opcional: podés saltearlo y los
-agentes quedan instalados sin MCP. `LEMORIA_PROJECT_ID` es opcional: si se omite,
+también se acepta por variable de entorno. Es opcional: podés saltearlo y el
+agente queda instalado sin MCP. `LEMORIA_PROJECT_ID` es opcional: si se omite,
 la key usa su proyecto default. Escribe:
 
 ```text
@@ -135,10 +136,10 @@ git init        # opcional
 opencode
 ```
 
-Con el orquestador como default, describí la feature en el prompt. El agente
-hace las preguntas que faltan, arma el plan y delega; si conectaste el MCP,
-además guarda el plan y las decisiones en Lemoria. No hay slash commands ni
-proyecto que crear a mano.
+Con `lemoria` como default, describí la feature en el prompt. El agente lee el
+pedido, elige la skill que aplica y trabaja; si conectaste el MCP, además guarda
+las decisiones durables en Lemoria. No hay slash commands ni proyecto que crear a
+mano.
 
 ## Panel de Omarchy
 
@@ -162,13 +163,13 @@ omarchy restart shell
 
 ## Fijar modelo y esfuerzo
 
-El orquestador usa el modelo de la sesión (`/models` y `/variants` de OpenCode).
-Los subagentes heredan ese modelo salvo que se fije uno:
+El agente usa el modelo de la sesión (`/models` y `/variants` de OpenCode) salvo
+que se fije uno:
 
 ```bash
 lemoria agent status
-lemoria agent model implementation-agent openai/gpt-5.6-sol --effort high
-lemoria agent model review-agent --clear
+lemoria agent model lemoria openai/gpt-5.6-sol --effort high
+lemoria agent model lemoria --clear
 ```
 
 El comando escribe `model: provider/model#variant` en el `.md`. No hay copia en
@@ -178,8 +179,8 @@ otro lado: el archivo es la fuente de verdad.
 
 ```bash
 lemoria omarchy uninstall
-rm -f ~/.config/opencode/agents/*.md
-rm -rf ~/.config/opencode/skills/{lemoria,frontend,backend,database,testing,code-review,git-workflow,documentation}
+rm -f ~/.config/opencode/agents/lemoria.md
+rm -rf ~/.config/opencode/skills   # solo si no guardás skills propias ahí
 uv tool uninstall lemoria-agents   # 'lemoria' si venís de 0.3.0
 rm -f ~/.config/lemoria/agents.key ~/.config/lemoria/agents.project
 ```

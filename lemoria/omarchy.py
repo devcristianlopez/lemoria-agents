@@ -493,7 +493,7 @@ def _model_source(
     metadata = known.get(name)
     if metadata and metadata.model:
         return "configured"
-    if name == "orchestrator" and default_model:
+    if name in ("lemoria", "orchestrator") and default_model:
         return "default"
     if metadata and default_model:
         return "inherits-default"

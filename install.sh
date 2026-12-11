@@ -25,7 +25,7 @@ echo "  python3 : $(python3 --version)"
 if command -v git >/dev/null 2>&1; then
     echo "  git     : $(git --version)"
 else
-    echo "  git     : no instalado (el github-agent lo necesita para commitear)"
+    echo "  git     : no instalado (el agente lo necesita para commitear)"
 fi
 
 GH_AVAILABLE=false
@@ -41,12 +41,12 @@ echo "  OK"
 
 # ----- Elegir modo de instalación -----
 echo ""
-echo "¿Cómo quieres instalar los agentes de Lemoria?"
+echo "¿Cómo quieres instalar Lemoria?"
 echo ""
-echo "  1) Global  — Los agentes disponibles en CUALQUIER proyecto que abras con OpenCode"
-echo "               (se copian a ~/.config/opencode/agents/)"
+echo "  1) Global  — Lemoria disponible en CUALQUIER proyecto que abras con OpenCode"
+echo "               (agente y skills en ~/.config/opencode/)"
 echo ""
-echo "  2) Proyecto — Los agentes solo funcionan dentro de esta carpeta"
+echo "  2) Proyecto — Lemoria solo funciona dentro de esta carpeta"
 echo "               (modo portable, .opencode/ local)"
 echo ""
 read -rp "Selecciona [1/2] (default: 1): " INSTALL_MODE
@@ -112,7 +112,7 @@ echo "  lemoria: $(command -v lemoria || echo 'recarga tu terminal')"
 OPENCODE_GLOBAL_DIR="$HOME/.config/opencode"
 
 if [ "$INSTALL_MODE" = "1" ]; then
-    echo "[3/8] Instalando agentes en modo GLOBAL..."
+    echo "[3/8] Instalando Lemoria en modo GLOBAL..."
 
     # Una actualización desde 0.3.0 conserva el plugin del menú Ctrl+P y el
     # antiguo comando de flujo. Se retiran antes de copiar, y es idempotente.
@@ -120,11 +120,12 @@ if [ "$INSTALL_MODE" = "1" ]; then
 
     mkdir -p "$OPENCODE_GLOBAL_DIR/agents"
     mkdir -p "$OPENCODE_GLOBAL_DIR/skills"
-    for skill_dir in lemoria frontend backend database testing code-review git-workflow documentation; do
-        if [ -d ".opencode/skills/$skill_dir" ]; then
-            mkdir -p "$OPENCODE_GLOBAL_DIR/skills/$skill_dir"
-            cp ".opencode/skills/$skill_dir/SKILL.md" "$OPENCODE_GLOBAL_DIR/skills/$skill_dir/"
-        fi
+    for skill_dir in .opencode/skills/*/; do
+        [ -d "$skill_dir" ] || continue
+        skill_name="${skill_dir%/}"
+        skill_name="${skill_name##*/}"
+        mkdir -p "$OPENCODE_GLOBAL_DIR/skills/$skill_name"
+        cp "$skill_dir/SKILL.md" "$OPENCODE_GLOBAL_DIR/skills/$skill_name/"
     done
 
     cp .opencode/agents/*.md "$OPENCODE_GLOBAL_DIR/agents/"
@@ -141,14 +142,14 @@ else
         cat > "$LEMORIA_DIR/opencode.jsonc" <<- 'EOF'
 {
   "$schema": "https://opencode.ai/config.json",
-  "default_agent": "orchestrator",
+  "default_agent": "lemoria",
   "skills": [".opencode/skills"]
 }
 EOF
         echo "  Config local creado: opencode.jsonc"
     else
         echo "  Config local ya existe: opencode.jsonc (no se modifica)"
-        echo '  Asegúrate de que incluya: "default_agent": "orchestrator"'
+        echo '  Asegúrate de que incluya: "default_agent": "lemoria"'
     fi
     echo "  Agentes en .opencode/agents/ y skills en .opencode/skills/"
     OPENCODE_CONFIG_PATH="$LEMORIA_DIR/opencode.jsonc"
@@ -158,7 +159,7 @@ fi
 echo ""
 echo "[4/8] Conectando la memoria de Lemoria (MCP)..."
 echo ""
-echo "  Los agentes leen y escriben la memoria del proyecto en la plataforma"
+echo "  El agente lee y escribe la memoria del proyecto en la plataforma"
 echo "  Lemoria a través de su MCP remoto. Necesita una API key (lmk_...)."
 echo "  Si no tenés una: https://platform.lemoria.org"
 echo ""
@@ -227,7 +228,7 @@ OPENCODE_AVAILABLE=false
 
 # Los .md son la fuente de verdad: esto valida que todos parseen antes de que
 # el usuario abra OpenCode y se encuentre con un agente roto.
-echo "  Validando definiciones de agentes..."
+echo "  Validando el agente y las skills..."
 if lemoria agent sync 2>&1 | sed 's/^/    /'; then
     echo "  ✓ Agentes válidos"
 else
@@ -290,16 +291,16 @@ echo "    lemoria usage"
 echo "    lemoria --help"
 echo ""
 if [ "$INSTALL_MODE" = "1" ]; then
-echo "  Los agentes están disponibles GLOBALMENTE."
+echo "  El agente y las skills están disponibles GLOBALMENTE."
 echo "  Abre OpenCode en cualquier proyecto y usá:"
-echo "    @orchestrator, @implementation-agent, @frontend-agent, ..."
+echo "    @lemoria"
 else
-echo "  Los agentes están disponibles solo en este proyecto."
+echo "  El agente y las skills están disponibles solo en este proyecto."
 echo "  Abre OpenCode desde esta carpeta: opencode ."
 fi
 echo ""
 if [ "$GH_AVAILABLE" = false ]; then
-echo "  gh (GitHub CLI) no detectado. El github-agent usará git manual."
+echo "  gh (GitHub CLI) no detectado. El agente usará git manual."
 echo "  Para crear PRs y gestionar repos: https://cli.github.com/"
 echo ""
 fi
@@ -311,8 +312,11 @@ else
 echo "    ! incompleta — revisá los avisos de arriba"
 fi
 echo ""
-echo "  Skills disponibles (8):"
-echo "    lemoria, frontend, backend, database, testing, code-review, git-workflow, documentation"
+echo "  Skills disponibles:"
+for skill_dir in .opencode/skills/*/; do
+    skill_name="${skill_dir%/}"
+    echo "    ${skill_name##*/}"
+done
 echo ""
 echo "  Consumo de opencode:"
 if $PANEL_INSTALLED; then
@@ -329,6 +333,6 @@ echo "    lemoria usage --json   # lo mismo, estructurado"
 fi
 echo ""
 echo "  Para fijar el modelo de un agente (opcional, hereda por defecto):"
-echo "    lemoria agent model implementation-agent <modelo> --effort <effort>"
-echo "    lemoria agent model implementation-agent --clear   # volver a heredar"
+echo "    lemoria agent model lemoria <modelo> --effort <effort>"
+echo "    lemoria agent model lemoria --clear   # volver a heredar"
 echo ""
