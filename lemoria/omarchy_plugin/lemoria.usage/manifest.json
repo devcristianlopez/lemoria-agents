@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "id": "lemoria.usage",
   "name": "Lemoria Usage",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "author": "Lemoria",
   "license": "MIT",
-  "description": "opencode token usage with a monthly budget, which model each agent runs on, and retired agents from earlier versions kept in the history.",
+  "description": "One agent's opencode token usage: totals, today, month, cost, the memory connection and the last seven days.",
   "kinds": [
     "bar-widget"
   ],

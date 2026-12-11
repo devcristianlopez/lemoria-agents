@@ -9,7 +9,9 @@ import qs.Ui
 //
 // The omarchy.agents panel has nowhere to put an all-time token total or the
 // model an agent runs on, and that contract is Omarchy's to widen, not ours.
-// So this reads the same record and draws the parts the record actually has.
+// So this reads the same record and draws the parts the record actually has:
+// one agent (the one OpenCode starts with), the totals it produced, and
+// whether the optional memory connection is alive.
 //
 // Everything shown here is already computed by `lemoria omarchy record`. The
 // plugin does no arithmetic beyond formatting, which is why it needs no Python.
@@ -17,12 +19,14 @@ Panel {
   id: root
   moduleName: "lemoria.usage"
   ipcTarget: "lemoria.usage"
-  manageIpc: false
+  // Base Panel answers ipcTarget, so `omarchy-shell lemoria.usage toggle` works.
+  manageIpc: true
 
   readonly property color foreground: bar ? bar.foreground : Color.foreground
   readonly property color urgent: bar ? bar.urgent : Color.urgent
   readonly property color dim: Qt.darker(foreground, 1.55)
   readonly property color surface: Color.popups.background
+  readonly property color tile: Qt.lighter(surface, 1.09)
   readonly property color track: Style.selectedFillFor(foreground, Color.accent)
   readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
   // Make the gap part of the clickable/rendered item itself. BarIconButton is
@@ -42,6 +46,13 @@ Panel {
     : root.budget.status === "warn" ? Style.selectedFillFor(foreground, Color.urgent)
     : foreground
 
+  // Memory is optional, so "no key" is not an error: it is a different state
+  // from "configured but the last check failed".
+  readonly property color memoryColor: !usage.memory.key ? dim
+    : usage.memory.online === true ? Color.accent
+    : usage.memory.online === false ? urgent
+    : dim
+
   // 293M, 1.2B. Precise enough to act on, short enough for a bar.
   function compact(n) {
     if (!n) return "0"
@@ -49,6 +60,12 @@ Panel {
     if (n >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M"
     if (n >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, "") + "K"
     return String(n)
+  }
+
+  // Long counts ("12,640") read better in a stat tile than "12.6K".
+  function thousands(n) {
+    var value = Math.round(Number(n) || 0)
+    return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ",")
   }
 
   function pct(part, whole) {
@@ -60,6 +77,33 @@ Panel {
     return modelName ? String(modelName).split("/").pop() : "—"
   }
 
+  // "hace 3 min" for the last MCP check. A stale check must not look live.
+  function ago(iso) {
+    if (!iso) return ""
+    var then = Date.parse(iso)
+    if (isNaN(then)) return ""
+    var seconds = Math.max(0, (Date.now() - then) / 1000)
+    if (seconds < 90) return "just now"
+    var minutes = Math.round(seconds / 60)
+    if (minutes < 60) return minutes + " min ago"
+    var hours = Math.round(minutes / 60)
+    if (hours < 48) return hours + " h ago"
+    return Math.round(hours / 24) + " d ago"
+  }
+
+  function memoryText() {
+    var m = usage.memory
+    if (m.online === true) {
+      return "Connected · " + (m.tools || 0) + " tools · checked " + root.ago(m.checkedAt)
+    }
+    if (m.online === false) {
+      return "Last check failed" + (m.checkedAt ? " · " + root.ago(m.checkedAt) : "")
+    }
+    if (!m.key) return "No API key · memory is optional"
+    if (m.configured) return "Configured · not checked yet"
+    return "Not configured"
+  }
+
   Record {
     id: usage
     path: root.recordPath
@@ -69,6 +113,9 @@ Panel {
   readonly property var budget: usage.budget || ({
     funded: null, used: 0, remaining: null, percent: null, status: "unset"
   })
+  readonly property var agent: usage.primary || ({
+    agent: "lemoria", tokens: 0, todayTokens: 0, model: null, observedModel: null, activeSessions: 0
+  })
   readonly property var recentDays: Array.isArray(root.record.recentDays) ? root.record.recentDays : []
   readonly property int recentMax: {
     var max = 1
@@ -76,6 +123,9 @@ Panel {
       max = Math.max(max, Number(root.recentDays[i].messageCount || 0))
     return max
   }
+  readonly property string dateRange: root.record.activeDates && root.record.activeDates.length > 1
+    ? root.record.activeDates[0] + " → " + root.record.activeDates[root.record.activeDates.length - 1]
+    : ""
 
   // Bar.qml sizes a plugin slot from the root item's implicit size. Without
   // this contract the widget is registered and present in shell.json, but its
@@ -95,6 +145,7 @@ Panel {
     // The all-time total, always on the bar. It is the number the user asked
     // to see without clicking anything, so it never hides.
     text: usage.hasUsage ? root.compact(root.record.totalTokens) : "0"
+    tooltipText: "Lemoria · " + root.compact(root.record.totalTokens) + " tokens"
     active: usage.alarming
     useActiveColor: true
     onPressed: function(buttonCode) {
@@ -112,8 +163,8 @@ Panel {
     bar: root.bar
     open: root.opened
     focusTarget: keyCatcher
-    contentWidth: panel.fittedContentWidth(Style.space(430))
-    contentHeight: panel.fittedContentHeight(column.implicitHeight, Style.space(620))
+    contentWidth: panel.fittedContentWidth(Style.space(440))
+    contentHeight: panel.fittedContentHeight(column.implicitHeight, Style.space(640))
 
     PanelKeyCatcher {
       id: keyCatcher
@@ -121,6 +172,55 @@ Panel {
       onCloseRequested: root.close()
       onTabRequested: function(direction) { root.switchPanel(direction) }
       onActivateRequested: if (root.bar) root.bar.run("lemoria usage")
+    }
+
+    // A stat tile: one label, one number, one optional note.
+    component StatTile: Rectangle {
+      id: tile
+      property string label: ""
+      property string value: ""
+      property string note: ""
+      implicitHeight: tileColumn.implicitHeight + Style.space(20)
+      radius: Style.space(10)
+      color: root.tile
+
+      Column {
+        id: tileColumn
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.leftMargin: Style.space(11)
+        anchors.rightMargin: Style.space(11)
+        spacing: Style.space(2)
+
+        Text {
+          textFormat: Text.PlainText
+          text: tile.label
+          color: root.dim
+          font.family: root.fontFamily
+          font.pixelSize: Style.font.caption
+        }
+        Text {
+          textFormat: Text.PlainText
+          text: tile.value
+          color: root.foreground
+          font.family: root.fontFamily
+          font.pixelSize: Style.font.subtitle
+          font.bold: true
+          elide: Text.ElideRight
+          width: parent.width
+        }
+        Text {
+          textFormat: Text.PlainText
+          visible: tile.note !== ""
+          text: tile.note
+          color: root.dim
+          font.family: root.fontFamily
+          font.pixelSize: Style.font.caption
+          elide: Text.ElideRight
+          width: parent.width
+        }
+      }
     }
 
     Flickable {
@@ -137,7 +237,7 @@ Panel {
       Column {
         id: column
         width: flick.width
-        spacing: Style.space(12)
+        spacing: Style.space(14)
 
         // --------------------------------------------------------- empty state
         Column {
@@ -147,11 +247,12 @@ Panel {
 
           PanelSectionHeader {
             width: parent.width
-            text: "Lemoria usage"
+            text: "lemoria"
           }
 
           Text {
             width: parent.width
+            textFormat: Text.PlainText
             text: root.record.authHelpText || "Waiting for opencode usage data."
             color: root.dim
             font.family: root.fontFamily
@@ -160,18 +261,99 @@ Panel {
           }
         }
 
+        // ------------------------------------------------ brand + memory chip
+        Item {
+          width: parent.width
+          height: Math.max(brand.implicitHeight, chip.implicitHeight)
+          visible: usage.hasUsage
+
+          Text {
+            id: brand
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+            textFormat: Text.PlainText
+            text: "lemoria"
+            color: root.foreground
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.title
+            font.bold: true
+          }
+
+          Rectangle {
+            id: chip
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            implicitWidth: chipRow.implicitWidth + Style.space(20)
+            implicitHeight: chipRow.implicitHeight + Style.space(8)
+            radius: height / 2
+            color: root.tile
+
+            Row {
+              id: chipRow
+              anchors.centerIn: parent
+              spacing: Style.space(6)
+
+              Rectangle {
+                width: Style.space(6)
+                height: width
+                radius: width / 2
+                color: root.memoryColor
+                anchors.verticalCenter: parent.verticalCenter
+              }
+              Text {
+                textFormat: Text.PlainText
+                text: "MCP"
+                color: root.foreground
+                font.family: root.fontFamily
+                font.pixelSize: Style.font.caption
+              }
+            }
+          }
+        }
+
         // ---------------------------------------------------- all-time total
         PanelHero {
           width: parent.width
           visible: usage.hasUsage
           title: root.compact(root.record.totalTokens) + " tokens"
-          meta: root.record.activeDates && root.record.activeDates.length > 1
-            ? root.record.activeDates[0] + " → " + root.record.activeDates[root.record.activeDates.length - 1]
-            : (root.record.activeDays + " active days")
-          detail: root.record.totalSessions + " sessions · " + root.record.totalPrompts + " prompts"
+          meta: (root.dateRange !== "" ? root.dateRange + " · " : "")
+            + root.record.activeDays + " active days"
         }
 
-        // -------------------------------------------------------------- today
+        // ------------------------------------------------------------ tiles
+        Row {
+          width: parent.width
+          spacing: Style.space(8)
+          visible: usage.hasUsage
+
+          StatTile {
+            width: (parent.width - Style.space(16)) / 3
+            label: "Today"
+            value: root.compact(root.record.todayTotalTokens)
+            note: root.thousands(root.record.todayPrompts) + " prompts"
+          }
+          StatTile {
+            width: (parent.width - Style.space(16)) / 3
+            label: "This month"
+            value: root.compact(root.record.monthTokens)
+            note: root.budgeted
+              ? Math.round(root.pct(root.budget.used, root.budget.funded) * 100) + "% of budget"
+              : "since the 1st"
+          }
+          StatTile {
+            width: (parent.width - Style.space(16)) / 3
+            label: "Cost"
+            value: "$" + Number(root.record.totalCost || 0).toFixed(2)
+            note: "all time"
+          }
+        }
+
+        PanelSeparator {
+          width: parent.width
+          visible: usage.hasUsage
+        }
+
+        // ------------------------------------------------------------ agent
         Column {
           width: parent.width
           spacing: Style.space(6)
@@ -179,126 +361,154 @@ Panel {
 
           PanelSectionHeader {
             width: parent.width
-            text: "Today"
+            text: "Agent"
+          }
+
+          Rectangle {
+            width: parent.width
+            implicitHeight: agentBody.implicitHeight + Style.space(22)
+            radius: Style.space(10)
+            color: root.tile
+
+            Item {
+              id: agentBody
+              anchors.left: parent.left
+              anchors.right: parent.right
+              anchors.verticalCenter: parent.verticalCenter
+              anchors.leftMargin: Style.space(12)
+              anchors.rightMargin: Style.space(12)
+              implicitHeight: Math.max(agentLeft.implicitHeight, agentRight.implicitHeight)
+
+              Column {
+                id: agentLeft
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: Style.space(2)
+
+                Row {
+                  spacing: Style.space(6)
+
+                  Rectangle {
+                    width: Style.space(6)
+                    height: width
+                    radius: width / 2
+                    color: Number(root.agent.activeSessions || 0) > 0 ? root.foreground
+                      : Qt.darker(root.dim, 1.4)
+                    anchors.verticalCenter: parent.verticalCenter
+                  }
+                  Text {
+                    textFormat: Text.PlainText
+                    text: String(root.agent.agent || "lemoria")
+                    color: root.foreground
+                    font.family: root.fontFamily
+                    font.pixelSize: Style.font.body
+                    font.bold: true
+                  }
+                }
+
+                Text {
+                  textFormat: Text.PlainText
+                  // Short model name is what a person recognises; the provider
+                  // only matters when the observation disagrees with config.
+                  text: root.agent.model
+                    ? root.shortModel(root.agent.model)
+                      + (root.agent.observedModel && root.agent.observedModel !== root.agent.model
+                        ? " · obs " + root.shortModel(root.agent.observedModel)
+                        : "")
+                    : (root.agent.observedModel
+                      ? root.shortModel(root.agent.observedModel) + " · observed"
+                      : "inherits the session model")
+                  color: root.dim
+                  font.family: root.fontFamily
+                  font.pixelSize: Style.font.caption
+                }
+              }
+
+              // Two texts anchored to the right edge: a Column would
+              // left-align them and a width bound to the column loops.
+              Item {
+                id: agentRight
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                implicitWidth: Math.max(agentTokens.implicitWidth, agentToday.implicitWidth)
+                implicitHeight: agentTokens.implicitHeight + agentToday.implicitHeight
+                  + Style.space(2)
+                width: implicitWidth
+                height: implicitHeight
+
+                Text {
+                  id: agentTokens
+                  anchors.top: parent.top
+                  anchors.right: parent.right
+                  textFormat: Text.PlainText
+                  text: root.compact(root.agent.tokens) + " tokens"
+                  color: root.foreground
+                  font.family: root.fontFamily
+                  font.pixelSize: Style.font.body
+                  font.bold: true
+                }
+                Text {
+                  id: agentToday
+                  anchors.top: agentTokens.bottom
+                  anchors.topMargin: Style.space(2)
+                  anchors.right: parent.right
+                  textFormat: Text.PlainText
+                  text: Number(root.agent.todayTokens || 0) > 0
+                    ? "+" + root.compact(root.agent.todayTokens) + " today"
+                    : "no usage today"
+                  color: root.dim
+                  font.family: root.fontFamily
+                  font.pixelSize: Style.font.caption
+                }
+              }
+            }
+          }
+        }
+
+        // ----------------------------------------------------------- memory
+        Column {
+          width: parent.width
+          spacing: Style.space(6)
+          visible: usage.hasUsage
+
+          PanelSectionHeader {
+            width: parent.width
+            text: "Memory"
           }
 
           Row {
             width: parent.width
             spacing: Style.space(8)
 
+            Rectangle {
+              width: Style.space(6)
+              height: width
+              radius: width / 2
+              color: root.memoryColor
+              anchors.verticalCenter: parent.verticalCenter
+            }
             Text {
-              text: root.compact(root.record.todayTotalTokens) + " tokens"
+              textFormat: Text.PlainText
+              width: parent.width - Style.space(14)
+              text: root.memoryText()
               color: root.foreground
               font.family: root.fontFamily
-              font.pixelSize: Style.font.subtitle
+              font.pixelSize: Style.font.bodySmall
+              wrapMode: Text.WordWrap
             }
-            Text {
-              text: "· " + root.record.todaySessions + (root.record.todaySessions === 1 ? " session" : " sessions")
-                + " · " + root.record.todayPrompts + " prompts"
-              color: root.dim
-              font.family: root.fontFamily
-              font.pixelSize: Style.font.body
-              anchors.baseline: parent.children[0].baseline
-            }
-          }
-        }
-
-        PanelSeparator {
-          width: parent.width
-          visible: usage.agents.length > 0
-        }
-
-        // ------------------------------------------------------- per agent
-        //
-        // The reason this panel exists. omarchy.agents has no field for it.
-        Column {
-          width: parent.width
-          spacing: Style.space(6)
-          visible: usage.agents.length > 0
-
-          PanelSectionHeader {
-            width: parent.width
-            text: "Agents"
           }
 
           Text {
+            textFormat: Text.PlainText
             width: parent.width
-            text: usage.agentsSummary
+            visible: usage.memory.online !== true
+            text: usage.memory.key
+              ? "Run lemoria doctor --online to check it now."
+              : "Add an API key with ./install.sh to give the agent memory."
             color: root.dim
             font.family: root.fontFamily
             font.pixelSize: Style.font.caption
             wrapMode: Text.WordWrap
-          }
-
-          Row {
-            width: parent.width
-            spacing: Style.space(6)
-
-            Text { width: parent.width * 0.31; text: "agent"; color: root.dim; font.family: root.fontFamily; font.pixelSize: Style.font.caption }
-            Text { width: parent.width * 0.27; text: "model"; color: root.dim; font.family: root.fontFamily; font.pixelSize: Style.font.caption }
-            Text { width: parent.width * 0.18; text: "total"; color: root.dim; font.family: root.fontFamily; font.pixelSize: Style.font.caption; horizontalAlignment: Text.AlignRight }
-            Text { width: parent.width * 0.13; text: "today"; color: root.dim; font.family: root.fontFamily; font.pixelSize: Style.font.caption; horizontalAlignment: Text.AlignRight }
-            Text { width: parent.width * 0.03; text: ""; color: root.dim; font.family: root.fontFamily; font.pixelSize: Style.font.caption; horizontalAlignment: Text.AlignRight }
-          }
-
-          Repeater {
-            model: usage.agents
-
-            delegate: Row {
-              id: row
-              required property var modelData
-              width: column.width
-              spacing: Style.space(6)
-
-              readonly property var entry: modelData
-              readonly property string configuredModel: entry.model ? String(entry.model) : ""
-              readonly property string observedModel: entry.observedModel ? String(entry.observedModel) : ""
-              readonly property bool hasObservedModel: observedModel.length > 0
-              readonly property bool observedDiffers: hasObservedModel && observedModel !== configuredModel
-              readonly property bool active: Number(entry.activeSessions || 0) > 0
-              readonly property bool retired: !!entry.retired
-
-              Text {
-                width: row.width * 0.31
-                text: row.entry.agent + (row.retired ? " · retired" : "")
-                color: row.retired ? root.dim : root.foreground
-                font.family: root.fontFamily
-                font.pixelSize: Style.font.bodySmall
-                elide: Text.ElideRight
-              }
-              Text {
-                width: row.width * 0.27
-                text: root.shortModel(row.configuredModel)
-                  + (row.observedDiffers ? " · obs " + root.shortModel(row.observedModel) : "")
-                color: row.observedDiffers ? root.foreground : root.dim
-                font.family: root.fontFamily
-                font.pixelSize: Style.font.bodySmall
-                elide: Text.ElideRight
-              }
-              Text {
-                width: row.width * 0.18
-                text: root.compact(row.entry.tokens)
-                color: root.foreground
-                font.family: root.fontFamily
-                font.pixelSize: Style.font.bodySmall
-                horizontalAlignment: Text.AlignRight
-              }
-              Text {
-                width: row.width * 0.13
-                text: row.entry.todayTokens > 0 ? "+" + root.compact(row.entry.todayTokens) : "—"
-                color: row.entry.todayTokens > 0 ? root.dim : Qt.darker(root.dim, 1.4)
-                font.family: root.fontFamily
-                font.pixelSize: Style.font.bodySmall
-                horizontalAlignment: Text.AlignRight
-              }
-              Rectangle {
-                width: Style.space(7)
-                height: width
-                radius: width / 2
-                color: row.active ? root.foreground : Qt.darker(root.dim, 1.45)
-                anchors.verticalCenter: parent.verticalCenter
-              }
-            }
           }
         }
 
@@ -323,22 +533,32 @@ Panel {
 
               Text {
                 width: Style.space(76)
-                text: String(modelData.date || "")
+                textFormat: Text.PlainText
+                text: String(modelData.date || "").slice(5)
                 color: root.dim
                 font.family: root.fontFamily
                 font.pixelSize: Style.font.caption
               }
 
+              // A track behind the bar keeps the empty days readable instead of
+              // leaving a blank row that looks broken.
               Rectangle {
-                width: Math.max(Style.space(4), (column.width - Style.space(150))
-                                * root.pct(Number(modelData.messageCount || 0), root.recentMax))
+                width: column.width - Style.space(150)
                 height: Style.space(7)
                 radius: height / 2
-                color: root.foreground
+                color: Qt.lighter(root.surface, 1.14)
                 anchors.verticalCenter: parent.verticalCenter
+
+                Rectangle {
+                  width: parent.width * root.pct(Number(modelData.messageCount || 0), root.recentMax)
+                  height: parent.height
+                  radius: height / 2
+                  color: root.foreground
+                }
               }
 
               Text {
+                textFormat: Text.PlainText
                 text: root.compact(Number(modelData.messageCount || 0))
                 color: root.dim
                 font.family: root.fontFamily
@@ -361,6 +581,7 @@ Panel {
           }
 
           Text {
+            textFormat: Text.PlainText
             text: root.compact(root.budget.used) + " of " + root.compact(root.budget.funded) + " tokens"
               + "  ·  " + root.budget.percent + "%"
             color: root.budgetColor
@@ -376,18 +597,19 @@ Panel {
             width: parent.width
             height: Style.space(8)
             radius: height / 2
-            color: Qt.darker(root.surface, 1.0)
+            color: root.tile
 
             Rectangle {
               width: budgetTrack.width * root.pct(root.budget.used, root.budget.funded)
               height: parent.height
               radius: height / 2
               color: root.budgetColor
-              Behavior on width { NumberAnimation { duration: 180 } }
+              Behavior on width { NumberAnimation { duration: Style.duration(180) } }
             }
           }
 
           Text {
+            textFormat: Text.PlainText
             text: root.budget.status === "over"
               ? root.compact(-root.budget.remaining) + " over budget"
               : root.compact(root.budget.remaining) + " left"

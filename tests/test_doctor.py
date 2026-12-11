@@ -307,3 +307,64 @@ class TestUninstallCommand:
 
         assert remove_key_files() == [key]
         assert remove_key_files() == []
+
+
+class TestMemoryStatus:
+    def test_a_missing_cache_is_not_a_claim(self, tmp_path: Path, monkeypatch):
+        from lemoria import mcp
+
+        monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
+        monkeypatch.setattr(mcp, "KEY_PATH", tmp_path / "missing.key")
+
+        status = mcp.summarize(tmp_path)
+
+        assert status["online"] is None
+        assert status["key"] is False
+        assert status["configured"] is False
+
+    def test_the_cache_round_trips(self, tmp_path: Path, monkeypatch):
+        from lemoria import mcp
+
+        monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
+
+        mcp.write_cache(online=True, url="https://x/mcp", tools=14)
+        status = mcp.summarize(tmp_path)
+
+        assert status["online"] is True
+        assert status["tools"] == 14
+        assert status["checkedAt"]
+
+    def test_a_failed_check_keeps_the_reason(self, tmp_path: Path, monkeypatch):
+        from lemoria import mcp
+
+        monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
+
+        mcp.write_cache(online=False, url="https://x/mcp", error="HTTP 403")
+        status = mcp.summarize(tmp_path)
+
+        assert status["online"] is False
+        assert status["error"] == "HTTP 403"
+
+    def test_project_config_is_read_for_the_server_block(self, tmp_path: Path):
+        from lemoria import mcp
+
+        project = tmp_path / "repo"
+        project.mkdir()
+        (project / "opencode.json").write_text(
+            json.dumps({"mcp": {"lemoria": {"type": "remote", "url": "https://y/mcp"}}})
+        )
+
+        server = mcp.server_config(project)
+
+        assert server is not None
+        assert server["url"] == "https://y/mcp"
+
+    def test_a_corrupt_cache_is_ignored(self, tmp_path: Path, monkeypatch):
+        from lemoria import mcp
+
+        state = tmp_path / "state" / "lemoria"
+        state.mkdir(parents=True)
+        (state / "mcp-status.json").write_text("{ broken")
+        monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
+
+        assert mcp.read_cache() is None

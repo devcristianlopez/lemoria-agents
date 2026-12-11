@@ -35,17 +35,26 @@ Item {
 
   readonly property bool hasUsage: !!record && !!record.ready
   readonly property var agents: (record && Array.isArray(record.agents)) ? record.agents : []
-  readonly property int retiredAgents: {
-    var count = 0
-    for (var i = 0; i < agents.length; i++) {
-      if (agents[i] && agents[i].retired) count++
-    }
-    return count
-  }
-  readonly property string agentsSummary: agents.length + " known"
-    + (retiredAgents > 0 ? " · " + retiredAgents + " retired" : "")
-    + " · model is current/configured; obs appears only when history differs."
   readonly property var budget: (record && record.budget) ? record.budget : null
   readonly property bool budgeted: !!(budget && budget.funded)
   readonly property bool alarming: budgeted && (budget.status === "warn" || budget.status === "over")
+
+  // The panel shows one agent: the one OpenCode starts with. History from the
+  // 0.1.0 crew stays counted in every total, but it is not a running agent and
+  // does not belong in a card that answers "what am I using right now".
+  readonly property var primary: {
+    var i
+    for (i = 0; i < agents.length; i++) {
+      if (agents[i] && agents[i].primary) return agents[i]
+    }
+    var wanted = record && record.primaryAgent ? String(record.primaryAgent) : ""
+    for (i = 0; i < agents.length; i++) {
+      if (agents[i] && String(agents[i].agent) === wanted) return agents[i]
+    }
+    return null
+  }
+
+  readonly property var memory: (record && record.mcp) ? record.mcp : ({
+    configured: false, url: null, key: false, online: null, tools: null, checkedAt: null, error: ""
+  })
 }

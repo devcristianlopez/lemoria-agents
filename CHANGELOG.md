@@ -21,8 +21,11 @@ The format follows Keep a Changelog, and versions follow Semantic Versioning.
   así que su ausencia es una nota y no un fallo.
 - `lemoria uninstall`: saca el agente, las skills y `mcp.lemoria` usando el
   manifiesto, con `--panel`, `--purge`, `--dry-run` y confirmación.
-- El panel `lemoria.usage` marca como retirados los agentes con historia que ya
-  no tienen definición (los ocho de 0.1.0) sin dejar de contar sus tokens.
+- El panel `lemoria.usage` 0.3.0 muestra un solo agente —el que OpenCode inicia—
+  con su modelo, tokens del mes, hoy, costo, días activos, rango de fechas y el
+  estado de la memoria (`lemoria doctor --online` deja la última prueba en una
+  cache). Los ocho agentes de 0.1.0 ya no ocupan la tabla, pero sus tokens siguen
+  contando en los totales.
 - El instalador recuerda qué instaló en `~/.local/state/lemoria/opencode-*.manifest`
   y en cada actualización retira los agentes y skills que ya no se publican. No
   toca lo que instaló otro paquete.

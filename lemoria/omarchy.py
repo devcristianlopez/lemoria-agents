@@ -149,6 +149,20 @@ def current_default_model(cwd: Path | None = None) -> str | None:
     return model
 
 
+def current_default_agent(cwd: Path | None = None) -> str | None:
+    """The agent OpenCode starts with, else the only one configured."""
+    for name in ("LEMORIA_OPENCODE_AGENT", "OPENCODE_AGENT"):
+        value = os.environ.get(name)
+        if value:
+            return value
+    agent: str | None = None
+    for path in _opencode_config_paths(cwd):
+        configured = _read_config(path).get("default_agent")
+        if isinstance(configured, str) and configured.strip():
+            agent = configured.strip()
+    return agent
+
+
 def known_agents(cwd: Path | None = None) -> dict[str, KnownAgent]:
     """Agents known from markdown and opencode config, without requiring Lemoria DB."""
     found: dict[str, KnownAgent] = {}
@@ -396,6 +410,8 @@ def build_record(
     budget: Budget = NO_BUDGET,
     known: dict[str, KnownAgent] | None = None,
     default_model: str | None = None,
+    mcp: dict | None = None,
+    primary_agent: str | None = None,
 ) -> dict:
     """Turn a Telemetry snapshot into the panel's record.
 
@@ -404,6 +420,8 @@ def build_record(
     rather than merely by the database being readable.
     """
     has_usage = telemetry.available and (telemetry.total_sessions > 0 or telemetry.total_tokens > 0)
+    agents = _agent_entries(telemetry, known or {})
+    primary = primary_agent or next(iter(known or {}), None)
     return {
         "schemaVersion": SCHEMA_VERSION,
         "id": AGENT_ID,
@@ -462,12 +480,31 @@ def build_record(
                 # and stay counted; the panel just says it is retired instead
                 # of pretending it is a running agent.
                 "retired": _is_retired(entry.name, known or {}),
+                "primary": entry.name == primary,
             }
             for entry in sorted(
-                _agent_entries(telemetry, known or {}).values(),
-                key=lambda e: (_is_retired(e.name, known or {}), -e.tokens, e.name),
+                agents.values(),
+                key=lambda e: (
+                    e.name != primary,
+                    _is_retired(e.name, known or {}),
+                    -e.tokens,
+                    e.name,
+                ),
             )
         ],
+        "primaryAgent": primary,
+        # Memory is optional and per project. The panel only ever says what is
+        # known: whether a key exists and how the last explicit check ended.
+        "mcp": mcp
+        or {
+            "configured": False,
+            "url": None,
+            "key": False,
+            "online": None,
+            "tools": None,
+            "checkedAt": None,
+            "error": "",
+        },
         # Not part of the panel's contract: the panel ignores unknown keys, but
         # they make the record self-describing for anything else that reads it.
         "totalTokens": telemetry.total_tokens,
@@ -537,6 +574,8 @@ def validate_record(record: dict) -> list[str]:
     property rather than a visible error, so this is worth checking.
     """
     problems = []
+    if not isinstance(record.get("mcp"), dict):
+        problems.append("mcp is missing")
     numeric = (
         "todayPrompts",
         "todaySessions",

@@ -885,6 +885,42 @@ class TestOmarchyRecord:
         assert agents["orchestrator"]["model"] == "opencode/big-pickle"
         assert "opencode/big-pickle" in agents["orchestrator"]["models"]
 
+    def test_the_record_names_the_agent_the_panel_shows(self, opencode_db):
+        from lemoria.omarchy import KnownAgent
+
+        record = build_record(
+            OpenCodeTelemetry(opencode_db).read(),
+            known={"lemoria": KnownAgent("lemoria")},
+            primary_agent="lemoria",
+        )
+
+        assert record["primaryAgent"] == "lemoria"
+        first = record["agents"][0]
+        assert first["agent"] == "lemoria"
+        assert first["primary"] is True
+        assert first["retired"] is False
+
+    def test_the_record_carries_the_memory_status_verbatim(self, opencode_db):
+        status = {
+            "configured": True,
+            "url": "https://mcp.lemoria.org/mcp",
+            "key": True,
+            "online": True,
+            "tools": 14,
+            "checkedAt": "2026-12-11T19:00:00+00:00",
+            "error": "",
+        }
+
+        record = build_record(OpenCodeTelemetry(opencode_db).read(), mcp=status)
+
+        assert record["mcp"] == status
+
+    def test_validate_catches_a_missing_memory_block(self, opencode_db):
+        record = build_record(OpenCodeTelemetry(opencode_db).read())
+        del record["mcp"]
+
+        assert any("mcp" in problem for problem in validate_record(record))
+
     def test_retired_agents_keep_their_tokens_and_say_so(self, opencode_db):
         record = build_record(OpenCodeTelemetry(opencode_db).read())
         by_name = {entry["agent"]: entry for entry in record["agents"]}
@@ -1267,15 +1303,23 @@ class TestPluginInstall:
         assert "height: root.height > 0 ? root.height : implicitHeight" in widget_button
         assert "anchors.fill: parent" not in widget_button
         assert 'text: usage.hasUsage ? root.compact(root.record.totalTokens) : "0"' in panel
+        # The panel shows one agent now, so it reads the record's primary
+        # entry instead of iterating a table of live and retired agents.
         record_qml = plugin_source_dir().joinpath("Record.qml").read_text(encoding="utf-8")
-        assert "model is current/configured" in record_qml
-        assert 'agents.length + " known' in record_qml
-        assert 'text: "Agents"' in panel
-        assert "readonly property bool active: Number(entry.activeSessions || 0) > 0" in panel
-        assert "readonly property string observedModel" in panel
-        assert "readonly property bool observedDiffers" in panel
-        assert "root.shortModel(row.configuredModel)" in panel
-        assert '" · obs " + root.shortModel(row.observedModel)' in panel
+        assert "readonly property var primary" in record_qml
+        assert "readonly property var memory" in record_qml
+        assert 'text: "Agent"' in panel
+        assert 'text: "Memory"' in panel
+        assert "root.agent.tokens" in panel
+        assert "root.shortModel(root.agent.model)" in panel
+        assert "root.memoryText()" in panel
+        agent_section = panel.split(
+            "// ------------------------------------------------------------ agent"
+        )[1]
+        agent_section = agent_section.split(
+            "// ----------------------------------------------------------- memory"
+        )[0]
+        assert "Repeater" not in agent_section, "el panel muestra un agente, no una tabla"
         assert "onPressed: function(buttonCode)" in widget_button
         assert "if (buttonCode === Qt.MiddleButton) root.toggle()" in widget_button
         assert "else if (buttonCode === Qt.RightButton)" in widget_button

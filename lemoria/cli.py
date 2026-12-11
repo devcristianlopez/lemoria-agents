@@ -603,9 +603,11 @@ def budget_cmd(limit: str | None, clear: bool):
 )
 def omarchy_record(output: str | None, print_only: bool):
     """Publish opencode usage for the Lemoria-owned Omarchy widget."""
+    from . import mcp
     from .budget import Budget
     from .omarchy import (
         build_record,
+        current_default_agent,
         current_default_model,
         known_agents,
         stabilize_codex_record,
@@ -614,7 +616,14 @@ def omarchy_record(output: str | None, print_only: bool):
     from .opencode_telemetry import OpenCodeTelemetry
 
     telemetry = OpenCodeTelemetry().read()
-    record = build_record(telemetry, Budget.load(), known_agents(), current_default_model())
+    record = build_record(
+        telemetry,
+        Budget.load(),
+        known_agents(),
+        current_default_model(),
+        mcp.summarize(),
+        current_default_agent(),
+    )
     problems = validate_record(record)
     if problems:
         for problem in problems:
@@ -672,9 +681,11 @@ def omarchy_stabilize_codex():
 )
 def omarchy_install(interval: str, enable: bool):
     """Install the user-level timer that keeps the panel record fresh."""
+    from . import mcp
     from .budget import Budget
     from .omarchy import (
         build_record,
+        current_default_agent,
         current_default_model,
         install_codex_stabilizer,
         install_plugin,
@@ -707,6 +718,8 @@ def omarchy_install(interval: str, enable: bool):
             Budget.load(),
             known_agents(),
             current_default_model(),
+            mcp.summarize(),
+            current_default_agent(),
         )
     )
     click.echo(f"Wrote {destination}")

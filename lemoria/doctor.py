@@ -19,7 +19,7 @@ import urllib.request
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from . import __version__
+from . import __version__, mcp
 from .agents import _manifest_path, parse_agent
 
 OK = "ok"
@@ -27,9 +27,9 @@ WARN = "warn"
 FAIL = "fail"
 INFO = "info"
 
-CONFIG_NAMES = ("opencode.json", "opencode.jsonc")
-KEY_PATH = Path.home() / ".config" / "lemoria" / "agents.key"
-PROJECT_PATH = Path.home() / ".config" / "lemoria" / "agents.project"
+KEY_PATH = mcp.KEY_PATH
+PROJECT_PATH = mcp.PROJECT_PATH
+CONFIG_NAMES = mcp.CONFIG_NAMES
 
 
 @dataclass
@@ -71,13 +71,7 @@ def find_project_config(start: Path | None = None) -> Path | None:
     Doctor runs inside a project, and that is where memory is configured: the
     global file says who the default agent is, not which MCP this repo uses.
     """
-    current = (start or Path.cwd()).resolve()
-    for directory in (current, *current.parents):
-        for name in CONFIG_NAMES:
-            candidate = directory / name
-            if candidate.is_file():
-                return candidate
-    return None
+    return mcp.find_project_config(start)
 
 
 def _load_json(path: Path) -> tuple[dict | None, str]:
@@ -329,11 +323,14 @@ def check_online(url: str, timeout: float = 10.0) -> Check:
         with urllib.request.urlopen(request, timeout=timeout) as response:
             parsed = _sse_json(response.read().decode("utf-8", "replace"))
     except (urllib.error.URLError, OSError, ValueError) as error:
+        mcp.write_cache(online=False, url=url, error=str(error))
         return Check("memory online", FAIL, f"initialize ok, tools/list falló: {error}")
     elapsed = time.monotonic() - started
     tools = ((parsed or {}).get("result") or {}).get("tools") or []
     if not tools:
+        mcp.write_cache(online=False, url=url, error="no tools returned")
         return Check("memory online", WARN, "conecta pero no devuelve tools")
+    mcp.write_cache(online=True, url=url, tools=len(tools))
     return Check("memory online", OK, f"{len(tools)} tools en {elapsed * 1000:.0f} ms")
 
 
