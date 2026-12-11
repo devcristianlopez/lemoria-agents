@@ -154,8 +154,20 @@ lemoria budget 500M        # presupuesto mensual en tokens (opcional)
 En Omarchy, `lemoria omarchy install --interval 1min` publica el mismo dato en un
 widget propio (`lemoria.usage`), aislado del panel nativo de Claude/Codex, y se
 quita con `lemoria omarchy uninstall`. El widget muestra el total histórico, hoy,
-el mes, el costo, una fila por agente y carpeta (dos proyectos con `lemoria` son
-dos filas) con su modelo, y el estado de la memoria. El agente que
+el mes, el costo, solo los agentes que están trabajando ahora (una fila por
+agente y carpeta, con su modelo) y el estado de la memoria. Cuando no hay
+nadie activo lo dice, sin listar el histórico.
+
+Si querés un aviso sonoro cuando un agente termina un turno:
+
+```bash
+lemoria notify set ~/Downloads/hey_listen.mp3
+lemoria notify test
+```
+
+`lemoria omarchy install` deja `lemoria-notify.service` corriendo: escucha los
+`time_idle` de opencode y reproduce el clip una vez por turno terminado (los
+subagentes no suenan). `uninstall --panel` lo retira. El agente que
 está trabajando se marca con un pulso, y la memoria sale de la cache que escribe
 `lemoria doctor --online` —el instalador deja ese chequeo cada 12 horas—, así que
 el panel nunca llama a la red por su cuenta.

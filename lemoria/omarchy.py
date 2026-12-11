@@ -700,6 +700,16 @@ Unit=lemoria-usage.service
 WantedBy=timers.target
 """
 
+NOTIFY_SERVICE_UNIT = """[Unit]
+Description=Play a sound when an opencode agent finishes a turn
+
+[Service]
+Type=simple
+ExecStart={executable} notify watch
+Restart=on-failure
+RestartSec=3
+"""
+
 DOCTOR_SERVICE_UNIT = """[Unit]
 Description=Check the Lemoria MCP connection for the panel
 
@@ -754,6 +764,15 @@ def find_executable() -> str:
     if candidate.exists():
         return str(candidate)
     return sys.executable
+
+
+def install_notify_service(unit_dir: Path | None = None) -> Path:
+    """A long-running user service: the watcher cannot miss a finish while off."""
+    directory = unit_dir or default_unit_dir()
+    directory.mkdir(parents=True, exist_ok=True)
+    service = directory / "lemoria-notify.service"
+    service.write_text(NOTIFY_SERVICE_UNIT.format(executable=find_executable()), encoding="utf-8")
+    return service
 
 
 def install_doctor_timer(unit_dir: Path | None = None, interval: str = "12h") -> tuple[Path, Path]:

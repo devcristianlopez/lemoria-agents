@@ -32,6 +32,13 @@ The format follows Keep a Changelog, and versions follow Semantic Versioning.
   cuenta como activa solo si no quedó idle después del último cambio, así el
   pulso se apaga cuando el turno termina. Si hay varios proyectos trabajando a
   la vez, el aviso los nombra a todos (`lemoria + build · working now`).
+- El panel muestra solo los agentes que están trabajando ahora; si no hay
+  ninguno, lo dice. El histórico sigue en los totales y en `lemoria usage`.
+- Aviso sonoro al terminar un turno: `lemoria notify set <archivo>` copia el
+  clip a `~/.local/share/lemoria/sounds/agent-finished.mp3`, `lemoria notify
+  test` lo prueba y `lemoria omarchy install` deja `lemoria-notify.service`
+  escuchando los `time_idle` de opencode (solo sesiones raíz, una vez por
+  turno). `uninstall --panel` lo retira.
 - El panel lista una fila por agente **y carpeta**: si `lemoria` trabaja en dos
   proyectos, aparecen dos filas con su carpeta y su modelo. La telemetría agrega
   tokens, sesiones, actividad y modelo por proyecto; para no llenar la lista, se

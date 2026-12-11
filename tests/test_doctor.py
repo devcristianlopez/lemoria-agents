@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 from pathlib import Path
 
 import pytest
@@ -393,3 +394,81 @@ class TestOnlineUrl:
         monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
 
         assert doctor.online_url(None) == mcp.DEFAULT_URL
+
+
+class TestFinishedSound:
+    """The watcher turns `time_idle` into a sound and nothing else."""
+
+    def _db(self, tmp_path: Path, rows) -> Path:
+        db = tmp_path / "opencode.db"
+        conn = sqlite3.connect(db)
+        conn.execute(
+            "CREATE TABLE session_v2 (id text PRIMARY KEY, agent text, directory text,"
+            " parent_id text, time_idle integer, time_updated integer)"
+        )
+        conn.executemany(
+            "INSERT INTO session_v2 (id, agent, directory, parent_id, time_idle,"
+            " time_updated) VALUES (?,?,?,?,?,?)",
+            rows,
+        )
+        conn.commit()
+        conn.close()
+        return db
+
+    def test_it_returns_root_sessions_that_finished_after_the_cursor(self, tmp_path: Path):
+        from lemoria import notify
+
+        db = self._db(
+            tmp_path,
+            [
+                ("a", "lemoria", "/p/Lemoria", None, 500, 500),
+                ("b", "build", "/p/lemoria-agents", None, 100, 100),
+                ("c", "general", "/p/x", "a", 600, 600),
+            ],
+        )
+
+        finished = notify.finished_sessions(db, 400)
+
+        assert finished == [("lemoria", "/p/Lemoria")]
+
+    def test_subagents_do_not_ring_the_bell(self, tmp_path: Path):
+        from lemoria import notify
+
+        db = self._db(tmp_path, [("c", "general", "/p/x", "parent", 900, 900)])
+
+        assert notify.finished_sessions(db, 800) == []
+
+    def test_a_missing_database_is_silent(self, tmp_path: Path):
+        from lemoria import notify
+
+        assert notify.finished_sessions(tmp_path / "nope.db", 0) == []
+
+    def test_set_sound_copies_to_the_stable_path(self, tmp_path: Path, monkeypatch):
+        from lemoria import notify
+
+        monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
+        source = tmp_path / "clip.mp3"
+        source.write_bytes(b"ID3")
+
+        destination = notify.set_sound(source)
+
+        assert destination == tmp_path / "data" / "lemoria" / "sounds" / "agent-finished.mp3"
+        assert destination.read_bytes() == b"ID3"
+
+    def test_play_is_false_without_a_file(self, tmp_path: Path):
+        from lemoria import notify
+
+        assert notify.play(tmp_path / "missing.mp3") is False
+
+    def test_player_prefers_pipewire(self, monkeypatch):
+        from lemoria import notify
+
+        monkeypatch.setattr(
+            notify.shutil, "which", lambda name: f"/usr/bin/{name}" if name == "pw-play" else None
+        )
+
+        command = notify.player_command(Path("/tmp/x.mp3"))
+
+        assert command is not None
+        assert command[0] == "/usr/bin/pw-play"
+        assert command[-1] == "/tmp/x.mp3"

@@ -400,6 +400,44 @@ def uninstall_cmd(target_dir: Path | None, panel: bool, purge: bool, dry_run: bo
     )
 
 
+@cli.group()
+def notify():
+    """Play a sound when an agent finishes a turn."""
+
+
+@notify.command("test")
+def notify_test():
+    """Play the configured clip once."""
+    from . import notify as notify_mod
+
+    path = notify_mod.sound_path()
+    if not path.is_file():
+        raise click.ClickException(
+            f"no sound at {path}: copy one with `lemoria notify set <file.mp3>`"
+        )
+    if not notify_mod.play(path):
+        raise click.ClickException("no audio player found (pw-play, paplay, ffplay or mpv)")
+    click.echo(f"Playing {path}")
+
+
+@notify.command("set")
+@click.argument("source", type=click.Path(path_type=Path, exists=True, dir_okay=False))
+def notify_set(source: Path):
+    """Copy a clip so the service always finds it."""
+    from . import notify as notify_mod
+
+    destination = notify_mod.set_sound(source)
+    click.echo(f"Sound set: {destination}")
+
+
+@notify.command("watch")
+def notify_watch():
+    """Watch opencode for finished turns and play the clip (service mode)."""
+    from . import notify as notify_mod
+
+    notify_mod.watch()
+
+
 @cli.command("configure")
 def configure_cmd():
     """Print the Lemoria/opencode model and effort configuration workflow."""
@@ -692,6 +730,7 @@ def omarchy_install(interval: str, enable: bool):
         current_default_model,
         install_codex_stabilizer,
         install_doctor_timer,
+        install_notify_service,
         install_plugin,
         install_timer,
         known_agents,
@@ -717,6 +756,8 @@ def omarchy_install(interval: str, enable: bool):
     doctor_service, doctor_timer = install_doctor_timer()
     click.echo(f"Wrote {doctor_service}")
     click.echo(f"Wrote {doctor_timer}")
+    notify_service = install_notify_service()
+    click.echo(f"Wrote {notify_service}")
 
     # Publish once now so the panel is populated before the first tick.
     destination = write_record(
@@ -778,6 +819,7 @@ def omarchy_install(interval: str, enable: bool):
         # nothing when the timer was already stopped.
         subprocess.run(["systemctl", "--user", "stop", "lemoria-usage.timer"], check=False)
         subprocess.run(["systemctl", "--user", "stop", "lemoria-doctor.timer"], check=False)
+        subprocess.run(["systemctl", "--user", "stop", "lemoria-notify.service"], check=False)
         subprocess.run(["systemctl", "--user", "stop", "lemoria-codex-stabilize.path"], check=False)
         subprocess.run(["systemctl", "--user", "daemon-reload"], check=True)
         subprocess.run(
@@ -788,6 +830,9 @@ def omarchy_install(interval: str, enable: bool):
         )
         subprocess.run(
             ["systemctl", "--user", "enable", "--now", "lemoria-doctor.timer"], check=True
+        )
+        subprocess.run(
+            ["systemctl", "--user", "enable", "--now", "lemoria-notify.service"], check=True
         )
     except subprocess.CalledProcessError as error:
         click.echo(f"\ncould not enable the timer: {error}", err=True)
@@ -876,6 +921,7 @@ def omarchy_uninstall(keep_record: bool):
         default_unit_dir() / "lemoria-codex-stabilize.path",
         default_unit_dir() / "lemoria-doctor.service",
         default_unit_dir() / "lemoria-doctor.timer",
+        default_unit_dir() / "lemoria-notify.service",
     ]
 
     if _shutil.which("systemctl"):
@@ -893,6 +939,11 @@ def omarchy_uninstall(keep_record: bool):
         )
         subprocess.run(
             ["systemctl", "--user", "disable", "--now", "lemoria-doctor.timer"],
+            check=False,
+            capture_output=True,
+        )
+        subprocess.run(
+            ["systemctl", "--user", "disable", "--now", "lemoria-notify.service"],
             check=False,
             capture_output=True,
         )

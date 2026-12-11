@@ -118,65 +118,21 @@ Panel {
   // internal helpers stay out; their tokens still count in the totals.
   readonly property var agentRows: {
     var hidden = { "title": true, "summary": true, "compaction": true, "(none)": true, "": true }
-    var order = []
-    var groups = {}
+    var out = []
     for (var i = 0; i < usage.agents.length; i++) {
       var entry = usage.agents[i]
       if (!entry || entry.retired) continue
-      var name = String(entry.agent || "")
-      if (hidden[name]) continue
-      if (!groups[name]) { groups[name] = { all: [], recent: [] }; order.push(name) }
-      groups[name].all.push(entry)
-      if (Number(entry.activeSessions || 0) > 0 || Number(entry.todayTokens || 0) > 0) {
-        groups[name].recent.push(entry)
-      }
-    }
-    var out = []
-    for (var g = 0; g < order.length; g++) {
-      var group = groups[order[g]]
-      // Every folder worked on today (or right now) gets its own row; an agent
-      // with nothing recent collapses to its heaviest folder so the list does
-      // not turn into one row per repository ever opened.
-      if (group.recent.length > 0) out = out.concat(group.recent)
-      else out.push(group.all[0])
+      if (hidden[String(entry.agent || "")]) continue
+      // Only the ones working right now: a finished session is history, and
+      // this panel is about the current moment.
+      if (Number(entry.activeSessions || 0) <= 0) continue
+      out.push(entry)
     }
     out.sort(function(left, right) {
       if (!!left.primary !== !!right.primary) return left.primary ? -1 : 1
-      var active = Number(right.activeSessions || 0) - Number(left.activeSessions || 0)
-      if (active !== 0) return active
       return Number(right.tokens || 0) - Number(left.tokens || 0)
     })
     return out
-  }
-
-  // A session touched in the last few minutes and not marked idle is the
-  // closest thing to "working right now" the database can tell us. More than
-  // one project can be working at the same time, so this is a list.
-  readonly property var working: {
-    var out = []
-    for (var i = 0; i < root.agentRows.length; i++) {
-      if (Number(root.agentRows[i].activeSessions || 0) > 0) out.push(root.agentRows[i])
-    }
-    return out
-  }
-
-  readonly property string workingLabel: {
-    if (root.working.length === 0) return ""
-    if (root.working.length === 1) {
-      var one = root.working[0]
-      return String(one.agent)
-        + (one.project ? " (" + String(one.project) + ")" : "")
-        + " · "
-        + (one.observedModel ? root.shortModel(one.observedModel) : root.shortModel(one.model))
-        + " · working now"
-    }
-    var names = []
-    for (var i = 0; i < root.working.length && i < 3; i++) {
-      var item = root.working[i]
-      names.push(String(item.agent) + (item.project ? " (" + String(item.project) + ")" : ""))
-    }
-    var extra = root.working.length > 3 ? " +" + (root.working.length - 3) : ""
-    return names.join(" + ") + extra + " · working now"
   }
 
   // Style.duration is 0 when the user turned animations off; a 0ms infinite
@@ -377,75 +333,6 @@ Panel {
           }
         }
 
-        // --------------------------------------------------- working right now
-        Rectangle {
-          width: parent.width
-          visible: root.working.length > 0
-          implicitHeight: workingRow.implicitHeight + Style.space(16)
-          radius: Style.space(9)
-          color: Qt.lighter(root.surface, 1.14)
-
-          Row {
-            id: workingRow
-            anchors.centerIn: parent
-            spacing: Style.space(8)
-
-            Item {
-              width: Style.space(12)
-              height: Style.space(12)
-              anchors.verticalCenter: parent.verticalCenter
-
-              Rectangle {
-                width: Style.space(6)
-                height: width
-                radius: width / 2
-                anchors.centerIn: parent
-                color: root.foreground
-                SequentialAnimation on opacity {
-                  running: root.working.length > 0 && root.pulseMs > 0
-                  loops: Animation.Infinite
-                  NumberAnimation { from: 1; to: 0.3; duration: root.pulseMs / 2 }
-                  NumberAnimation { from: 0.3; to: 1; duration: root.pulseMs / 2 }
-                }
-              }
-              Rectangle {
-                width: Style.space(6)
-                height: width
-                radius: width / 2
-                anchors.centerIn: parent
-                color: "transparent"
-                border.width: 1
-                border.color: root.foreground
-                opacity: 0
-                visible: root.working.length > 0 && root.pulseMs > 0
-                SequentialAnimation on scale {
-                  running: root.working.length > 0 && root.pulseMs > 0
-                  loops: Animation.Infinite
-                  NumberAnimation { from: 1; to: 2.4; duration: root.pulseMs; easing.type: Easing.OutCubic }
-                }
-                SequentialAnimation on opacity {
-                  running: root.working.length > 0 && root.pulseMs > 0
-                  loops: Animation.Infinite
-                  NumberAnimation { from: 0.7; to: 0; duration: root.pulseMs; easing.type: Easing.OutCubic }
-                }
-              }
-            }
-
-            Text {
-              textFormat: Text.PlainText
-              anchors.verticalCenter: parent.verticalCenter
-              text: root.workingLabel
-              // A width bound to the Row would loop; the column's width is
-              // known, and long labels wrap instead of pushing the card.
-              width: column.width - Style.space(48)
-              wrapMode: Text.WordWrap
-              color: root.foreground
-              font.family: root.fontFamily
-              font.pixelSize: Style.font.bodySmall
-            }
-          }
-        }
-
         // ---------------------------------------------------- all-time total
         PanelHero {
           width: parent.width
@@ -497,6 +384,16 @@ Panel {
           PanelSectionHeader {
             width: parent.width
             text: "Agents"
+          }
+
+          Text {
+            width: parent.width
+            visible: root.agentRows.length === 0
+            textFormat: Text.PlainText
+            text: "No agent working right now."
+            color: root.dim
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.caption
           }
 
           Repeater {
