@@ -1,84 +1,61 @@
 # Arquitectura
 
-Lemoria son dos sistemas separados que se hablan por HTTP. Este repositorio es el
-lado cliente: definiciones de agentes, skills, instalador y telemetría. La
-memoria, la búsqueda y la persistencia son de la plataforma.
+Lemoria Agents es el lado cliente: definiciones de agentes y skills en markdown,
+un instalador shell, un CLI en Python y la telemetría local de OpenCode. No
+contiene servidores, bases de datos ni migraciones. El detalle del método de
+trabajo está en [SDD.md](SDD.md); el alcance, en [PRD.md](PRD.md).
 
-## Dos sistemas
+## Componentes
 
 ```mermaid
 graph TB
-  subgraph DEV["Máquina del desarrollador"]
-    U[Usuario] --> OC[OpenCode]
-    subgraph AG["Lemoria Agents (este repo)"]
-      OA[orchestrator]
-      SA[7 subagentes]
-      SK[8 skills]
-      CLI[CLI lemoria]
-      TEL[opencode_telemetry]
-      OM[omarchy]
-    end
-    OC --> OA
-    OA --> SA
-    OC --> SK
-    OC -->|MCP remote| MCP
-    TEL -->|solo lectura| OCDB[(opencode.db)]
-    OM --> PANEL[Panel Omarchy]
-    CLI --> TEL
-    CLI --> OM
-    KEY["~/.config/lemoria/agents.key"] -.->|Bearer| MCP
+  subgraph REPO["lemoria-agents (este repo)"]
+    MD[".opencode/agents/*.md<br/>8 definiciones"]
+    SK[".opencode/skills/*<br/>8 skills"]
+    INSTALL["install.sh<br/>8 pasos"]
+    LIB["installer/lib.sh<br/>decisiones testeables"]
+    CLI["lemoria/cli.py<br/>Click"]
+    AG["lemoria/agents.py"]
+    TEL["lemoria/opencode_telemetry.py"]
+    OM["lemoria/omarchy.py"]
+    BUD["lemoria/budget.py"]
+    CFG["lemoria/config.py"]
+    BUILD["setup.py + MANIFEST.in<br/>bundle de .opencode/"]
   end
 
-  subgraph PLAT["Plataforma Lemoria"]
-    MCP["MCP · mcp.lemoria.org/mcp"]
-    API["REST · api.lemoria.org"]
-    STORE[("Almacenamiento<br/>y búsqueda vectorial")]
-    WEB["platform.lemoria.org"]
-    MCP --> API
-    API --> STORE
-    WEB --> API
-  end
+  DEV["~/.config/opencode/"]
+  OC["OpenCode"]
+  OCDB[("opencode.db")]
+
+  INSTALL --> LIB
+  INSTALL --> CLI
+  INSTALL -->|copia| DEV
+  BUILD -->|package-data| PKG["wheel lemoria-agents"]
+  PKG -->|install-agents| DEV
+  MD --> BUILD
+  SK --> BUILD
+  DEV --> OC
+  CLI --> AG
+  CLI --> TEL
+  CLI --> OM
+  CLI --> BUD
+  AG -->|lee y edita| MD
+  AG --> CFG
+  TEL -->|mode=ro| OCDB
+  OM -->|usage.json| PANEL["Plugin Omarchy<br/>lemoria.usage"]
+  BUD --> OM
 ```
-
-Los agentes no abren conexiones a la base de la plataforma. Todo pasa por el MCP,
-que autentica con la API key y resuelve el proyecto con `X-Lemoria-Project-Id`.
-
-## Flujo de una memoria
-
-```mermaid
-sequenceDiagram
-  participant A as Agente
-  participant O as OpenCode
-  participant M as MCP
-  participant P as Plataforma
-  A->>O: memory_context(task)
-  O->>M: tools/call (Bearer key)
-  M->>P: consulta contextual
-  P-->>M: decisiones, restricciones, hechos
-  M-->>O: contexto acotado
-  O-->>A: contexto para la tarea
-  A->>O: memory_decide(...)
-  O->>M: tools/call
-  M->>P: crea decisión proposed
-  P-->>M: id
-  M-->>A: id para trazabilidad
-```
-
-El agente nunca aprueba una decisión. `memory_decide` con `status="accepted"`
-falla; la aprobación ocurre en `platform.lemoria.org`.
-
-## Componentes de este repo
 
 | Archivo | Responsabilidad |
 |---|---|
-| `lemoria/agents.py` | Parsea y valida `.opencode/agents/*.md`; edita `model` en el frontmatter sin re-serializar |
-| `lemoria/cli.py` | Comandos `agent`, `usage`, `budget`, `omarchy`, `configure` |
+| `lemoria/cli.py` | Grupo Click con `agent`, `install-agents`, `configure`, `usage`, `budget` y `omarchy` |
+| `lemoria/agents.py` | Parsea y valida `.opencode/agents/*.md`; edita `model` en el frontmatter sin re-serializar; despliega el bundle |
 | `lemoria/opencode_telemetry.py` | Lee `opencode.db` en solo lectura y agrega sesiones, tokens y costo |
-| `lemoria/omarchy.py` | Publica el record privado e instala el plugin `lemoria.usage` y su timer |
-| `lemoria/budget.py` | Presupuesto mensual en tokens |
+| `lemoria/omarchy.py` | Escribe el record privado e instala el plugin `lemoria.usage` y su timer |
+| `lemoria/budget.py` | Presupuesto mensual en tokens, con formato `500M` |
 | `lemoria/config.py` | Rutas de configuración y del `opencode.db` |
-| `installer/lib.sh` | Decisiones del instalador separadas para poder testearlas |
-| `install.sh` | Orquesta los 8 pasos de instalación |
+| `installer/lib.sh` | Decisiones del instalador, separadas para poder testearlas |
+| `install.sh` | Orquesta los 8 pasos y llama a `lib.sh` |
 
 ### Los `.md` son la fuente de verdad
 
@@ -95,20 +72,44 @@ flowchart LR
   CLI["lemoria agent model"] -->|edita frontmatter| MD
 ```
 
-### Telemetría
+### Empaquetado
 
-`opencode_telemetry.py` abre `opencode.db` con `mode=ro` y `query_only`. Detecta
-columnas por feature detection: si opencode cambia el esquema, el reporte se
-degrada con un motivo legible en vez de explotar. El panel de Omarchy consume un
-JSON atómico en `~/.local/state/lemoria/omarchy/usage.json`; no toca el directorio
-nativo de `omarchy.agents`.
+`setup.py` engancha `build_py` y copia `.opencode/agents` y
+`.opencode/skills` a `lemoria/bundled/` al construir el wheel. `MANIFEST.in`
+hace lo mismo para el sdist. Así el mismo archivo que OpenCode lee en el checkout
+es el que viaja en el paquete, y `lemoria install-agents` no necesita el repo.
+Si `.opencode/` falta, el build falla en vez de publicar un wheel vacío.
 
-## Qué NO vive acá
+### Instalador
 
-- La API de memoria y su almacenamiento.
-- El esquema de proyectos, decisiones y planes: lo define la plataforma.
-- La aprobación de decisiones: es humana y ocurre en la web.
-- El contenido de la memoria: se consulta por MCP, no se replica en el repo.
+`install.sh` ejecuta 8 pasos y delega cada decisión no trivial en
+`installer/lib.sh`: detectar Python, elegir el modo, copiar definiciones,
+instalar el CLI con la cadena `uv` → venv → `pip` (PEP 668), conectar el MCP si
+hay key, detectar Omarchy y verificar `lemoria --version`. `tests/test_installer.py`
+ejercita esas funciones sin ejecutar el instalador completo.
 
-Este repo se puede borrar después de instalar sin perder memoria. Lo único que
-queda fuera de la plataforma es la configuración local de OpenCode y la key.
+## Pipeline de telemetría
+
+```mermaid
+flowchart LR
+  SQLITE[("opencode.db")] -->|"mode=ro<br/>query_only"| READ["opencode_telemetry.read()"]
+  READ -->|feature detection| AGG["Agregados por modelo<br/>y por agente"]
+  AGG --> USAGE["lemoria usage / agent status"]
+  AGG --> REC["omarchy record<br/>usage.json atómico"]
+  BUD["budget.py<br/>límite mensual"] --> REC
+  REC --> PANEL["Widget lemoria.usage"]
+```
+
+`opencode_telemetry.py` abre la base con `mode=ro` y `query_only`, de modo que
+nunca bloquea ni modifica una sesión activa. Detecta columnas por feature
+detection: si OpenCode cambia el esquema, el reporte se degrada con un motivo
+legible en vez de explotar. El record se escribe de forma atómica en
+`~/.local/state/lemoria/omarchy/usage.json` y el panel solo lee ese archivo; no
+toca el directorio nativo de `omarchy.agents`.
+
+## Dependencia externa
+
+La memoria persistente no es parte de este repo: es un MCP remoto que se conecta
+opcionalmente con una API key (`https://mcp.lemoria.org/mcp`, docs en
+`https://api.lemoria.org/docs`). Sin esa conexión los agentes funcionan igual,
+solo no recuerdan nada entre sesiones.

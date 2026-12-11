@@ -55,10 +55,9 @@ entorno limpio.
 
 ### MCP y documentación
 
-- [ ] Un agente ejecuta `memory_context`, `memory_store` y `memory_search` contra
-  el MCP real en una prueba end-to-end. Verificado a mano contra `mcp.lemoria.org`;
-  falta automatizarlo.
-- [ ] `memory_decide(status="accepted")` falla y queda cubierto por un test.
+- [ ] Un agente consulta y guarda contra el MCP real en una prueba end-to-end.
+  Verificado a mano contra `mcp.lemoria.org`; falta automatizarlo.
+- [ ] El MCP rechaza una decisión autoaprobada y queda cubierto por un test.
   Verificado a mano; el test automatizado vive en la plataforma, no acá.
 - [x] README, INSTALL, SECURITY, ARCHITECTURE, PRD, SDD y AGENT-MANAGEMENT
   describen el comportamiento real del release.

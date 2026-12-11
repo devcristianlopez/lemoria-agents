@@ -1,82 +1,73 @@
-# Spec Driven Development
+# Flujo de trabajo del orquestador
 
-SDD en Lemoria es un ciclo de 11 pasos que el orquestador ejecuta y registra en
-la memoria de la plataforma. No es un slash command ni una máquina de estados con
-tabla propia: el plan es una memoria `procedural`.
+El agente `orchestrator` es el único `primary`: recibe la tarea, la convierte en
+un plan con criterio de aceptación y delega cada parte al subagente que
+corresponde. Los subagentes no re-planifican; ejecutan su tarea y devuelven el
+resultado.
 
-## Los 11 pasos
+El ciclo son 11 pasos agrupados en ocho fases: discovery → plan → implement →
+test → review → commit → docs → cierre. No es un slash command ni una máquina de
+estados: es el método con el que el orquestador trabaja.
 
-| # | Paso | Artefacto | Tool |
+## Las fases
+
+| Fase | Paso | Qué produce | Quién |
 |---|---|---|---|
-| 1 | **Recall** | Contexto de decisiones, restricciones y hechos | `memory_context`, `memory_project_brief` |
-| 2 | **Discovery** | Solo las preguntas que el contexto no responde | — |
-| 3 | **Decisiones** | Una decisión por alternativa, con rationale | `memory_decide` |
-| 4 | **Plan INVEST** | UNA memoria `procedural` con `structured_data.tasks` | `memory_store` |
-| 5 | **Implement** | Cambios de código delegados por tarea | subagentes |
-| 6 | **Test** | Suite y verificación del cambio | `testing-agent` |
-| 7 | **Review** | Hallazgos contra el plan y el PRD | `review-agent` |
-| 8 | **Commit** | Conventional commit + `Lemoria: <memory-id>` | `github-agent` |
-| 9 | **Document** | Docs actualizadas en el mismo cambio | `documentation-agent` |
-| 10 | **Consolidate** | Plan actualizado + evento del ciclo | `memory_update`, `memory_store` |
-| 11 | **Closing checklist** | Verificación de que nada quedó sin registrar | orquestador |
+| Discovery | 1. **Entender** | La pregunta correcta: qué existe, qué falta | `orchestrator` |
+| Discovery | 2. **Preguntar** | Solo las preguntas cuya respuesta no está en el repo | `orchestrator` |
+| Plan | 3. **Decidir** | Cada alternativa evaluada, con rationale y elección | `orchestrator` |
+| Plan | 4. **Planificar** | Tareas con criterio de aceptación explícito | `orchestrator` |
+| Implement | 5. **Implementar** | Cambios de código, una tarea a la vez | subagentes |
+| Test | 6. **Testear** | Suite y verificación del cambio | `testing-agent` |
+| Review | 7. **Revisar** | Hallazgos contra el plan y el PRD | `review-agent` |
+| Commit | 8. **Commitear** | Conventional commit con el alcance real | `github-agent` |
+| Docs | 9. **Documentar** | Docs actualizadas en el mismo cambio | `documentation-agent` |
+| Cierre | 10. **Consolidar** | Plan actualizado y estado final de cada tarea | `orchestrator` |
+| Cierre | 11. **Checklist** | Nada queda sin test, doc ni commit | `orchestrator` |
 
-## El artefacto de plan
+## El plan
 
-El plan es **una sola** memoria `procedural`:
+El plan es un artefacto explícito antes de tocar código: título, objetivo,
+restricciones y una lista de tareas. Cada tarea declara qué la cierra.
 
-```json
-{
-  "type": "procedural",
-  "title": "Plan: <feature>",
-  "content": "Objetivo, contexto y restricciones del ciclo.",
-  "structured_data": {
-    "tasks": [
-      {"title": "...", "status": "pending", "acceptance": "..."},
-      {"title": "...", "status": "pending", "acceptance": "..."}
-    ]
-  }
-}
-```
+| Campo | Contenido |
+|---|---|
+| `title` | `Plan: <feature>` |
+| `content` | Objetivo, contexto y restricciones del ciclo |
+| `tasks[].title` | Qué hay que hacer |
+| `tasks[].status` | `pending` → `in_progress` → `done` |
+| `tasks[].acceptance` | Cómo se verifica que está hecha |
 
-Las tareas se actualizan con `memory_update` sobre esa misma memoria, no creando
-una nueva por tarea. Al cerrar, todas deben quedar en `done` o con un motivo
-explícito.
+Al cerrar, todas las tareas deben quedar en `done` o con un motivo explícito.
+El plan no se reescribe desde cero en cada paso: se actualiza.
 
-## Reglas de memoria
+## Reglas del ciclo
 
-1. **Recall antes de preguntar.** Si `memory_context` ya trae la respuesta, no se
-   vuelve a preguntar al usuario.
-2. **Decidir antes de implementar.** Cada decisión significativa va con
-   `memory_decide`; entra como `proposed` y la aprueba una persona.
-3. **Sin autoaprobación.** `memory_decide(status="accepted")` falla. No se
-   reintenta con otro estado para forzarla.
-4. **Hechos verificables.** `semantic` es para lo comprobado; `episodic` para lo
-   que pasó; `procedural` para cómo se hace; `decision` para lo elegido.
-5. **Pocas memorias, alto valor.** No se guardan transcripciones ni reasoning
-   temporal.
-6. **Trazabilidad.** El commit referencia la memoria del plan con
-   `Lemoria: <memory-id>`.
+1. **Entender antes de preguntar.** Si la respuesta está en el repo, se lee; al
+   usuario solo se le pregunta lo que falta.
+2. **Decidir antes de implementar.** Una decisión significativa no se descubre a
+   mitad de la implementación.
+3. **Una tarea, un subagente.** Cada tarea se delega con contexto acotado: lo que
+   necesita, no todo el repo.
+4. **Nada se cierra sin test.** El cambio incluye la verificación que lo respalda.
+5. **Revisión contra el plan.** `review-agent` compara el resultado con el plan y
+   el PRD, no con una idea general de calidad.
+6. **Commit con alcance real.** Convencional, atómico, sin archivos ajenos al
+   cambio.
+7. **Docs en el mismo cambio.** Si el comportamiento cambió, la doc cambió en el
+   mismo commit.
+8. **Cierre con checklist.** El ciclo termina cuando el checklist está completo,
+   no cuando el código compila.
 
-## Qué se persiste
+## Qué no se hace
 
-- El plan y su estado por tarea.
-- Las decisiones con alternativas y rationale.
-- Restricciones y procedimientos reutilizables.
-- Un evento episódico al cerrar el ciclo.
+- Guardar transcripciones del ciclo ni reasoning intermedio.
+- Crear una tarea por cada archivo tocado.
+- Delegar sin criterio de aceptación.
+- Cerrar con tests rojos o con tareas en `pending` sin motivo.
 
-## Qué no se persiste
+## Memoria opcional
 
-- Saludos, reasoning intermedio o borradores descartados.
-- Secretos, tokens, claves o datos personales.
-- Contenido que ya vive en el repo (código, docs): se enlaza, no se duplica.
-- Una memoria por cada paso del flujo.
-
-## Retomar tras perder contexto
-
-```text
-memory_search("plan <feature>")
-```
-
-Eso devuelve la memoria del plan. `memory_history` muestra qué cambió y
-`memory_project_brief` da el estado reciente del proyecto. El contexto se
-reconstruye desde la plataforma, no desde la sesión anterior.
+Si el MCP de Lemoria está conectado, el plan y las decisiones se guardan allá y
+se recuperan al retomar la tarea en otra sesión o máquina. Sin MCP, el flujo es
+el mismo y el contexto vive solo en la sesión de OpenCode.

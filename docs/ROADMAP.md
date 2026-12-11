@@ -2,44 +2,44 @@
 
 ## Estado actual
 
-- [x] La memoria se separó a la plataforma Lemoria (API REST + MCP remoto).
-- [x] Los 8 agentes y las 8 skills consumen las tools `memory_*`.
-- [x] El instalador conecta el MCP y guarda la key en `~/.config/lemoria/agents.key`.
-- [x] El CLI quedó acotado a agentes y telemetría.
+- [x] 8 agentes (1 primary + 7 subagentes) y 8 skills versionados en `.opencode/`.
+- [x] Agentes y skills viajan en el wheel como package-data; `lemoria install-agents`
+  instala sin clonar.
+- [x] Instalador de 8 pasos con modos global y proyecto y cadena `uv` → venv → `pip`.
+- [x] CLI acotado a agentes, telemetría, presupuesto y panel de Omarchy.
+- [x] 166 tests en verde (CI 3.11–3.14).
+- [x] CI con `ruff check`, `ruff format --check`, `shellcheck` y cobertura con gate en 75%.
 - [x] La documentación y el landing describen solo este repo.
-- [x] 159 tests en verde (CI 3.11–3.13; 3.14 verificado localmente).
 
 ## Próximos pasos
 
-- [ ] Publicar `lemoria-agents` 0.1.0 en PyPI.
-- [ ] Empaquetar agentes y skills como package-data para instalar sin clonar.
-- [ ] Renombrar el repositorio a `lemoria-agents` y actualizar URLs.
-- [ ] CI con `ruff check`, `ruff format --check`, `shellcheck` y cobertura con gate.
-- [ ] Prueba de instalación end-to-end en un contenedor limpio.
+- [ ] Publicar `lemoria-agents` 0.1.0 en PyPI (falta el trusted publisher y el primer tag).
+- [ ] `./install.sh` verificado en una instalación limpia de Debian (Arch ya está).
+- [ ] Prueba end-to-end opcional del MCP contra la plataforma real de Lemoria.
+- [ ] Release automatizado por tag: build sdist/wheel → PyPI → GitHub Release.
 - [ ] Agregar agentes para dominios nuevos solo si una skill no alcanza.
 
 ## Lo que ya no aplica
 
-- Memoria local, servidor propio y esquema en este repo: son de la plataforma.
+- Memoria local, servidor propio, esquema o migraciones en este repo: son de la
+  plataforma Lemoria.
 - Todo lo que dependía de una memoria local —comandos de proyecto, conversación,
   flujo, tarea, decisión, spec, error, contexto y el vault de notas— fue eliminado
   junto con la capa de memoria.
-- Instalar infraestructura desde `install.sh`: el instalador solo conecta el MCP.
+- Instalar infraestructura desde `install.sh`: el instalador solo despliega
+  archivos y, si hay key, conecta el MCP.
 
 ## Prioridad
 
-1. Empaquetar agentes y skills en el wheel: sin eso, instalar sigue exigiendo
-   clonar y la promesa de `pip install` no se cumple.
-2. Release automático a PyPI y verificación en un contenedor limpio.
-3. CI con matriz 3.11–3.14, `ruff`, formato, `shellcheck` y cobertura con gate.
-4. Documentación operativa alineada al release.
-5. Renombrar el repositorio y actualizar URLs solo cuando el paquete ya se
-   distribuya con el nombre nuevo.
+1. Release a PyPI y verificación del wheel en un entorno limpio.
+2. Instalación end-to-end en Debian.
+3. Documentación operativa alineada al release.
+4. Agentes nuevos solo con evidencia de que una skill no alcanza.
 
 ## No objetivos de 1.0
 
-- Volver a tener memoria local en este repo.
-- Reemplazar la plataforma o duplicar su API.
+- Volver a tener memoria, base de datos o servidor en este repo.
+- Duplicar la plataforma Lemoria o su API.
 - Un agente nuevo por cada tecnología: primero se evalúa si una skill alcanza.
 
 ## Criterio de avance

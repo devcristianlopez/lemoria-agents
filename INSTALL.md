@@ -1,7 +1,11 @@
 # Instalación de Lemoria Agents
 
-Este repo instala los agentes y el MCP que consumen la memoria de Lemoria. No
-instala la memoria: la plataforma ya está en `https://api.lemoria.org`.
+Este repo instala agentes, skills, el CLI `lemoria` y la telemetría. No instala
+ningún servidor ni base de datos: las definiciones son archivos markdown.
+
+La memoria persistente es opcional: si la querés, se conecta el MCP de Lemoria
+con una API key y el plan y las decisiones se guardan allá. Sin key, el paquete
+funciona igual.
 
 ## Requisitos
 
@@ -10,7 +14,7 @@ instala la memoria: la plataforma ya está en `https://api.lemoria.org`.
 | Python 3.11+ | CLI `lemoria` | `python3 --version` |
 | OpenCode | Ejecutar agentes | `opencode --version` |
 | `uv` (recomendado) | Instalar el CLI aislado | `uv --version` |
-| API key `lmk_...` | Autenticar el MCP | [platform.lemoria.org](https://platform.lemoria.org) |
+| API key `lmk_...` (opcional) | Conectar el MCP de Lemoria | [platform.lemoria.org](https://platform.lemoria.org) |
 
 `pip` y un venv sirven como alternativa a `uv`. `gh` es opcional: sin GitHub CLI,
 el agente usa `git` a mano. No hace falta servidor de memoria local.
@@ -27,10 +31,10 @@ cd lemoria-agents
 
 | Paso | Acción |
 |---|---|
-| 1 | Verifica Python, `git` y `gh` (opcional). La memoria es el MCP remoto |
+| 1 | Verifica Python, `git` y `gh` (opcional) |
 | 2 | Instala el comando `lemoria` con `uv` → venv → `pip` |
 | 3 | Copia agentes y skills, según el modo elegido |
-| 4 | Pide la API key, la escribe en `~/.config/lemoria/agents.key` (`0600`) y conecta el MCP |
+| 4 | Si querés memoria: pide la API key, la escribe en `~/.config/lemoria/agents.key` (`0600`) y conecta el MCP |
 | 5 | Ofrece Context7 (opcional, requiere Node.js) |
 | 6 | Detecta Omarchy y `opencode.db`; valida los `.md` con `lemoria agent sync`; ofrece el panel |
 | 7 | Verifica `lemoria --version` |
@@ -62,9 +66,10 @@ default, lo respeta y avisa.
 
 ## Qué pide y qué escribe
 
-Pide una vez la `LEMORIA_API_KEY` (`lmk_...`); también se acepta por variable de
-entorno. `LEMORIA_PROJECT_ID` es opcional: si se omite, la key usa su proyecto
-default. Escribe:
+Si elegís conectar la memoria, pide una vez la `LEMORIA_API_KEY` (`lmk_...`);
+también se acepta por variable de entorno. Es opcional: podés saltearlo y los
+agentes quedan instalados sin MCP. `LEMORIA_PROJECT_ID` es opcional: si se omite,
+la key usa su proyecto default. Escribe:
 
 ```text
 ~/.config/lemoria/agents.key        0600, solo la key
@@ -75,7 +80,7 @@ default. Escribe:
 
 La key no se versiona ni se copia al proyecto.
 
-## Configurar el MCP a mano
+## Configurar el MCP a mano (solo si querés memoria)
 
 Si saltaste el paso de la key o querés revisarlo, la entrada del MCP en
 `opencode.json` (o `opencode.jsonc`) es:
@@ -131,8 +136,9 @@ opencode
 ```
 
 Con el orquestador como default, describí la feature en el prompt. El agente
-recupera contexto, registra decisiones, arma el plan y delega. No hay slash
-commands ni proyecto que crear a mano.
+hace las preguntas que faltan, arma el plan y delega; si conectaste el MCP,
+además guarda el plan y las decisiones en Lemoria. No hay slash commands ni
+proyecto que crear a mano.
 
 ## Panel de Omarchy
 
@@ -178,14 +184,14 @@ uv tool uninstall lemoria-agents   # 'lemoria' si venís de 0.3.0
 rm -f ~/.config/lemoria/agents.key ~/.config/lemoria/agents.project
 ```
 
-Después, reiniciá OpenCode. La memoria del proyecto sigue en la plataforma hasta
-que la borres desde ahí.
+Después, reiniciá OpenCode. Si tenías el MCP conectado, el contenido guardado en
+Lemoria sigue en la plataforma hasta que lo borres desde ahí.
 
 ## Troubleshooting
 
-**No hay API key o el MCP responde 401.** Verificá que
-`~/.config/lemoria/agents.key` exista, tenga la key completa y permisos `0600`:
-`chmod 600 ~/.config/lemoria/agents.key`. Rotá la key en la plataforma y
+**No hay API key o el MCP responde 401 (solo si conectaste memoria).** Verificá
+que `~/.config/lemoria/agents.key` exista, tenga la key completa y permisos
+`0600`: `chmod 600 ~/.config/lemoria/agents.key`. Rotá la key en la plataforma y
 reemplazá el archivo.
 
 **El MCP no aparece en OpenCode.** Revisá que `opencode.json` tenga la entrada

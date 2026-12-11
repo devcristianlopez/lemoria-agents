@@ -5,19 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#060b13">
   <meta name="color-scheme" content="dark">
-  <title>Lemoria Agents — Agentes OpenCode con memoria compartida</title>
-  <meta name="description" content="Ocho agentes de OpenCode, ocho skills y el MCP de Lemoria. Instalás una vez y cualquier proyecto hereda la memoria compartida: decisiones, restricciones y experiencia.">
+  <title>Lemoria Agents — Ocho agentes y ocho skills para OpenCode</title>
+  <meta name="description" content="Ocho agentes de OpenCode, ocho skills y un instalador. Roles acotados, delegación con contexto mínimo y telemetría local. Sin infraestructura.">
   <meta name="application-name" content="Lemoria Agents">
   <link rel="canonical" href="https://agents.lemoria.org/">
-  <meta property="og:title" content="Lemoria Agents — Agentes OpenCode con memoria compartida">
-  <meta property="og:description" content="Ocho agentes, ocho skills y el MCP de Lemoria. Sin PostgreSQL, sin Docker, sin servidores.">
+  <meta property="og:title" content="Lemoria Agents — Ocho agentes y ocho skills para OpenCode">
+  <meta property="og:description" content="Ocho agentes, ocho skills y un instalador. Sin PostgreSQL, sin Docker, sin servidores.">
   <meta property="og:url" content="https://agents.lemoria.org/">
   <meta property="og:site_name" content="Lemoria Agents">
   <meta property="og:locale" content="es_ES">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://agents.lemoria.org/assets/icon-512.png">
-  <meta name="twitter:title" content="Lemoria Agents — Agentes OpenCode con memoria compartida">
-  <meta name="twitter:description" content="Ocho agentes, ocho skills y el MCP de Lemoria. Sin PostgreSQL, sin Docker, sin servidores.">
+  <meta name="twitter:title" content="Lemoria Agents — Ocho agentes y ocho skills para OpenCode">
+  <meta name="twitter:description" content="Ocho agentes, ocho skills y un instalador. Sin PostgreSQL, sin Docker, sin servidores.">
   <meta name="twitter:image" content="https://agents.lemoria.org/assets/icon-512.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
@@ -490,38 +490,6 @@
     .price-card li::before { content: "—"; color: var(--dim); margin-right: 8px; }
     .pricing-note { margin: 18px 0 0; color: var(--dim); font-family: var(--mono); font-size: 11px; text-align: center; }
 
-    /* ── Quote ───────────────────────────────────────────────────── */
-    .quote-section blockquote {
-      max-width: 860px;
-      margin: 0 auto;
-      padding: 0;
-      text-align: center;
-      font-size: clamp(1.5rem, 3vw, 2.2rem);
-      font-weight: 700;
-      letter-spacing: -.03em;
-      line-height: 1.25;
-      color: var(--text);
-    }
-    .quote-section cite { display: block; margin-top: 18px; color: var(--dim); font-family: var(--mono); font-size: 11px; font-style: normal; letter-spacing: .1em; text-transform: uppercase; }
-
-    /* ── FAQ ─────────────────────────────────────────────────────── */
-    .faq-wrap { max-width: 860px; }
-    .faq details { padding: 20px 0; border-bottom: 1px solid var(--line); }
-    .faq summary {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 18px;
-      list-style: none;
-      cursor: pointer;
-      font-size: 14.5px;
-      font-weight: 600;
-    }
-    .faq summary::-webkit-details-marker { display: none; }
-    .faq summary::after { content: "+"; color: var(--dim); font-family: var(--mono); font-size: 18px; line-height: 1; }
-    .faq details[open] summary::after { content: "–"; }
-    .faq p { margin: 12px 0 0; color: var(--muted); font-size: 13.5px; line-height: 1.75; }
-
     /* ── CTA band ────────────────────────────────────────────────── */
     .cta-band {
       position: relative;
@@ -604,10 +572,11 @@
     }
   </style>
 </head>
+
 <body>
   <div class="announce">
     <span class="announce-dot" aria-hidden="true"></span>
-    <span data-i18n="announce.text">Lemoria Agents 0.1.0 · memoria compartida vía MCP</span>
+    <span data-i18n="announce.text">Lemoria Agents 0.1.0 · ocho agentes y ocho skills para OpenCode</span>
     <a href="#start" aria-label="Instalación">→</a>
   </div>
 
@@ -621,7 +590,7 @@
       <nav class="nav-links" aria-label="Principal">
         <a href="#features" data-i18n="nav.features">Qué incluye</a>
         <a href="#agents" data-i18n="nav.agents">Agentes</a>
-        <a href="#sdd" data-i18n="nav.sdd">SDD</a>
+        <a href="#flow" data-i18n="nav.flow">Flujo</a>
         <a href="#telemetry" data-i18n="nav.telemetry">Telemetría</a>
         <a href="#start" data-i18n="nav.install">Instalación</a>
       </nav>
@@ -639,12 +608,12 @@
     <section class="hero" id="hero">
       <div class="wrap hero-grid">
         <div class="hero-copy">
-          <span class="hero-badge"><i aria-hidden="true"></i><span data-i18n="hero.badge">OpenCode · memoria MCP</span></span>
+          <span class="hero-badge"><i aria-hidden="true"></i><span data-i18n="hero.badge">OpenCode · 8 agentes + 8 skills</span></span>
           <h1>
-            <span data-i18n="hero.title1">Agentes que recuerdan.</span><br>
-            <span class="gradient-text" data-i18n="hero.title2">Sin infraestructura.</span>
+            <span data-i18n="hero.title1">Agentes con roles.</span><br>
+            <span class="gradient-text" data-i18n="hero.title2">Un solo instalador.</span>
           </h1>
-          <p class="hero-lede" data-i18n="hero.lede">Ocho agentes de OpenCode, ocho skills y el MCP de Lemoria. Instalás una vez y cualquier proyecto hereda la memoria compartida: decisiones, restricciones y experiencia.</p>
+          <p class="hero-lede" data-i18n="hero.lede">Ocho agentes de OpenCode, ocho skills y un instalador. El orquestador delega en implementación, frontend, base de datos, tests, review, GitHub y documentación, cada uno con el contexto que necesita.</p>
           <div class="cta-row">
             <a class="btn btn-primary" href="#start">
               <span data-i18n="hero.cta.install">Instalar en un minuto</span>
@@ -655,8 +624,8 @@
           <ul class="hero-meta">
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg><span data-i18n="hero.meta.agents">8 agentes</span></li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg><span data-i18n="hero.meta.skills">8 skills</span></li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg><span data-i18n="hero.meta.tools">13 tools MCP</span></li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg><span data-i18n="hero.meta.infra">0 servidores</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg><span data-i18n="hero.meta.tests">166 tests</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg><span data-i18n="hero.meta.infra">0 servicios</span></li>
           </ul>
         </div>
         <div class="orbit" aria-hidden="true">
@@ -664,12 +633,12 @@
           <div class="orbit-ring ring-2"></div>
           <div class="orbit-ring ring-3"></div>
           <div class="orbit-core">
-            <span class="orbit-kicker" data-i18n="orbit.kicker">Memoria</span>
-            <strong data-i18n="orbit.value">MCP</strong>
-            <span class="orbit-label" data-i18n="orbit.label">una API key</span>
+            <span class="orbit-kicker" data-i18n="orbit.kicker">Principal</span>
+            <strong data-i18n="orbit.value">orchestrator</strong>
+            <span class="orbit-label" data-i18n="orbit.label">delega en 7</span>
           </div>
-          <span class="orbit-chip chip-1">orchestrator</span>
-          <span class="orbit-chip chip-2">implementation</span>
+          <span class="orbit-chip chip-1">implementation</span>
+          <span class="orbit-chip chip-2">frontend</span>
           <span class="orbit-chip chip-3">testing</span>
           <span class="orbit-chip chip-4">github</span>
         </div>
@@ -678,7 +647,7 @@
       <div class="wrap logo-cloud">
         <p data-i18n="logos.title">Funciona con lo que ya usás</p>
         <div class="logo-row">
-          <span>OpenCode</span><span>MCP</span><span>Python 3.11+</span><span>uv</span><span>pip</span><span>GitHub Actions</span><span>Omarchy</span>
+          <span>OpenCode</span><span>Python 3.11+</span><span>uv</span><span>pip</span><span>GitHub Actions</span><span>Omarchy</span><span>Git</span>
         </div>
       </div>
     </section>
@@ -687,54 +656,54 @@
       <div class="wrap">
         <div class="section-head center">
           <span class="eyebrow" data-i18n="feat.eyebrow">Qué incluye</span>
-          <h2 data-i18n="feat.title">Todo lo que el agente necesita para no empezar de cero.</h2>
-          <p data-i18n="feat.desc">Sin base de datos local, sin contenedores y sin servicios que administrar. El paquete trae los agentes; la memoria la sirve Lemoria.</p>
+          <h2 data-i18n="feat.title">Ocho roles, ocho skills y un instalador.</h2>
+          <p data-i18n="feat.desc">Sin base de datos, sin contenedores y sin servicios que administrar. Instalás el paquete y OpenCode arranca con el equipo completo.</p>
         </div>
         <div class="feature-grid">
           <article class="feature-card">
-            <span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 21 8l-9 4.5L3 8l9-4.5Z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16 9 4.5 9-4.5"/></svg></span>
-            <h3 data-i18n="feat.01.title">Memoria compartida vía MCP</h3>
-            <p data-i18n="feat.01.desc">13 tools sobre el MCP remoto: contexto, búsqueda, store, decisiones y propuestas. La misma memoria entre sesiones, máquinas y modelos.</p>
-          </article>
-          <article class="feature-card">
             <span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg></span>
-            <h3 data-i18n="feat.02.title">8 agentes con roles acotados</h3>
-            <p data-i18n="feat.02.desc">Un orquestador que delega en implementation, frontend, database, testing, GitHub, review y documentation. Cada uno recibe solo su contexto.</p>
+            <h3 data-i18n="feat.01.title">Ocho roles acotados</h3>
+            <p data-i18n="feat.01.desc">Un orquestador y siete subagentes: implementación, frontend, base de datos, tests, review, GitHub y documentación. Cada uno con permisos y responsabilidades propias.</p>
           </article>
           <article class="feature-card">
-            <span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h6l2-6 2 12 2-6h6"/></svg></span>
-            <h3 data-i18n="feat.03.title">SDD de 11 pasos</h3>
-            <p data-i18n="feat.03.desc">Recall, discovery, decisiones, plan, implementación, tests, review, commit, docs, consolidación y cierre. Cada paso deja memoria.</p>
+            <span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h11M4 12h7M4 17h11"/><path d="m17 5 3 3-3 3"/><path d="m17 15 3 3-3 3"/></svg></span>
+            <h3 data-i18n="feat.02.title">Delegación con contexto mínimo</h3>
+            <p data-i18n="feat.02.desc">El orquestador pasa a cada subagente solo su tarea, la ruta del repo y lo que necesita saber. Menos ruido, mejores respuestas.</p>
           </article>
           <article class="feature-card">
             <span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="3.5" width="15" height="17" rx="2.2"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg></span>
-            <h3 data-i18n="feat.04.title">Un plan que sobrevive</h3>
-            <p data-i18n="feat.04.desc">El plan es una memoria procedural con sus tareas. Si se corta la sesión, una búsqueda del plan lo retoma donde quedó.</p>
+            <h3 data-i18n="feat.03.title">Ocho skills modulares</h3>
+            <p data-i18n="feat.03.desc">Criterio por dominio: frontend, backend, database, testing, code-review, git-workflow, documentation y la orquestación.</p>
           </article>
           <article class="feature-card">
-            <span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10" width="15" height="10" rx="2.2"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/></svg></span>
-            <h3 data-i18n="feat.05.title">Decisiones con aprobación humana</h3>
-            <p data-i18n="feat.05.desc">El agente registra una decisión como propuesta, con alternativas y rationale. Aprobarla es una acción humana en la plataforma.</p>
+            <span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 19h16"/></svg></span>
+            <h3 data-i18n="feat.04.title">Instalador de 8 pasos</h3>
+            <p data-i18n="feat.04.desc">Dos modos, global o por proyecto. Prueba uv, venv y pip en ese orden y valida las definiciones antes de que abras OpenCode.</p>
           </article>
           <article class="feature-card">
-            <span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg></span>
-            <h3 data-i18n="feat.06.title">Instalador de 8 pasos</h3>
-            <p data-i18n="feat.06.desc">Dos modos, global o por proyecto. Prueba uv, venv y pip en ese orden, deja la API key en 0600 y conecta el MCP.</p>
+            <span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2.5 12h3M18.5 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></span>
+            <h3 data-i18n="feat.05.title">Modelo y esfuerzo por agente</h3>
+            <p data-i18n="feat.05.desc">Cada agente hereda el modelo de la sesión o se fija en su markdown. Se cambia con lemoria agent model, sin editar YAML a mano.</p>
           </article>
           <article class="feature-card">
             <span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5"/><path d="M4 19h16"/><path d="m7 15 4-5 3 3 5-7"/></svg></span>
-            <h3 data-i18n="feat.07.title">Telemetría de opencode</h3>
-            <p data-i18n="feat.07.desc">Sesiones, tokens y costo por agente leídos de opencode.db en solo lectura. No bloquea la sesión activa ni envía nada a Lemoria.</p>
+            <h3 data-i18n="feat.06.title">Telemetría de opencode</h3>
+            <p data-i18n="feat.06.desc">Sesiones, tokens y costo por agente leídos de opencode.db en solo lectura. No bloquea la sesión activa ni envía nada a ningún lado.</p>
           </article>
           <article class="feature-card">
             <span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span>
-            <h3 data-i18n="feat.08.title">Presupuesto mensual</h3>
-            <p data-i18n="feat.08.desc">Definí un límite en tokens con lemoria budget y miralo en el panel de Omarchy junto al total histórico y el desglose por agente.</p>
+            <h3 data-i18n="feat.07.title">Presupuesto mensual</h3>
+            <p data-i18n="feat.07.desc">Definí un límite en tokens con lemoria budget y miralo junto al total histórico, en la terminal o en el panel de Omarchy.</p>
           </article>
           <article class="feature-card">
-            <span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3.5h6"/><path d="M10 3.5v6L5.5 17a2.4 2.4 0 0 0 2 3.5h9a2.4 2.4 0 0 0 2-3.5L14 9.5v-6"/></svg></span>
-            <h3 data-i18n="feat.09.title">8 skills modulares</h3>
-            <p data-i18n="feat.09.desc">Criterio por dominio: frontend, backend, database, testing, code-review, git-workflow, documentation y la orquestación.</p>
+            <span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg></span>
+            <h3 data-i18n="feat.08.title">Definiciones validadas</h3>
+            <p data-i18n="feat.08.desc">lemoria agent sync revisa frontmatter, modo y permisos de los ocho agentes. Si algo no parsea, sale con error antes de abrir OpenCode.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 21 8l-9 4.5L3 8l9-4.5Z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16 9 4.5 9-4.5"/></svg></span>
+            <h3 data-i18n="feat.09.title">Sin infraestructura</h3>
+            <p data-i18n="feat.09.desc">No hay servidor, base de datos ni contenedor que administrar. Si OpenCode arranca, los agentes arrancan.</p>
           </article>
         </div>
       </div>
@@ -745,12 +714,12 @@
         <div class="section-head center">
           <span class="eyebrow" data-i18n="agents.eyebrow">El equipo</span>
           <h2 data-i18n="agents.title">Ocho roles. Un orquestador.</h2>
-          <p data-i18n="agents.desc">El orquestador recuerda, planifica y delega. Los subagentes heredan el modelo de la sesión salvo que fijes uno.</p>
+          <p data-i18n="agents.desc">El orquestador coordina y delega. Los subagentes heredan el modelo de la sesión salvo que fijes uno.</p>
         </div>
         <div class="agent-grid">
           <article class="agent-card primary">
             <span class="agent-name">orchestrator</span>
-            <p class="agent-role" data-i18n="agents.orchestrator">Recall, plan, delegación y cierre. Es el agente por defecto.</p>
+            <p class="agent-role" data-i18n="agents.orchestrator">Coordina, delega y cierra. Es el agente por defecto.</p>
             <span class="agent-tag">primary</span>
           </article>
           <article class="agent-card">
@@ -792,41 +761,41 @@
       </div>
     </section>
 
-    <section class="section" id="sdd">
+    <section class="section" id="flow">
       <div class="wrap">
         <div class="section-head center">
-          <span class="eyebrow" data-i18n="sdd.eyebrow">Cómo trabaja</span>
-          <h2 data-i18n="sdd.title">Un plan que sobrevive a la sesión.</h2>
-          <p data-i18n="sdd.desc">El flujo no vive en la cabeza del modelo: vive en la memoria. Cualquier agente puede retomarlo.</p>
+          <span class="eyebrow" data-i18n="flow.eyebrow">Cómo trabaja</span>
+          <h2 data-i18n="flow.title">Del pedido al commit, con roles claros.</h2>
+          <p data-i18n="flow.desc">El flujo funciona sin memoria persistente. Si conectás Lemoria, el plan y las decisiones además sobreviven a la sesión.</p>
         </div>
         <div class="steps">
           <article class="step-card">
             <span class="step-n">01</span>
-            <span class="step-kicker" data-i18n="sdd.01.kicker">Recall</span>
-            <h3 data-i18n="sdd.01.title">Antes de escribir, recuerda</h3>
-            <p data-i18n="sdd.01.desc">El orquestador pide contexto y un brief del proyecto. Lee decisiones, restricciones y experiencias previas antes de planificar.</p>
+            <span class="step-kicker" data-i18n="flow.01.kicker">Discovery</span>
+            <h3 data-i18n="flow.01.title">Pregunta solo lo que falta</h3>
+            <p data-i18n="flow.01.desc">Stack, base, auth, deploy y tests. Si el pedido ya lo dice, no se vuelve a preguntar.</p>
           </article>
           <article class="step-card">
             <span class="step-n">02</span>
-            <span class="step-kicker" data-i18n="sdd.02.kicker">Plan</span>
-            <h3 data-i18n="sdd.02.title">Pregunta lo que falta y decide</h3>
-            <p data-i18n="sdd.02.desc">Discovery acotado, decisiones con alternativas y un plan INVEST guardado como una sola memoria procedural.</p>
+            <span class="step-kicker" data-i18n="flow.02.kicker">Plan</span>
+            <h3 data-i18n="flow.02.title">Descompone en tareas INVEST</h3>
+            <p data-i18n="flow.02.desc">Tareas independientes, chicas y verificables. Cada una se asigna al subagente que corresponde.</p>
           </article>
           <article class="step-card">
             <span class="step-n">03</span>
-            <span class="step-kicker" data-i18n="sdd.03.kicker">Build</span>
-            <h3 data-i18n="sdd.03.title">Delega con contexto mínimo</h3>
-            <p data-i18n="sdd.03.desc">Cada subagente recibe su tarea, el id del plan y las decisiones que debe respetar. Implementa, testea y revisa.</p>
+            <span class="step-kicker" data-i18n="flow.03.kicker">Build</span>
+            <h3 data-i18n="flow.03.title">Delega, testea y revisa</h3>
+            <p data-i18n="flow.03.desc">Implementación, frontend o base según la tarea; después tests y review antes de tocar el historial.</p>
           </article>
           <article class="step-card">
             <span class="step-n">04</span>
-            <span class="step-kicker" data-i18n="sdd.04.kicker">Consolidate</span>
-            <h3 data-i18n="sdd.04.title">Cierra actualizando la memoria</h3>
-            <p data-i18n="sdd.04.desc">El plan se actualiza con el estado real de las tareas y se guarda un evento del ciclo. El commit referencia la memoria.</p>
+            <span class="step-kicker" data-i18n="flow.04.kicker">Cierre</span>
+            <h3 data-i18n="flow.04.title">Commit con trazabilidad</h3>
+            <p data-i18n="flow.04.desc">El github-agent commitea con conventional commits y actualiza la documentación en el mismo cambio.</p>
           </article>
         </div>
-        <div class="step-chips" aria-label="Los 11 pasos">
-          <span class="on">recall</span><span>discovery</span><span>decide</span><span>plan</span><span>implement</span><span>test</span><span>review</span><span>commit</span><span>document</span><span>consolidate</span><span>close</span>
+        <div class="step-chips" aria-label="Los 11 pasos del flujo">
+          <span class="on">discovery</span><span>plan</span><span>implement</span><span>test</span><span>review</span><span>commit</span><span>document</span><span>close</span>
         </div>
       </div>
     </section>
@@ -871,8 +840,8 @@
             <ul>
               <li data-i18n="start.install.1">Instala el comando, agentes y skills</li>
               <li data-i18n="start.install.2">Modo global o por proyecto</li>
-              <li data-i18n="start.install.3">Pide la API key y conecta el MCP</li>
-              <li data-i18n="start.install.4">Valida los 8 agentes al final</li>
+              <li data-i18n="start.install.3">Valida los 8 agentes al final</li>
+              <li data-i18n="start.install.4">Opcional: pide la API key de Lemoria</li>
             </ul>
             <pre class="code"><span class="p">$</span> git clone https://github.com/devcristianlopez/lemoria-agents
 <span class="p">$</span> cd lemoria-agents
@@ -893,16 +862,7 @@
             <a class="btn btn-ghost" href="https://github.com/devcristianlopez/lemoria-agents/blob/main/INSTALL.md" target="_blank" rel="noopener" data-i18n="start.pkg.cta">Leer la instalación</a>
           </article>
         </div>
-        <p class="pricing-note" data-i18n="start.note">La memoria vive en la plataforma Lemoria. Necesitás una API key; la key se guarda en ~/.config/lemoria/agents.key con permisos 0600.</p>
-      </div>
-    </section>
-
-    <section class="section quote-section">
-      <div class="wrap">
-        <blockquote>
-          <span data-i18n="quote.text">Los agentes cambian. Los modelos cambian. El conocimiento queda.</span>
-          <cite data-i18n="quote.cite">El principio detrás de Lemoria</cite>
-        </blockquote>
+        <p class="pricing-note" data-i18n="start.note">Si querés que los agentes guarden memoria entre sesiones, necesitás una API key de Lemoria. La key va en ~/.config/lemoria/agents.key con permisos 0600.</p>
       </div>
     </section>
 
@@ -913,12 +873,12 @@
           <h2 data-i18n="faq.title">Lo que se pregunta antes de instalar.</h2>
         </div>
         <div class="faq">
-          <details><summary data-i18n="faq.1.q">¿Necesito PostgreSQL o Docker?</summary><p data-i18n="faq.1.a">No. Este repo no levanta nada: la memoria la sirve la plataforma Lemoria por MCP. Solo necesitás Python 3.11+, OpenCode y una API key.</p></details>
-          <details><summary data-i18n="faq.2.q">¿Dónde vive mi memoria?</summary><p data-i18n="faq.2.a">En la plataforma Lemoria, no en tu máquina. Los agentes la alcanzan por https://mcp.lemoria.org/mcp con la key que guarda el instalador.</p></details>
-          <details><summary data-i18n="faq.3.q">¿Puedo usar otro editor?</summary><p data-i18n="faq.3.a">Los agentes están escritos para OpenCode. La memoria es un MCP estándar, así que cualquier cliente MCP puede usarla; las definiciones habría que adaptarlas.</p></details>
-          <details><summary data-i18n="faq.4.q">¿El agente puede aprobar sus propias decisiones?</summary><p data-i18n="faq.4.a">No. memory_decide solo crea propuestas. La aprobación es una acción humana en platform.lemoria.org y queda auditada.</p></details>
-          <details><summary data-i18n="faq.5.q">¿Qué pasa si se corta la sesión?</summary><p data-i18n="faq.5.a">El plan está guardado como memoria. Una búsqueda del plan devuelve las tareas y el estado, y el siguiente agente sigue desde ahí.</p></details>
-          <details><summary data-i18n="faq.6.q">¿Cómo se desinstala?</summary><p data-i18n="faq.6.a">lemoria omarchy uninstall si usás el panel, se borran los .md de ~/.config/opencode, uv tool uninstall lemoria-agents y la key. La memoria queda en la plataforma hasta que la borres ahí.</p></details>
+          <details><summary data-i18n="faq.1.q">¿Necesito PostgreSQL o Docker?</summary><p data-i18n="faq.1.a">No. Este repo no levanta nada: instala los agentes y las skills. Solo necesitás Python 3.11+, OpenCode y uv o un venv con pip.</p></details>
+          <details><summary data-i18n="faq.2.q">¿Qué requisitos tiene?</summary><p data-i18n="faq.2.a">Python 3.11+, OpenCode y una forma de instalar el CLI (uv, venv o pip). Una API key de Lemoria es opcional y solo hace falta si querés memoria persistente.</p></details>
+          <details><summary data-i18n="faq.3.q">¿Funciona con otro editor?</summary><p data-i18n="faq.3.a">Las definiciones usan el formato de OpenCode, así que están pensadas para él. El paquete se instala y valida sin depender de otro cliente.</p></details>
+          <details><summary data-i18n="faq.4.q">¿Cómo fijo el modelo de un agente?</summary><p data-i18n="faq.4.a">Con lemoria agent model &lt;agente&gt; &lt;modelo&gt; --effort &lt;efecto&gt;. Escribe model: provider/model#variant en el markdown del agente; sin pin, hereda el modelo de la sesión.</p></details>
+          <details><summary data-i18n="faq.5.q">¿Cómo se actualiza?</summary><p data-i18n="faq.5.a">Con el paquete, uv tool upgrade lemoria-agents y después lemoria install-agents. Con el repo, git pull y ./install.sh. install-agents sobrescribe la copia vieja.</p></details>
+          <details><summary data-i18n="faq.6.q">¿Cómo se desinstala?</summary><p data-i18n="faq.6.a">lemoria omarchy uninstall si usás el panel, se borran los .md de ~/.config/opencode y uv tool uninstall lemoria-agents. Si guardaste una API key, borrá ~/.config/lemoria/agents.key.</p></details>
         </div>
       </div>
     </section>
@@ -927,15 +887,15 @@
       <div class="wrap">
         <div class="cta-band">
           <div>
-            <h2 data-i18n="cta.title">Dale memoria a tus agentes.</h2>
-            <p data-i18n="cta.desc">Instalás una vez y cualquier proyecto hereda las decisiones, restricciones y experiencia del equipo.</p>
+            <h2 data-i18n="cta.title">Instalá el equipo completo.</h2>
+            <p data-i18n="cta.desc">Ocho agentes y ocho skills en un comando, sin servidores que mantener.</p>
           </div>
           <div class="cta-row">
             <a class="btn btn-dark" href="#start">
               <span data-i18n="cta.install">Instalar</span>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16"/><path d="m13 5 7 7-7 7"/></svg>
             </a>
-            <a class="btn btn-outline-dark" href="https://platform.lemoria.org" target="_blank" rel="noopener" data-i18n="cta.key">Crear API key</a>
+            <a class="btn btn-outline-dark" href="https://github.com/devcristianlopez/lemoria-agents" target="_blank" rel="noopener" data-i18n="cta.repo">Ver el repositorio</a>
           </div>
         </div>
       </div>
@@ -950,7 +910,7 @@
           <span>Lemoria</span>
           <span class="brand-sub">agents</span>
         </a>
-        <p data-i18n="footer.tagline">Agentes que recuerdan. Sin infraestructura.</p>
+        <p data-i18n="footer.tagline">Ocho agentes. Un instalador. Sin infraestructura.</p>
       </div>
       <div class="footer-col">
         <h4 data-i18n="footer.product">Producto</h4>
@@ -966,12 +926,12 @@
         <ul>
           <li><a href="https://github.com/devcristianlopez/lemoria-agents/blob/main/README.md" target="_blank" rel="noopener">README</a></li>
           <li><a href="https://github.com/devcristianlopez/lemoria-agents/blob/main/INSTALL.md" target="_blank" rel="noopener">INSTALL</a></li>
+          <li><a href="https://github.com/devcristianlopez/lemoria-agents/blob/main/docs/AGENT-MANAGEMENT.md" target="_blank" rel="noopener">Gestión de agentes</a></li>
           <li><a href="https://github.com/devcristianlopez/lemoria-agents/blob/main/SECURITY.md" target="_blank" rel="noopener">SECURITY</a></li>
-          <li><a href="https://github.com/devcristianlopez/lemoria-agents/blob/main/docs/ROADMAP-1.0.md" target="_blank" rel="noopener">Roadmap 1.0</a></li>
         </ul>
       </div>
       <div class="footer-col">
-        <h4 data-i18n="footer.project">Proyecto</h4>
+        <h4 data-i18n="footer.related">Relacionado</h4>
         <ul>
           <li><a href="https://lemoria.org" target="_blank" rel="noopener">Lemoria</a></li>
           <li><a href="https://platform.lemoria.org" target="_blank" rel="noopener">Platform</a></li>
@@ -982,63 +942,63 @@
     </div>
     <div class="wrap footer-legal">
       <span>© 2026 Lemoria Agents</span>
-      <span data-i18n="footer.legal">Memoria por Lemoria · MIT</span>
+      <span data-i18n="footer.legal">MIT · memoria opcional por Lemoria</span>
     </div>
   </footer>
 
   <script>
     const EN = {
-      "announce.text": "Lemoria Agents 0.1.0 · shared memory over MCP",
+      "announce.text": "Lemoria Agents 0.1.0 · eight agents and eight skills for OpenCode",
       "nav.features": "What's inside",
       "nav.agents": "Agents",
-      "nav.sdd": "SDD",
+      "nav.flow": "Workflow",
       "nav.telemetry": "Telemetry",
       "nav.install": "Install",
       "nav.github": "GitHub",
 
-      "hero.badge": "OpenCode · MCP memory",
-      "hero.title1": "Agents that remember.",
-      "hero.title2": "No infrastructure.",
-      "hero.lede": "Eight OpenCode agents, eight skills and the Lemoria MCP. Install once and every project inherits shared memory: decisions, constraints and experience.",
+      "hero.badge": "OpenCode · 8 agents + 8 skills",
+      "hero.title1": "Agents with roles.",
+      "hero.title2": "One installer.",
+      "hero.lede": "Eight OpenCode agents, eight skills and an installer. The orchestrator delegates to implementation, frontend, database, testing, review, GitHub and documentation, each with the context it needs.",
       "hero.cta.install": "Install in a minute",
       "hero.cta.repo": "View the repository",
       "hero.meta.agents": "8 agents",
       "hero.meta.skills": "8 skills",
-      "hero.meta.tools": "13 MCP tools",
-      "hero.meta.infra": "0 servers",
+      "hero.meta.tests": "166 tests",
+      "hero.meta.infra": "0 services",
 
-      "orbit.kicker": "Memory",
-      "orbit.value": "MCP",
-      "orbit.label": "one API key",
+      "orbit.kicker": "Primary",
+      "orbit.value": "orchestrator",
+      "orbit.label": "delegates to 7",
 
       "logos.title": "Works with what you already use",
 
       "feat.eyebrow": "What's inside",
-      "feat.title": "Everything the agent needs to stop starting from zero.",
-      "feat.desc": "No local database, no containers and no services to run. The package ships the agents; Lemoria serves the memory.",
-      "feat.01.title": "Shared memory over MCP",
-      "feat.01.desc": "13 tools over the remote MCP: context, search, store, decisions and proposals. The same memory across sessions, machines and models.",
-      "feat.02.title": "8 agents with narrow roles",
-      "feat.02.desc": "An orchestrator that delegates to implementation, frontend, database, testing, GitHub, review and documentation. Each one gets only its context.",
-      "feat.03.title": "11-step SDD",
-      "feat.03.desc": "Recall, discovery, decisions, plan, implementation, tests, review, commit, docs, consolidation and close. Every step leaves memory.",
-      "feat.04.title": "A plan that survives",
-      "feat.04.desc": "The plan is a procedural memory with its tasks. If the session dies, searching for the plan picks it up where it stopped.",
-      "feat.05.title": "Decisions need human approval",
-      "feat.05.desc": "The agent records a decision as a proposal, with alternatives and rationale. Approving it is a human action in the platform.",
-      "feat.06.title": "8-step installer",
-      "feat.06.desc": "Two modes, global or per project. It tries uv, venv and pip in that order, stores the API key in 0600 and wires the MCP.",
-      "feat.07.title": "opencode telemetry",
-      "feat.07.desc": "Sessions, tokens and cost per agent read from opencode.db in read-only mode. It never blocks the active session and sends nothing to Lemoria.",
-      "feat.08.title": "Monthly budget",
-      "feat.08.desc": "Set a token limit with lemoria budget and see it in the Omarchy panel next to the all-time total and the per-agent breakdown.",
-      "feat.09.title": "8 modular skills",
-      "feat.09.desc": "Per-domain judgement: frontend, backend, database, testing, code-review, git-workflow, documentation and orchestration.",
+      "feat.title": "Eight roles, eight skills and one installer.",
+      "feat.desc": "No database, no containers and no services to run. Install the package and OpenCode starts with the whole team.",
+      "feat.01.title": "Eight narrow roles",
+      "feat.01.desc": "An orchestrator and seven subagents: implementation, frontend, database, testing, review, GitHub and documentation. Each with its own permissions and scope.",
+      "feat.02.title": "Delegation with minimal context",
+      "feat.02.desc": "The orchestrator hands each subagent only its task, the repo path and what it needs to know. Less noise, better answers.",
+      "feat.03.title": "Eight modular skills",
+      "feat.03.desc": "Per-domain judgement: frontend, backend, database, testing, code-review, git-workflow, documentation and orchestration.",
+      "feat.04.title": "8-step installer",
+      "feat.04.desc": "Two modes, global or per project. It tries uv, venv and pip in that order and validates the definitions before you open OpenCode.",
+      "feat.05.title": "Model and effort per agent",
+      "feat.05.desc": "Each agent inherits the session model or pins one in its markdown. Change it with lemoria agent model, without editing YAML by hand.",
+      "feat.06.title": "opencode telemetry",
+      "feat.06.desc": "Sessions, tokens and cost per agent read from opencode.db in read-only mode. It never blocks the active session and sends nothing anywhere.",
+      "feat.07.title": "Monthly budget",
+      "feat.07.desc": "Set a token limit with lemoria budget and see it next to the all-time total, in the terminal or in the Omarchy panel.",
+      "feat.08.title": "Validated definitions",
+      "feat.08.desc": "lemoria agent sync checks frontmatter, mode and permissions of the eight agents. If something does not parse, it fails before you open OpenCode.",
+      "feat.09.title": "No infrastructure",
+      "feat.09.desc": "No server, database or container to run. If OpenCode starts, the agents start.",
 
       "agents.eyebrow": "The team",
       "agents.title": "Eight roles. One orchestrator.",
-      "agents.desc": "The orchestrator recalls, plans and delegates. Subagents inherit the session model unless you pin one.",
-      "agents.orchestrator": "Recall, plan, delegation and close. The default agent.",
+      "agents.desc": "The orchestrator coordinates and delegates. Subagents inherit the session model unless you pin one.",
+      "agents.orchestrator": "Coordinates, delegates and closes. The default agent.",
       "agents.implementation": "Backend logic, APIs and scripts.",
       "agents.frontend": "Components, pages, styles and routing.",
       "agents.db": "Schemas, migrations and queries.",
@@ -1047,21 +1007,21 @@
       "agents.github": "Commits, branches, PRs and releases.",
       "agents.docs": "README, guides, reference and changelog.",
 
-      "sdd.eyebrow": "How it works",
-      "sdd.title": "A plan that outlives the session.",
-      "sdd.desc": "The workflow does not live in the model's head: it lives in memory. Any agent can pick it up.",
-      "sdd.01.kicker": "Recall",
-      "sdd.01.title": "Remember before writing",
-      "sdd.01.desc": "The orchestrator asks for context and a project brief. It reads decisions, constraints and prior experience before planning.",
-      "sdd.02.kicker": "Plan",
-      "sdd.02.title": "Ask what's missing, then decide",
-      "sdd.02.desc": "Narrow discovery, decisions with alternatives and an INVEST plan stored as a single procedural memory.",
-      "sdd.03.kicker": "Build",
-      "sdd.03.title": "Delegate with minimal context",
-      "sdd.03.desc": "Each subagent gets its task, the plan id and the decisions it must respect. It implements, tests and reviews.",
-      "sdd.04.kicker": "Consolidate",
-      "sdd.04.title": "Close by updating memory",
-      "sdd.04.desc": "The plan is updated with the real task status and a cycle event is stored. The commit references the memory.",
+      "flow.eyebrow": "How it works",
+      "flow.title": "From request to commit, with clear roles.",
+      "flow.desc": "The workflow runs without persistent memory. If you connect Lemoria, the plan and decisions also survive the session.",
+      "flow.01.kicker": "Discovery",
+      "flow.01.title": "Ask only what's missing",
+      "flow.01.desc": "Stack, database, auth, deploy and tests. If the request already says it, it is not asked again.",
+      "flow.02.kicker": "Plan",
+      "flow.02.title": "Break it into INVEST tasks",
+      "flow.02.desc": "Independent, small, verifiable tasks. Each one goes to the subagent that owns it.",
+      "flow.03.kicker": "Build",
+      "flow.03.title": "Delegate, test, review",
+      "flow.03.desc": "Implementation, frontend or database depending on the task; then tests and review before touching history.",
+      "flow.04.kicker": "Close",
+      "flow.04.title": "Commit with traceability",
+      "flow.04.desc": "The github-agent commits with conventional commits and updates the docs in the same change.",
 
       "tel.eyebrow": "Observability",
       "tel.title": "What runs, what it costs, what stays.",
@@ -1088,8 +1048,8 @@
       "start.install.price": "Clone <span>and go</span>",
       "start.install.1": "Installs the command, agents and skills",
       "start.install.2": "Global or per-project mode",
-      "start.install.3": "Asks for the API key and wires the MCP",
-      "start.install.4": "Validates the 8 agents at the end",
+      "start.install.3": "Validates the 8 agents at the end",
+      "start.install.4": "Optional: asks for the Lemoria API key",
       "start.install.cta": "View the repository",
       "start.pkg.title": "Package",
       "start.pkg.price": "No clone <span>needed</span>",
@@ -1098,36 +1058,33 @@
       "start.pkg.3": "Overwrites the old copy on upgrade",
       "start.pkg.4": "Works with uv and pip",
       "start.pkg.cta": "Read the install guide",
-      "start.note": "Memory lives in the Lemoria platform. You need an API key; the key is stored in ~/.config/lemoria/agents.key with 0600 permissions.",
-
-      "quote.text": "Agents change. Models change. Knowledge remains.",
-      "quote.cite": "The principle behind Lemoria",
+      "start.note": "If you want the agents to keep memory across sessions, you need a Lemoria API key. The key goes in ~/.config/lemoria/agents.key with 0600 permissions.",
 
       "faq.eyebrow": "FAQ",
       "faq.title": "What people ask before installing.",
       "faq.1.q": "Do I need PostgreSQL or Docker?",
-      "faq.1.a": "No. This repo runs nothing: the Lemoria platform serves memory over MCP. You only need Python 3.11+, OpenCode and an API key.",
-      "faq.2.q": "Where does my memory live?",
-      "faq.2.a": "In the Lemoria platform, not on your machine. Agents reach it at https://mcp.lemoria.org/mcp with the key the installer stores.",
-      "faq.3.q": "Can I use another editor?",
-      "faq.3.a": "The agents are written for OpenCode. Memory is a standard MCP, so any MCP client can use it; the definitions would need adapting.",
-      "faq.4.q": "Can an agent approve its own decisions?",
-      "faq.4.a": "No. memory_decide only creates proposals. Approval is a human action at platform.lemoria.org and it is audited.",
-      "faq.5.q": "What happens when the session dies?",
-      "faq.5.a": "The plan is stored as memory. A plan search returns the tasks and their status, and the next agent continues from there.",
+      "faq.1.a": "No. This repo runs nothing: it installs the agents and skills. You only need Python 3.11+, OpenCode and uv or a venv with pip.",
+      "faq.2.q": "What are the requirements?",
+      "faq.2.a": "Python 3.11+, OpenCode and a way to install the CLI (uv, venv or pip). A Lemoria API key is optional and only needed for persistent memory.",
+      "faq.3.q": "Does it work with another editor?",
+      "faq.3.a": "The definitions use OpenCode's format, so they are built for it. The package installs and validates without depending on another client.",
+      "faq.4.q": "How do I pin an agent's model?",
+      "faq.4.a": "With lemoria agent model &lt;agent&gt; &lt;model&gt; --effort &lt;level&gt;. It writes model: provider/model#variant into the agent's markdown; without a pin, it inherits the session model.",
+      "faq.5.q": "How do I update it?",
+      "faq.5.a": "With the package, uv tool upgrade lemoria-agents and then lemoria install-agents. With the repo, git pull and ./install.sh. install-agents overwrites the old copy.",
       "faq.6.q": "How do I uninstall it?",
-      "faq.6.a": "Run lemoria omarchy uninstall if you use the panel, remove the .md files from ~/.config/opencode, run uv tool uninstall lemoria-agents and delete the key. Memory stays in the platform until you delete it there.",
+      "faq.6.a": "Run lemoria omarchy uninstall if you use the panel, remove the .md files from ~/.config/opencode and run uv tool uninstall lemoria-agents. If you stored an API key, delete ~/.config/lemoria/agents.key.",
 
-      "cta.title": "Give your agents memory.",
-      "cta.desc": "Install once and every project inherits the team's decisions, constraints and experience.",
+      "cta.title": "Install the whole team.",
+      "cta.desc": "Eight agents and eight skills in one command, with no servers to maintain.",
       "cta.install": "Install",
-      "cta.key": "Create API key",
+      "cta.repo": "View the repository",
 
-      "footer.tagline": "Agents that remember. No infrastructure.",
+      "footer.tagline": "Eight agents. One installer. No infrastructure.",
       "footer.product": "Product",
       "footer.resources": "Resources",
-      "footer.project": "Project",
-      "footer.legal": "Memory by Lemoria · MIT"
+      "footer.related": "Related",
+      "footer.legal": "MIT · optional memory by Lemoria"
     };
 
     const ES = {};

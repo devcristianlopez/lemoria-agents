@@ -1,10 +1,10 @@
 <p align="center">
   <h1 align="center">Lemoria Agents</h1>
   <p align="center">
-    <strong>Agentes, skills e instalador para la memoria Lemoria</strong>
+    <strong>Agentes, skills e instalador para OpenCode</strong>
   </p>
   <p align="center">
-    <em>El conocimiento vive en la plataforma. Acá vive lo que lo usa.</em>
+    <em>Ocho roles acotados, ocho skills por dominio y un CLI que los mantiene en orden.</em>
   </p>
   <p align="center">
     <a href="https://img.shields.io/badge/python-3.11%2B-blue?style=flat-square&logo=python"><img src="https://img.shields.io/badge/python-3.11%2B-blue?style=flat-square&logo=python" alt="Python 3.11+" /></a>
@@ -17,42 +17,40 @@
 
 ---
 
-**Lemoria Agents** es el paquete que conecta OpenCode con la memoria persistente de
-Lemoria. Instala ocho agentes, ocho skills y un MCP remoto; no guarda memoria por
-su cuenta.
+**Lemoria Agents** es el paquete que convierte una instalación de OpenCode en un
+equipo con roles definidos: un orquestador que planifica y delega, siete
+subagentes especializados, ocho skills y el CLI `lemoria` con la telemetría
+local. No hay servidor, base de datos ni contenedores: los agentes son archivos
+markdown versionados.
 
-La memoria es un producto aparte: la **plataforma Lemoria** expone una API REST y
-un MCP que este repo consume. Acá no hay servidor, ni esquema, ni migraciones, ni
-infraestructura local.
-
-| Pieza | Qué es | Dónde vive |
-|---|---|---|
-| **Plataforma Lemoria** | Memoria persistente, proyectos, decisiones, búsqueda | `api.lemoria.org` · `platform.lemoria.org` · `lemoria.org` |
-| **Lemoria Agents** (este repo) | Agentes, skills, instalador, telemetría de opencode | `agents.lemoria.org` |
-| **MCP** | Puente entre los agentes y la memoria | `mcp.lemoria.org/mcp` |
+> **Memoria opcional.** Si querés que el plan y las decisiones se guarden entre
+> sesiones, conectá el MCP de [Lemoria](https://lemoria.org) con una API key.
+> Sin key los agentes funcionan igual; solo no recuerdan nada al cerrar.
 
 ## Features
 
-- **8 agentes OpenCode** con roles acotados y un orquestador que delega.
-- **8 skills** cargables por tarea: lemoria, frontend, backend, database, testing,
-  code-review, git-workflow y documentation.
-- **Memoria compartida vía MCP**: 13 tools (`memory_context`, `memory_search`,
-  `memory_store`, `memory_decide`, `memory_propose`, entre otras). La misma
-  memoria entre sesiones, máquinas y proyectos.
-- **Decisiones con aprobación humana**: el agente propone; una persona aprueba.
-  `memory_decide` con `status="accepted"` falla por diseño.
-- **Instalador** con dos modos (global o por proyecto) y conexión del MCP con una
-  API key.
-- **Telemetría de opencode**: sesiones, tokens y costo por agente con
-  `lemoria usage`, presupuesto mensual y panel propio de Omarchy.
-- **Sin infraestructura**: no compila servicios ni administra servidores. Si
-  OpenCode arranca, los agentes arrancan.
+- **8 agentes con roles acotados**: `orchestrator` (`primary`) que planifica y
+  delega, más siete subagentes con permisos propios por dominio.
+- **8 skills** cargables por tarea: lemoria, frontend, backend, database,
+  testing, code-review, git-workflow y documentation.
+- **Instalador de 8 pasos**, modos global o por proyecto y cadena `uv` → venv →
+  `pip` (compatible con PEP 668). El wheel trae los `.md`, así que
+  `lemoria install-agents` instala sin clonar.
+- **Modelo y esfuerzo por agente**: `lemoria agent model` edita el frontmatter;
+  el `.md` es la única fuente de verdad.
+- **Definiciones validadas**: `lemoria agent sync` chequea frontmatter y
+  permisos, y corre en el instalador y en CI.
+- **Telemetría local**: sesiones, tokens y costo por agente desde `opencode.db`,
+  con presupuesto mensual y panel de Omarchy.
+- **Sin infraestructura**: nada que compilar, migrar ni administrar.
+- **166 tests**, CI en Python 3.11–3.14, `ruff check`, `ruff format --check`,
+  `shellcheck` y cobertura con gate en 75%.
 
 ## Quick start
 
-Requisitos: **Python 3.11+**, **OpenCode**, **`uv`** (o un venv con `pip`) y una
-**API key de Lemoria** (`lmk_...`), que se genera en
-[platform.lemoria.org](https://platform.lemoria.org).
+Requisitos: **Python 3.11+**, **OpenCode** y **`uv`** (o un venv con `pip`). La
+**API key de Lemoria** (`lmk_...`) es **opcional**: solo hace falta para memoria
+persistente ([platform.lemoria.org](https://platform.lemoria.org)).
 
 ```bash
 git clone https://github.com/devcristianlopez/lemoria-agents.git
@@ -60,10 +58,8 @@ cd lemoria-agents
 ./install.sh
 ```
 
-El instalador pide la API key, la guarda en `~/.config/lemoria/agents.key` con
-permisos `0600` y configura el MCP remoto. Si instalás el paquete sin clonar el
-repo, `lemoria install-agents` deja las definiciones en `~/.config/opencode`.
-Después:
+El instalador pregunta el modo, copia agentes y skills, instala el CLI y ofrece
+conectar el MCP si le pasás una key. Después creá un proyecto y hablá:
 
 ```bash
 mkdir ~/mi-api && cd ~/mi-api
@@ -71,34 +67,30 @@ opencode
 # → "Quiero un endpoint POST /login con JWT"
 ```
 
-El orquestador recupera contexto, registra la decisión, arma el plan y delega.
-El detalle de la instalación está en [INSTALL.md](INSTALL.md).
+El orquestador pregunta lo que falta, planifica y delega. Ver [INSTALL.md](INSTALL.md).
 
-## Flujo SDD (11 pasos)
+## Flujo del orquestador
 
 | # | Paso | Qué produce |
 |---|---|---|
-| 1 | **Recall** | `memory_context` + `memory_project_brief`: qué ya se sabe |
-| 2 | **Discovery** | Solo las preguntas cuya respuesta falta |
-| 3 | **Decisiones** | `memory_decide` por cada decisión con alternativas |
-| 4 | **Plan INVEST** | UNA memoria `procedural` con `structured_data.tasks` |
-| 5 | **Implement** | Delegación a los subagentes |
-| 6 | **Test** | Suite y verificación del cambio |
-| 7 | **Review** | Revisión técnica contra el plan |
-| 8 | **Commit** | Conventional commit con trailer `Lemoria: <memory-id>` |
-| 9 | **Document** | Docs actualizadas en el mismo cambio |
-| 10 | **Consolidate** | `memory_update` del plan + memoria episódica |
-| 11 | **Closing checklist** | Nada queda sin registrar |
+| 1 | **Discovery** | Solo las preguntas cuya respuesta falta |
+| 2 | **Decisiones** | Cada alternativa evaluada con su rationale |
+| 3 | **Plan** | Tareas con criterio de aceptación explícito |
+| 4 | **Implement** | Delegación a los subagentes por tarea |
+| 5 | **Test** | Suite y verificación del cambio |
+| 6 | **Review** | Revisión técnica contra el plan |
+| 7 | **Commit** | Conventional commit con el alcance del cambio |
+| 8 | **Document** | Docs actualizadas en el mismo cambio |
+| 9 | **Cierre** | Checklist: nada quedó sin test, doc ni commit |
 
-Si se pierde el contexto, se retoma con `memory_search("plan <feature>")`: el plan
-es una memoria, no estado en la cabeza del modelo. Detalle en
-[docs/SDD.md](docs/SDD.md).
+Si conectaste el MCP de Lemoria, el plan y las decisiones se guardan allá. El
+método completo está en [docs/SDD.md](docs/SDD.md).
 
 ## Agentes
 
 | Agente | Modo | Rol |
 |---|---|---|
-| `orchestrator` | `primary` (default) | Recall, plan, delegación y cierre |
+| `orchestrator` | `primary` (default) | Discovery, plan, delegación y cierre |
 | `implementation-agent` | `subagent` | Lógica de backend, APIs y scripts |
 | `frontend-agent` | `subagent` | Componentes, páginas, estilos y routing |
 | `db-agent` | `subagent` | Esquemas, migraciones y consultas |
@@ -108,9 +100,8 @@ es una memoria, no estado en la cabeza del modelo. Detalle en
 | `documentation-agent` | `subagent` | README, guías, referencia, ADRs y changelog |
 
 Los agentes viven en `.opencode/agents/*.md` y son la única fuente de verdad. El
-instalador los copia a `~/.config/opencode/agents/` (modo global) o los deja en
-`.opencode/agents/` (modo proyecto), y define `orchestrator` como agente por
-defecto.
+instalador los copia a `~/.config/opencode/agents/` (global) o los deja en
+`.opencode/agents/` (proyecto), y define `orchestrator` como default.
 
 ## Gestión de agentes
 
@@ -125,8 +116,8 @@ lemoria agent effort <agente> high
 ```
 
 `lemoria agent model` edita el frontmatter del `.md`; no hay espejo en ninguna
-base. Un agente sin `model` hereda el modelo de la sesión del orquestador, que se
-elige dentro de OpenCode con `/models` y `/variants`.
+base. Un agente sin `model` hereda el modelo de la sesión del orquestador
+(`/models` y `/variants` dentro de OpenCode).
 
 ## Telemetría
 
@@ -140,8 +131,8 @@ lemoria budget 500M        # presupuesto mensual en tokens (opcional)
 ```
 
 En Omarchy, `lemoria omarchy install --interval 1min` publica el mismo dato en un
-widget propio (`lemoria.usage`), aislado del panel nativo de Claude/Codex. Es
-reversible con `lemoria omarchy uninstall`.
+widget propio (`lemoria.usage`), aislado del panel nativo de Claude/Codex, y se
+quita con `lemoria omarchy uninstall`.
 
 ## Estructura del repo
 
@@ -173,20 +164,18 @@ lemoria-agents/
 | Telemetría | Lectura de `opencode.db` |
 | Agentes | OpenCode |
 | Tests | pytest (166) |
-| Lint | Ruff |
-| CI | GitHub Actions |
-
-Sin base de datos local, sin contenedores y sin servicios que administrar.
+| Lint | Ruff + shellcheck |
+| CI | GitHub Actions (3.11–3.14) |
 
 ## Documentación
 
 | Documento | Contenido |
 |---|---|
 | [INSTALL.md](INSTALL.md) | Requisitos, instalación, MCP manual, troubleshooting |
-| [SECURITY.md](SECURITY.md) | API key, datos y reporte de vulnerabilidades |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Plataforma vs agentes, MCP y componentes |
+| [SECURITY.md](SECURITY.md) | API key, rotación y reporte de vulnerabilidades |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Componentes del repo y pipeline de telemetría |
 | [docs/PRD.md](docs/PRD.md) | Alcance de este repo |
-| [docs/SDD.md](docs/SDD.md) | Flujo de 11 pasos y reglas de memoria |
+| [docs/SDD.md](docs/SDD.md) | Flujo de trabajo del orquestador |
 | [docs/AGENT-MANAGEMENT.md](docs/AGENT-MANAGEMENT.md) | Modelos, esfuerzo, telemetría y panel |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Estado y próximos pasos |
 | [docs/ROADMAP-1.0.md](docs/ROADMAP-1.0.md) | Contrato de salida de 1.0 |
