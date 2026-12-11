@@ -17,6 +17,7 @@ from pathlib import Path
 KEY_PATH = Path.home() / ".config" / "lemoria" / "agents.key"
 PROJECT_PATH = Path.home() / ".config" / "lemoria" / "agents.project"
 CONFIG_NAMES = ("opencode.json", "opencode.jsonc")
+DEFAULT_URL = "https://mcp.lemoria.org/mcp"
 
 
 def cache_path() -> Path:

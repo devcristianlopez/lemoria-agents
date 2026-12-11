@@ -1116,6 +1116,24 @@ class TestTimerUnits:
         _, timer = install_timer(tmp_path, interval="15min")
         assert "OnUnitActiveSec=15min" in timer.read_text()
 
+    def test_the_doctor_timer_checks_twice_a_day(self, tmp_path):
+        from lemoria.omarchy import install_doctor_timer
+
+        service, timer = install_doctor_timer(tmp_path)
+
+        assert service.name == "lemoria-doctor.service"
+        assert timer.name == "lemoria-doctor.timer"
+        assert "doctor --online --quiet" in service.read_text()
+        assert "OnUnitActiveSec=12h" in timer.read_text()
+        assert "Unit=lemoria-doctor.service" in timer.read_text()
+
+    def test_the_doctor_timer_interval_is_honoured(self, tmp_path):
+        from lemoria.omarchy import install_doctor_timer
+
+        _, timer = install_doctor_timer(tmp_path, interval="6h")
+
+        assert "OnUnitActiveSec=6h" in timer.read_text()
+
     def test_codex_stabilizer_units_watch_the_native_codex_record(self, tmp_path, monkeypatch):
         from lemoria.omarchy import install_codex_stabilizer
 
@@ -1308,18 +1326,25 @@ class TestPluginInstall:
         record_qml = plugin_source_dir().joinpath("Record.qml").read_text(encoding="utf-8")
         assert "readonly property var primary" in record_qml
         assert "readonly property var memory" in record_qml
-        assert 'text: "Agent"' in panel
+        assert 'text: "Agents"' in panel
         assert 'text: "Memory"' in panel
-        assert "root.agent.tokens" in panel
-        assert "root.shortModel(root.agent.model)" in panel
+        assert "agentRow.entry.tokens" in panel
+        assert "root.shortModel(entry.observedModel)" in panel
         assert "root.memoryText()" in panel
-        agent_section = panel.split(
-            "// ------------------------------------------------------------ agent"
+        agents_section = panel.split(
+            "// ------------------------------------------------------------ agents"
         )[1]
-        agent_section = agent_section.split(
+        agents_section = agents_section.split(
             "// ----------------------------------------------------------- memory"
         )[0]
-        assert "Repeater" not in agent_section, "el panel muestra un agente, no una tabla"
+        # The table lists live agents only: retired ones are filtered in JS,
+        # and OpenCode's internal helpers never reach the panel.
+        assert "root.agentRows" in agents_section
+        assert "entry.retired" in panel
+        assert '"title": true' in panel
+        # A working session gets a pulse, not only a coloured dot.
+        assert "SequentialAnimation" in panel
+        assert "root.pulseMs > 0" in panel
         assert "onPressed: function(buttonCode)" in widget_button
         assert "if (buttonCode === Qt.MiddleButton) root.toggle()" in widget_button
         assert "else if (buttonCode === Qt.RightButton)" in widget_button

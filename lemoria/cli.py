@@ -311,7 +311,8 @@ def install_agents_cmd(target_dir: Path | None, dry_run: bool):
 )
 @click.option("--online", is_flag=True, default=False, help="Also call the Lemoria MCP")
 @click.option("--json", "as_json", is_flag=True, default=False, help="Emit JSON")
-def doctor_cmd(target_dir: Path | None, online: bool, as_json: bool):
+@click.option("--quiet", is_flag=True, default=False, help="Only print what is not ok (for timers)")
+def doctor_cmd(target_dir: Path | None, online: bool, as_json: bool, quiet: bool):
     """Check the install: agent, skills, config, telemetry and memory.
 
     Exit code is 1 only when something is actually broken. Memory is optional,
@@ -328,6 +329,8 @@ def doctor_cmd(target_dir: Path | None, online: bool, as_json: bool):
     else:
         symbols = {doctor.OK: "ok  ", doctor.WARN: "warn", doctor.FAIL: "FAIL", doctor.INFO: "note"}
         for check in report.checks:
+            if quiet and check.status == doctor.OK:
+                continue
             click.echo(f"  {symbols[check.status]}  {check.name:<14} {check.detail}")
             if check.hint and check.status != doctor.OK:
                 click.echo(f"          → {check.hint}")
@@ -688,6 +691,7 @@ def omarchy_install(interval: str, enable: bool):
         current_default_agent,
         current_default_model,
         install_codex_stabilizer,
+        install_doctor_timer,
         install_plugin,
         install_timer,
         known_agents,
@@ -710,6 +714,9 @@ def omarchy_install(interval: str, enable: bool):
     service, timer = install_timer(interval=interval)
     click.echo(f"Wrote {service}")
     click.echo(f"Wrote {timer}")
+    doctor_service, doctor_timer = install_doctor_timer()
+    click.echo(f"Wrote {doctor_service}")
+    click.echo(f"Wrote {doctor_timer}")
 
     # Publish once now so the panel is populated before the first tick.
     destination = write_record(
@@ -770,6 +777,7 @@ def omarchy_install(interval: str, enable: bool):
         # never firing again. Stopping first drops that record. It costs
         # nothing when the timer was already stopped.
         subprocess.run(["systemctl", "--user", "stop", "lemoria-usage.timer"], check=False)
+        subprocess.run(["systemctl", "--user", "stop", "lemoria-doctor.timer"], check=False)
         subprocess.run(["systemctl", "--user", "stop", "lemoria-codex-stabilize.path"], check=False)
         subprocess.run(["systemctl", "--user", "daemon-reload"], check=True)
         subprocess.run(
@@ -777,6 +785,9 @@ def omarchy_install(interval: str, enable: bool):
         )
         subprocess.run(
             ["systemctl", "--user", "enable", "--now", "lemoria-usage.timer"], check=True
+        )
+        subprocess.run(
+            ["systemctl", "--user", "enable", "--now", "lemoria-doctor.timer"], check=True
         )
     except subprocess.CalledProcessError as error:
         click.echo(f"\ncould not enable the timer: {error}", err=True)
@@ -863,6 +874,8 @@ def omarchy_uninstall(keep_record: bool):
         default_unit_dir() / "lemoria-usage.timer",
         default_unit_dir() / "lemoria-codex-stabilize.service",
         default_unit_dir() / "lemoria-codex-stabilize.path",
+        default_unit_dir() / "lemoria-doctor.service",
+        default_unit_dir() / "lemoria-doctor.timer",
     ]
 
     if _shutil.which("systemctl"):
@@ -875,6 +888,11 @@ def omarchy_uninstall(keep_record: bool):
         )
         subprocess.run(
             ["systemctl", "--user", "disable", "--now", "lemoria-codex-stabilize.path"],
+            check=False,
+            capture_output=True,
+        )
+        subprocess.run(
+            ["systemctl", "--user", "disable", "--now", "lemoria-doctor.timer"],
             check=False,
             capture_output=True,
         )

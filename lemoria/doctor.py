@@ -334,6 +334,19 @@ def check_online(url: str, timeout: float = 10.0) -> Check:
     return Check("memory online", OK, f"{len(tools)} tools en {elapsed * 1000:.0f} ms")
 
 
+def online_url(server: dict | None) -> str:
+    """Where to check the MCP from a timer that runs outside any project.
+
+    The config wins; then the last URL tried; then the default endpoint. The
+    timer runs in $HOME, where no project config exists, and without this the
+    twice-a-day check would silently never call anything.
+    """
+    if server and server.get("url"):
+        return str(server["url"])
+    cached = mcp.read_cache() or {}
+    return str(cached.get("url") or mcp.DEFAULT_URL)
+
+
 def run(config_dir: Path | None = None, *, online: bool = False, cwd: Path | None = None) -> Report:
     target = config_dir or default_config_dir()
     report = Report(version=__version__)
@@ -350,6 +363,6 @@ def run(config_dir: Path | None = None, *, online: bool = False, cwd: Path | Non
     mcp_check, server = check_mcp(project_config)
     report.checks.append(mcp_check)
     report.checks.append(check_key())
-    if online and server:
-        report.checks.append(check_online(str(server.get("url", ""))))
+    if online:
+        report.checks.append(check_online(online_url(server)))
     return report

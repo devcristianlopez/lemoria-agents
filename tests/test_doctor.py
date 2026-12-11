@@ -368,3 +368,28 @@ class TestMemoryStatus:
         monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
 
         assert mcp.read_cache() is None
+
+
+class TestOnlineUrl:
+    def test_the_configured_server_wins(self, tmp_path: Path, monkeypatch):
+        from lemoria import mcp
+
+        monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
+        mcp.write_cache(online=True, url="https://cached/mcp", tools=3)
+
+        assert doctor.online_url({"url": "https://config/mcp"}) == "https://config/mcp"
+
+    def test_the_cache_url_is_the_fallback(self, tmp_path: Path, monkeypatch):
+        from lemoria import mcp
+
+        monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
+        mcp.write_cache(online=True, url="https://cached/mcp", tools=3)
+
+        assert doctor.online_url(None) == "https://cached/mcp"
+
+    def test_the_default_endpoint_is_last(self, tmp_path: Path, monkeypatch):
+        from lemoria import mcp
+
+        monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
+
+        assert doctor.online_url(None) == mcp.DEFAULT_URL

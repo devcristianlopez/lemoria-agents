@@ -113,9 +113,33 @@ Panel {
   readonly property var budget: usage.budget || ({
     funded: null, used: 0, remaining: null, percent: null, status: "unset"
   })
-  readonly property var agent: usage.primary || ({
-    agent: "lemoria", tokens: 0, todayTokens: 0, model: null, observedModel: null, activeSessions: 0
-  })
+  // Every agent that still exists: the one OpenCode starts with plus the
+  // built-ins (build, plan, explore, general). Retired names and OpenCode's
+  // internal helpers stay out; their tokens still count in the totals.
+  readonly property var agentRows: {
+    var out = []
+    var hidden = { "title": true, "summary": true, "compaction": true, "(none)": true, "": true }
+    for (var i = 0; i < usage.agents.length; i++) {
+      var entry = usage.agents[i]
+      if (!entry || entry.retired) continue
+      if (hidden[String(entry.agent || "")]) continue
+      out.push(entry)
+    }
+    return out
+  }
+
+  // A session touched in the last few minutes is the closest thing to "working
+  // right now" the database can tell us.
+  readonly property var working: {
+    for (var i = 0; i < root.agentRows.length; i++) {
+      if (Number(root.agentRows[i].activeSessions || 0) > 0) return root.agentRows[i]
+    }
+    return null
+  }
+
+  // Style.duration is 0 when the user turned animations off; a 0ms infinite
+  // animation would spin, so the pulse is disabled with it.
+  readonly property int pulseMs: Style.duration(1100)
   readonly property var recentDays: Array.isArray(root.record.recentDays) ? root.record.recentDays : []
   readonly property int recentMax: {
     var max = 1
@@ -163,7 +187,7 @@ Panel {
     bar: root.bar
     open: root.opened
     focusTarget: keyCatcher
-    contentWidth: panel.fittedContentWidth(Style.space(440))
+    contentWidth: panel.fittedContentWidth(Style.space(400))
     contentHeight: panel.fittedContentHeight(column.implicitHeight, Style.space(640))
 
     PanelKeyCatcher {
@@ -311,6 +335,77 @@ Panel {
           }
         }
 
+        // --------------------------------------------------- working right now
+        Rectangle {
+          width: parent.width
+          visible: root.working !== null
+          implicitHeight: workingRow.implicitHeight + Style.space(16)
+          radius: Style.space(9)
+          color: Qt.lighter(root.surface, 1.14)
+
+          Row {
+            id: workingRow
+            anchors.centerIn: parent
+            spacing: Style.space(8)
+
+            Item {
+              width: Style.space(12)
+              height: Style.space(12)
+              anchors.verticalCenter: parent.verticalCenter
+
+              Rectangle {
+                width: Style.space(6)
+                height: width
+                radius: width / 2
+                anchors.centerIn: parent
+                color: root.foreground
+                SequentialAnimation on opacity {
+                  running: root.working !== null && root.pulseMs > 0
+                  loops: Animation.Infinite
+                  NumberAnimation { from: 1; to: 0.3; duration: root.pulseMs / 2 }
+                  NumberAnimation { from: 0.3; to: 1; duration: root.pulseMs / 2 }
+                }
+              }
+              Rectangle {
+                width: Style.space(6)
+                height: width
+                radius: width / 2
+                anchors.centerIn: parent
+                color: "transparent"
+                border.width: 1
+                border.color: root.foreground
+                opacity: 0
+                visible: root.working !== null && root.pulseMs > 0
+                SequentialAnimation on scale {
+                  running: root.working !== null && root.pulseMs > 0
+                  loops: Animation.Infinite
+                  NumberAnimation { from: 1; to: 2.4; duration: root.pulseMs; easing.type: Easing.OutCubic }
+                }
+                SequentialAnimation on opacity {
+                  running: root.working !== null && root.pulseMs > 0
+                  loops: Animation.Infinite
+                  NumberAnimation { from: 0.7; to: 0; duration: root.pulseMs; easing.type: Easing.OutCubic }
+                }
+              }
+            }
+
+            Text {
+              textFormat: Text.PlainText
+              anchors.verticalCenter: parent.verticalCenter
+              text: root.working !== null
+                ? String(root.working.agent)
+                  + " · " + (root.working.observedModel
+                    ? root.shortModel(root.working.observedModel)
+                    : root.shortModel(root.working.model))
+                  + " · working now"
+                : ""
+              color: root.foreground
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.bodySmall
+            }
+          }
+        }
+
         // ---------------------------------------------------- all-time total
         PanelHero {
           width: parent.width
@@ -353,112 +448,128 @@ Panel {
           visible: usage.hasUsage
         }
 
-        // ------------------------------------------------------------ agent
+        // ------------------------------------------------------------ agents
         Column {
           width: parent.width
-          spacing: Style.space(6)
-          visible: usage.hasUsage
+          spacing: Style.space(4)
+          visible: usage.hasUsage && root.agentRows.length > 0
 
           PanelSectionHeader {
             width: parent.width
-            text: "Agent"
+            text: "Agents"
           }
 
-          Rectangle {
-            width: parent.width
-            implicitHeight: agentBody.implicitHeight + Style.space(22)
-            radius: Style.space(10)
-            color: root.tile
+          Repeater {
+            model: root.agentRows
 
-            Item {
-              id: agentBody
-              anchors.left: parent.left
-              anchors.right: parent.right
-              anchors.verticalCenter: parent.verticalCenter
-              anchors.leftMargin: Style.space(12)
-              anchors.rightMargin: Style.space(12)
-              implicitHeight: Math.max(agentLeft.implicitHeight, agentRight.implicitHeight)
+            delegate: Rectangle {
+              id: agentRow
+              required property var modelData
+              width: column.width
+              implicitHeight: agentRowBody.implicitHeight + Style.space(12)
+              radius: Style.space(9)
+              color: agentRow.active ? Qt.lighter(root.surface, 1.16) : "transparent"
 
-              Column {
-                id: agentLeft
+              readonly property var entry: modelData
+              readonly property bool active: Number(entry.activeSessions || 0) > 0
+              readonly property bool primary: !!entry.primary
+              readonly property string modelName: entry.observedModel
+                ? root.shortModel(entry.observedModel)
+                : (entry.model ? root.shortModel(entry.model) : "session model")
+
+              Item {
+                id: agentRowBody
                 anchors.left: parent.left
+                anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: Style.space(2)
+                anchors.leftMargin: Style.space(8)
+                anchors.rightMargin: Style.space(8)
+                implicitHeight: Math.max(Style.space(14), nameText.implicitHeight, tokensText.implicitHeight)
 
-                Row {
-                  spacing: Style.space(6)
+                Item {
+                  id: dotItem
+                  width: Style.space(14)
+                  height: Style.space(14)
+                  anchors.left: parent.left
+                  anchors.verticalCenter: parent.verticalCenter
+
+                  // Halo: the part that says "working" without a word.
+                  Rectangle {
+                    width: Style.space(6)
+                    height: width
+                    radius: width / 2
+                    anchors.centerIn: parent
+                    color: "transparent"
+                    border.width: 1
+                    border.color: root.foreground
+                    opacity: 0
+                    visible: agentRow.active && root.pulseMs > 0
+                    SequentialAnimation on scale {
+                      running: agentRow.active && root.pulseMs > 0
+                      loops: Animation.Infinite
+                      NumberAnimation { from: 1; to: 2.4; duration: root.pulseMs; easing.type: Easing.OutCubic }
+                    }
+                    SequentialAnimation on opacity {
+                      running: agentRow.active && root.pulseMs > 0
+                      loops: Animation.Infinite
+                      NumberAnimation { from: 0.7; to: 0; duration: root.pulseMs; easing.type: Easing.OutCubic }
+                    }
+                  }
 
                   Rectangle {
                     width: Style.space(6)
                     height: width
                     radius: width / 2
-                    color: Number(root.agent.activeSessions || 0) > 0 ? root.foreground
-                      : Qt.darker(root.dim, 1.4)
-                    anchors.verticalCenter: parent.verticalCenter
-                  }
-                  Text {
-                    textFormat: Text.PlainText
-                    text: String(root.agent.agent || "lemoria")
-                    color: root.foreground
-                    font.family: root.fontFamily
-                    font.pixelSize: Style.font.body
-                    font.bold: true
+                    anchors.centerIn: parent
+                    color: agentRow.active ? root.foreground : Qt.darker(root.dim, 1.4)
+                    SequentialAnimation on opacity {
+                      running: agentRow.active && root.pulseMs > 0
+                      loops: Animation.Infinite
+                      NumberAnimation { from: 1; to: 0.35; duration: root.pulseMs / 2 }
+                      NumberAnimation { from: 0.35; to: 1; duration: root.pulseMs / 2 }
+                    }
                   }
                 }
 
                 Text {
+                  id: nameText
+                  anchors.left: dotItem.right
+                  anchors.leftMargin: Style.space(8)
+                  anchors.verticalCenter: parent.verticalCenter
+                  width: parent.width * 0.30
                   textFormat: Text.PlainText
-                  // Short model name is what a person recognises; the provider
-                  // only matters when the observation disagrees with config.
-                  text: root.agent.model
-                    ? root.shortModel(root.agent.model)
-                      + (root.agent.observedModel && root.agent.observedModel !== root.agent.model
-                        ? " · obs " + root.shortModel(root.agent.observedModel)
-                        : "")
-                    : (root.agent.observedModel
-                      ? root.shortModel(root.agent.observedModel) + " · observed"
-                      : "inherits the session model")
+                  text: String(agentRow.entry.agent)
+                  color: agentRow.active || agentRow.primary ? root.foreground : root.dim
+                  font.family: root.fontFamily
+                  font.pixelSize: Style.font.bodySmall
+                  font.bold: agentRow.active || agentRow.primary
+                  elide: Text.ElideRight
+                }
+
+                Text {
+                  id: modelText
+                  anchors.left: nameText.right
+                  anchors.leftMargin: Style.space(6)
+                  anchors.verticalCenter: parent.verticalCenter
+                  width: parent.width * 0.38
+                  textFormat: Text.PlainText
+                  text: agentRow.modelName
                   color: root.dim
                   font.family: root.fontFamily
                   font.pixelSize: Style.font.caption
+                  elide: Text.ElideRight
                 }
-              }
-
-              // Two texts anchored to the right edge: a Column would
-              // left-align them and a width bound to the column loops.
-              Item {
-                id: agentRight
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                implicitWidth: Math.max(agentTokens.implicitWidth, agentToday.implicitWidth)
-                implicitHeight: agentTokens.implicitHeight + agentToday.implicitHeight
-                  + Style.space(2)
-                width: implicitWidth
-                height: implicitHeight
 
                 Text {
-                  id: agentTokens
-                  anchors.top: parent.top
+                  id: tokensText
                   anchors.right: parent.right
+                  anchors.verticalCenter: parent.verticalCenter
                   textFormat: Text.PlainText
-                  text: root.compact(root.agent.tokens) + " tokens"
-                  color: root.foreground
+                  text: root.compact(agentRow.entry.tokens)
+                  color: agentRow.active || agentRow.primary ? root.foreground : root.dim
                   font.family: root.fontFamily
-                  font.pixelSize: Style.font.body
-                  font.bold: true
-                }
-                Text {
-                  id: agentToday
-                  anchors.top: agentTokens.bottom
-                  anchors.topMargin: Style.space(2)
-                  anchors.right: parent.right
-                  textFormat: Text.PlainText
-                  text: Number(root.agent.todayTokens || 0) > 0
-                    ? "+" + root.compact(root.agent.todayTokens) + " today"
-                    : "no usage today"
-                  color: root.dim
-                  font.family: root.fontFamily
-                  font.pixelSize: Style.font.caption
+                  font.pixelSize: Style.font.bodySmall
+                  font.bold: agentRow.primary
                 }
               }
             }

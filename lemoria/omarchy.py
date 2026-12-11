@@ -669,6 +669,27 @@ Unit=lemoria-usage.service
 WantedBy=timers.target
 """
 
+DOCTOR_SERVICE_UNIT = """[Unit]
+Description=Check the Lemoria MCP connection for the panel
+
+[Service]
+Type=oneshot
+ExecStart={executable} doctor --online --quiet
+"""
+
+DOCTOR_TIMER_UNIT = """[Unit]
+Description=Check the Lemoria MCP connection twice a day
+
+[Timer]
+OnStartupSec=2min
+OnUnitActiveSec=12h
+Persistent=true
+Unit=lemoria-doctor.service
+
+[Install]
+WantedBy=timers.target
+"""
+
 CODEX_STABILIZE_SERVICE_UNIT = """[Unit]
 Description=Stabilize Omarchy Codex usage record
 
@@ -702,6 +723,25 @@ def find_executable() -> str:
     if candidate.exists():
         return str(candidate)
     return sys.executable
+
+
+def install_doctor_timer(unit_dir: Path | None = None, interval: str = "12h") -> tuple[Path, Path]:
+    """Twice a day, refresh the MCP status the panel shows.
+
+    The panel never touches the network: `doctor --online` does, and leaves the
+    answer in a cache. Twelve hours is often enough to notice a rotated key
+    without hammering the server from a widget.
+    """
+    directory = unit_dir or default_unit_dir()
+    directory.mkdir(parents=True, exist_ok=True)
+    service = directory / "lemoria-doctor.service"
+    timer = directory / "lemoria-doctor.timer"
+    service.write_text(DOCTOR_SERVICE_UNIT.format(executable=find_executable()), encoding="utf-8")
+    timer.write_text(
+        DOCTOR_TIMER_UNIT.replace("OnUnitActiveSec=12h", f"OnUnitActiveSec={interval}"),
+        encoding="utf-8",
+    )
+    return service, timer
 
 
 def install_codex_stabilizer(unit_dir: Path | None = None) -> tuple[Path, Path]:
