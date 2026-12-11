@@ -896,3 +896,90 @@ class TestLemoriaMcpConfig:
         )
         assert "Ya hay una API key" in out
         assert self._key_file(sandbox).read_text() == "lmk_original"
+
+
+class TestStaleInstallCleanup:
+    """Upgrading must not leave the previous version's agents and skills alive.
+
+    The installer copies files, so before the manifest existed an update only
+    added: the eight agents and the old skills of 0.1.0 stayed in
+    ~/.config/opencode and kept showing up in OpenCode.
+    """
+
+    def _install_tree(self, sandbox):
+        """Recreate a 0.1.0 install plus one skill from another package."""
+        opencode = sandbox.home / ".config" / "opencode"
+        (opencode / "agents").mkdir(parents=True)
+        for name in ("orchestrator", "db-agent", "lemoria"):
+            (opencode / "agents" / f"{name}.md").write_text("---\n")
+        for name in ("frontend", "testing", "systematic-debugging", "superpowers-tdd"):
+            directory = opencode / "skills" / name
+            directory.mkdir(parents=True)
+            (directory / "SKILL.md").write_text("---\n")
+
+        state = sandbox.home / ".local" / "state" / "lemoria"
+        state.mkdir(parents=True)
+        (state / "opencode-agents.manifest").write_text("orchestrator\ndb-agent\n")
+        (state / "opencode-skills.manifest").write_text("frontend\ntesting\nsystematic-debugging\n")
+        return opencode
+
+    def test_it_removes_agents_and_skills_that_are_no_longer_installed(self, sandbox):
+        opencode = self._install_tree(sandbox)
+
+        out = sandbox.run(
+            'prune_stale_entries "$(installed_manifest_path agents)" '
+            '"$HOME/.config/opencode/agents" agent lemoria\n'
+            'prune_stale_entries "$(installed_manifest_path skills)" '
+            '"$HOME/.config/opencode/skills" skill systematic-debugging'
+        )
+
+        assert "Retirados 2 agent(s)" in out
+        assert "Retirados 2 skill(s)" in out
+        assert not (opencode / "agents" / "orchestrator.md").exists()
+        assert not (opencode / "agents" / "db-agent.md").exists()
+        assert (opencode / "agents" / "lemoria.md").exists()
+        assert not (opencode / "skills" / "frontend").exists()
+        assert not (opencode / "skills" / "testing").exists()
+        assert (opencode / "skills" / "systematic-debugging" / "SKILL.md").exists()
+
+    def test_it_never_touches_skills_from_another_package(self, sandbox):
+        opencode = self._install_tree(sandbox)
+
+        sandbox.run(
+            'prune_stale_entries "$(installed_manifest_path skills)" '
+            '"$HOME/.config/opencode/skills" skill systematic-debugging'
+        )
+
+        # No está en nuestro manifiesto: no es nuestro para borrar.
+        assert (opencode / "skills" / "superpowers-tdd" / "SKILL.md").exists()
+
+    def test_it_ignores_unsafe_entries_in_a_corrupt_manifest(self, sandbox):
+        opencode = self._install_tree(sandbox)
+        state = sandbox.home / ".local" / "state" / "lemoria"
+        (state / "opencode-agents.manifest").write_text("../../victim\n/etc/passwd\n.hidden\n")
+        victim = sandbox.home / "victim"
+        victim.write_text("keep me\n")
+
+        out = sandbox.run(
+            'prune_stale_entries "$(installed_manifest_path agents)" '
+            '"$HOME/.config/opencode/agents" agent lemoria'
+        )
+
+        assert "Retirados" not in out
+        assert victim.exists()
+        assert (opencode / "agents" / "lemoria.md").exists()
+
+    def test_it_writes_the_manifest_for_the_next_upgrade(self, sandbox):
+        manifest = sandbox.home / ".local" / "state" / "lemoria" / "opencode-agents.manifest"
+
+        sandbox.run('write_installed_manifest "$(installed_manifest_path agents)" lemoria')
+
+        assert manifest.read_text() == "lemoria\n"
+
+    def test_a_missing_manifest_is_not_an_error(self, sandbox):
+        out = sandbox.run(
+            'prune_stale_entries "$(installed_manifest_path agents)" '
+            '"$HOME/.config/opencode/agents" agent lemoria'
+        )
+
+        assert out == ""

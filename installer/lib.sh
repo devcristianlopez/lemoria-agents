@@ -119,6 +119,83 @@ PYCLEANUP
     fi
 }
 
+# Dónde recordamos qué agentes y skills instaló Lemoria.
+#
+# Copiar archivos no alcanza: al actualizar, lo que ya no se instala quedaría en
+# el directorio del usuario y seguiría disponible (un agente viejo, una skill
+# vieja con el mismo criterio). La lista permite borrar solo lo nuestro y
+# respetar lo que instaló otro paquete, así que vive en el state dir y no dentro
+# de ~/.config/opencode, que OpenCode escanea.
+install_state_dir() {
+    printf '%s/lemoria\n' "${XDG_STATE_HOME:-$HOME/.local/state}"
+}
+
+installed_manifest_path() {
+    printf '%s/opencode-%s.manifest\n' "$(install_state_dir)" "$1"
+}
+
+# Borra lo que figuraba en el manifiesto y ya no está en la lista nueva.
+# Uso: prune_stale_entries <manifiesto> <directorio> <agent|skill> [nombres...]
+prune_stale_entries() {
+    local manifest="$1"
+    local target="$2"
+    local kind="$3"
+    shift 3
+
+    if [ ! -f "$manifest" ]; then
+        return 0
+    fi
+
+    local entry name keep removed=0
+    while IFS= read -r entry; do
+        if [ -z "$entry" ]; then
+            continue
+        fi
+        # Un manifiesto corrupto no puede convertir esto en un `rm -rf` fuera
+        # del directorio destino: solo se aceptan nombres simples.
+        case "$entry" in
+            */*|.*) continue ;;
+        esac
+        keep=0
+        for name in "$@"; do
+            if [ "$name" = "$entry" ]; then
+                keep=1
+                break
+            fi
+        done
+        if [ "$keep" -eq 1 ]; then
+            continue
+        fi
+        if [ "$kind" = "agent" ]; then
+            if [ -f "$target/$entry.md" ]; then
+                rm -f "$target/$entry.md"
+                removed=$((removed + 1))
+            fi
+        else
+            if [ -d "$target/$entry" ]; then
+                rm -rf "${target:?}/$entry"
+                removed=$((removed + 1))
+            fi
+        fi
+    done < "$manifest"
+
+    if [ "$removed" -gt 0 ]; then
+        echo "  Retirados $removed $kind(s) de una versión anterior"
+    fi
+}
+
+# Guarda la lista instalada para que la próxima actualización sepa qué retirar.
+write_installed_manifest() {
+    local manifest="$1"
+    shift
+    mkdir -p "$(dirname "$manifest")"
+    : > "$manifest"
+    local name
+    for name in "$@"; do
+        printf '%s\n' "$name" >> "$manifest"
+    done
+}
+
 # Deja "default_agent": "lemoria" en el config global SIN pisar el resto
 # de la configuración del usuario. En una instalación nueva crea el archivo; en
 # una que se actualiza agrega solo la clave que falta. Si el usuario ya eligió

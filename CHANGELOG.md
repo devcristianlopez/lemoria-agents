@@ -4,6 +4,28 @@ All notable changes to Lemoria Agents will be documented in this file.
 
 The format follows Keep a Changelog, and versions follow Semantic Versioning.
 
+## [Unreleased]
+
+### Changed
+- Un solo agente, `lemoria`, en lugar de los ocho anteriores: lee el pedido,
+  carga la skill que aplica, edita directo y verifica. Sin flujo fijo y sin
+  delegación por defecto.
+- Doce skills vendorizadas (superpowers, addyosmani, anthropics y supabase) en
+  lugar de ocho propias. `THIRD_PARTY_NOTICES.md` fija origen, commit y licencia
+  de cada una.
+- `lemoria usage --json` emite `sessionModel` en vez de `orchestratorModel`.
+
+### Added
+- El instalador recuerda qué instaló en `~/.local/state/lemoria/opencode-*.manifest`
+  y en cada actualización retira los agentes y skills que ya no se publican. No
+  toca lo que instaló otro paquete.
+
+### Removed
+- Los siete subagentes (`implementation`, `frontend`, `db`, `testing`, `review`,
+  `github`, `documentation`) y las skills propias `lemoria`, `frontend`,
+  `backend`, `database`, `testing`, `git-workflow`, `code-review` y
+  `documentation`.
+
 ## [0.1.0] - 2026-12-07
 
 Primera versión como **Lemoria Agents**. El paquete `lemoria` 0.3.0 se dividió en

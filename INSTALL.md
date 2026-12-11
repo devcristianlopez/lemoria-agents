@@ -51,8 +51,10 @@ lemoria install-agents                # copia a ~/.config/opencode
 ```
 
 `install-agents` acepta `--dir` para otro directorio de OpenCode y `--dry-run`
-para ver qué copiaría. Sobrescribe la copia anterior, así que después de un
-upgrade no quedan definiciones viejas mezcladas.
+para ver qué copiaría. Sobrescribe la copia anterior y retira los agentes y
+skills que ya no se publican, así que después de un upgrade no quedan
+definiciones viejas mezcladas. La lista de lo instalado queda en
+`~/.local/state/lemoria/`; las skills de otros paquetes no se tocan.
 
 ## Dos modos
 

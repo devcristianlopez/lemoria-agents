@@ -10,7 +10,9 @@ folded scalars survive untouched.
 
 from __future__ import annotations
 
+import os
 import re
+import shutil
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -344,6 +346,57 @@ def bundled_root() -> Path | None:
     return None
 
 
+def manifest_dir() -> Path:
+    """Where Lemoria records what it installed.
+
+    Not under ``~/.config/opencode``: OpenCode scans that directory, and a
+    bookkeeping file there is one more thing to explain. ``XDG_STATE_HOME`` is
+    the conventional place for state that can be rebuilt.
+    """
+    override = os.environ.get("XDG_STATE_HOME")
+    base = Path(override) if override else Path.home() / ".local" / "state"
+    return base / "lemoria"
+
+
+def _manifest_path(kind: str) -> Path:
+    return manifest_dir() / f"opencode-{kind}.manifest"
+
+
+def _prune_stale(target: Path, kind: str, keep: set[str]) -> list[str]:
+    """Remove what an older install put there and this one no longer ships.
+
+    Copying alone only ever adds files, so an upgrade from a release with more
+    agents would leave the retired ones alive in OpenCode. Only names from our
+    own manifest are touched: a skill installed by another package is not ours
+    to delete, and a corrupt line can never escape the target directory.
+    """
+    manifest = _manifest_path(kind)
+    if not manifest.is_file():
+        return []
+    removed = []
+    for line in manifest.read_text(encoding="utf-8").splitlines():
+        name = line.strip()
+        if not name or name in keep or "/" in name or name.startswith("."):
+            continue
+        if kind == "agents":
+            path = target / "agents" / f"{name}.md"
+            if path.is_file():
+                path.unlink()
+                removed.append(name)
+        else:
+            path = target / "skills" / name
+            if path.is_dir():
+                shutil.rmtree(path)
+                removed.append(name)
+    return removed
+
+
+def _write_manifest(kind: str, names: list[str]) -> None:
+    manifest = _manifest_path(kind)
+    manifest.parent.mkdir(parents=True, exist_ok=True)
+    manifest.write_text("".join(f"{name}\n" for name in names), encoding="utf-8")
+
+
 def install_bundled(
     target: Path,
     source: Path | None = None,
@@ -351,9 +404,10 @@ def install_bundled(
 ) -> dict:
     """Copy the agent and skill definitions into an OpenCode config directory.
 
-    Idempotent: every file is overwritten with the packaged copy, so re-running
-    after an upgrade leaves no stale definition behind. Returns the names that
-    were (or would be) written.
+    Idempotent: every file is overwritten with the packaged copy, and the names
+    from the previous run that are no longer shipped are removed, so an upgrade
+    does not leave an old agent or skill alive. Returns the names that were (or
+    would be) written and the stale ones that were removed.
     """
     root = source if source is not None else bundled_root()
     if root is None:
@@ -373,6 +427,11 @@ def install_bundled(
         (target / "agents").mkdir(parents=True, exist_ok=True)
         (target / "skills").mkdir(parents=True, exist_ok=True)
 
+    removed = {"agents": [], "skills": []}
+    if not dry_run:
+        removed["agents"] = _prune_stale(target, "agents", {path.stem for path in agents})
+        removed["skills"] = _prune_stale(target, "skills", {path.parent.name for path in skills})
+
     for path in agents:
         if not dry_run:
             (target / "agents" / path.name).write_bytes(path.read_bytes())
@@ -382,7 +441,12 @@ def install_bundled(
             destination.parent.mkdir(parents=True, exist_ok=True)
             destination.write_bytes(path.read_bytes())
 
+    if not dry_run:
+        _write_manifest("agents", [path.stem for path in agents])
+        _write_manifest("skills", [path.parent.name for path in skills])
+
     return {
         "agents": [path.name for path in agents],
         "skills": [path.parent.name for path in skills],
+        "removed": removed,
     }

@@ -288,8 +288,16 @@ def install_agents_cmd(target_dir: Path | None, dry_run: bool):
         raise SystemExit(1) from error
 
     verb = "would install" if dry_run else "installed"
+    removed = report["removed"]
+    extra = ""
+    if not dry_run and (removed["agents"] or removed["skills"]):
+        extra = (
+            f" (removed {len(removed['agents'])} agent(s) and "
+            f"{len(removed['skills'])} skill(s) from a previous version)"
+        )
     click.echo(
-        f"{verb} {len(report['agents'])} agent(s) and {len(report['skills'])} skill(s) in {target}"
+        f"{verb} {len(report['agents'])} agent(s) and {len(report['skills'])} "
+        f"skill(s) in {target}{extra}"
     )
 
 

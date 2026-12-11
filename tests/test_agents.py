@@ -1603,6 +1603,11 @@ class TestReportedModelAndActivity:
 class TestInstallBundled:
     """`lemoria install-agents` deploys the packaged definitions."""
 
+    @pytest.fixture(autouse=True)
+    def isolated_state(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+        """Keep the install manifests out of the developer's real state dir."""
+        monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
+
     def _source(self, tmp_path: Path) -> Path:
         source = tmp_path / "bundled"
         (source / "agents").mkdir(parents=True)
@@ -1616,7 +1621,9 @@ class TestInstallBundled:
         target = tmp_path / "opencode"
         report = install_bundled(target, source=self._source(tmp_path))
 
-        assert report == {"agents": ["orchestrator.md", "review-agent.md"], "skills": ["demo"]}
+        assert report["agents"] == ["orchestrator.md", "review-agent.md"]
+        assert report["skills"] == ["demo"]
+        assert report["removed"] == {"agents": [], "skills": []}
         assert (target / "agents" / "orchestrator.md").is_file()
         assert (target / "skills" / "demo" / "SKILL.md").is_file()
 
@@ -1636,6 +1643,60 @@ class TestInstallBundled:
         install_bundled(target, source=self._source(tmp_path))
 
         assert stale.read_text() == "---\nmode: primary\n---\n"
+
+    def test_an_upgrade_removes_what_the_previous_version_installed(self, tmp_path: Path):
+        """Copying only adds: without this, the retired agents would survive."""
+        target = tmp_path / "opencode"
+        state = tmp_path / "state" / "lemoria"
+        state.mkdir(parents=True)
+        (state / "opencode-agents.manifest").write_text("db-agent\norchestrator\n")
+        (state / "opencode-skills.manifest").write_text("frontend\ndemo\n")
+        (target / "agents").mkdir(parents=True)
+        (target / "agents" / "db-agent.md").write_text("---\n")
+        (target / "skills" / "frontend").mkdir(parents=True)
+        (target / "skills" / "frontend" / "SKILL.md").write_text("---\n")
+
+        report = install_bundled(target, source=self._source(tmp_path))
+
+        assert report["removed"] == {"agents": ["db-agent"], "skills": ["frontend"]}
+        assert not (target / "agents" / "db-agent.md").exists()
+        assert not (target / "skills" / "frontend").exists()
+        assert (target / "agents" / "orchestrator.md").is_file()
+
+    def test_it_does_not_remove_skills_from_another_package(self, tmp_path: Path):
+        target = tmp_path / "opencode"
+        third_party = target / "skills" / "superpowers-tdd"
+        third_party.mkdir(parents=True)
+        (third_party / "SKILL.md").write_text("---\n")
+
+        install_bundled(target, source=self._source(tmp_path))
+
+        assert (third_party / "SKILL.md").is_file()
+
+    def test_a_corrupt_manifest_cannot_escape_the_target(self, tmp_path: Path):
+        target = tmp_path / "opencode"
+        state = tmp_path / "state" / "lemoria"
+        state.mkdir(parents=True)
+        (state / "opencode-agents.manifest").write_text("../../victim\n")
+        victim = tmp_path / "victim"
+        victim.write_text("keep me\n")
+
+        install_bundled(target, source=self._source(tmp_path))
+
+        assert victim.read_text() == "keep me\n"
+
+    def test_dry_run_does_not_prune(self, tmp_path: Path):
+        target = tmp_path / "opencode"
+        state = tmp_path / "state" / "lemoria"
+        state.mkdir(parents=True)
+        (state / "opencode-agents.manifest").write_text("db-agent\n")
+        keep = target / "agents" / "db-agent.md"
+        keep.parent.mkdir(parents=True)
+        keep.write_text("---\n")
+
+        install_bundled(target, source=self._source(tmp_path), dry_run=True)
+
+        assert keep.is_file()
 
     def test_a_source_without_definitions_is_an_error(self, tmp_path: Path):
         empty = tmp_path / "bundled"

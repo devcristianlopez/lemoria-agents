@@ -120,6 +120,28 @@ if [ "$INSTALL_MODE" = "1" ]; then
 
     mkdir -p "$OPENCODE_GLOBAL_DIR/agents"
     mkdir -p "$OPENCODE_GLOBAL_DIR/skills"
+
+    # El instalador copia, no sincroniza: sin esta lista una actualización deja
+    # vivos los agentes y skills de la versión anterior. Se calcula primero lo
+    # que se va a instalar y después se retira lo que ya no existe.
+    AGENT_NAMES=()
+    for agent_path in .opencode/agents/*.md; do
+        [ -f "$agent_path" ] || continue
+        agent_name="${agent_path##*/}"
+        AGENT_NAMES+=("${agent_name%.md}")
+    done
+    SKILL_NAMES=()
+    for skill_path in .opencode/skills/*/; do
+        [ -d "$skill_path" ] || continue
+        skill_name="${skill_path%/}"
+        SKILL_NAMES+=("${skill_name##*/}")
+    done
+
+    prune_stale_entries "$(installed_manifest_path agents)" \
+        "$OPENCODE_GLOBAL_DIR/agents" agent "${AGENT_NAMES[@]}"
+    prune_stale_entries "$(installed_manifest_path skills)" \
+        "$OPENCODE_GLOBAL_DIR/skills" skill "${SKILL_NAMES[@]}"
+
     for skill_dir in .opencode/skills/*/; do
         [ -d "$skill_dir" ] || continue
         skill_name="${skill_dir%/}"
@@ -129,6 +151,8 @@ if [ "$INSTALL_MODE" = "1" ]; then
     done
 
     cp .opencode/agents/*.md "$OPENCODE_GLOBAL_DIR/agents/"
+    write_installed_manifest "$(installed_manifest_path agents)" "${AGENT_NAMES[@]}"
+    write_installed_manifest "$(installed_manifest_path skills)" "${SKILL_NAMES[@]}"
     echo "  Agentes copiados a $OPENCODE_GLOBAL_DIR/agents/"
     echo "  Skills copiados a $OPENCODE_GLOBAL_DIR/skills/"
     ensure_global_default_agent "$OPENCODE_GLOBAL_DIR"
