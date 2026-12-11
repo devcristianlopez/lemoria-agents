@@ -21,6 +21,17 @@ Item {
     onLoadFailed: root.record = null
   }
 
+  // The collector replaces the file (temp + rename), so the inode a watcher
+  // followed is gone: a panel left open froze on the first read while the bar
+  // total kept its old number. A cheap poll keeps it current without trusting
+  // the watcher to survive the rename.
+  Timer {
+    interval: 20000
+    repeat: true
+    running: true
+    onTriggered: root.reload()
+  }
+
   function parse(content) {
     try {
       var parsed = JSON.parse(String(content || ""))

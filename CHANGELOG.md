@@ -28,6 +28,13 @@ The format follows Keep a Changelog, and versions follow Semantic Versioning.
 - El agente que está trabajando se marca con un pulso y un aviso
   (`build · deepseek-flash · working now`); se apaga solo cuando no hay sesiones
   activas o el usuario desactivó las animaciones.
+- El panel ya no confunde "sesión abierta" con "agente trabajando": una sesión
+  cuenta como activa solo si no quedó idle después del último cambio, así el
+  pulso se apaga cuando el turno termina. Si hay varios proyectos trabajando a
+  la vez, el aviso los nombra a todos (`lemoria + build · working now`).
+- El panel se refresca solo aunque el collector reemplace el archivo de forma
+  atómica: un poll liviano cada 20 s mantiene el total, los agentes y el aviso
+  al día sin depender de inotify.
 - `lemoria omarchy install` deja además un timer cada 12 horas que corre
   `lemoria doctor --online --quiet`, para que el estado de la memoria del panel
   no quede viejo. `uninstall --panel` lo retira.

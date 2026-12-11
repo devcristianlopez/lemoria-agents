@@ -184,7 +184,7 @@ def _message_cte(tables: set[str]) -> str:
     return f"WITH src({_MESSAGE_COLUMNS}) AS ({' UNION ALL '.join(branches)}) "
 
 
-def _session_source(tables: set[str]) -> str:
+def _session_source(tables: set[str], idle_column: bool = False) -> str:
     """The session table, with legacy rows added when v2 has taken over.
 
     v2 sessions live in `session_v2`; `session` keeps the pre-v2 rows. Both
@@ -192,12 +192,17 @@ def _session_source(tables: set[str]) -> str:
     """
     columns = "id, agent, cost, parent_id, time_updated"
     if "session_v2" not in tables:
-        return "session"
-    v2 = f"SELECT {columns} FROM session_v2"
+        # A v1 database has no idle column; NULL keeps every query that reads
+        # it valid without special-casing the caller.
+        return f"(SELECT {columns}, NULL AS time_idle FROM session) AS session"
+    # v2 records when a session went idle; the legacy table has no such column,
+    # and the pre-v2 rows are old enough that the time window is enough there.
+    idle = "time_idle" if idle_column else "NULL AS time_idle"
+    v2 = f"SELECT {columns}, {idle} FROM session_v2"
     if "session" not in tables:
         return f"({v2}) AS session"
     return (
-        f"({v2} UNION ALL SELECT {columns} FROM session"
+        f"({v2} UNION ALL SELECT {columns}, NULL AS time_idle FROM session"
         " WHERE id NOT IN (SELECT id FROM session_v2)) AS session"
     )
 
@@ -325,7 +330,10 @@ class OpenCodeTelemetry:
         active_cutoff = int((time.time() - ACTIVE_WINDOW_SECONDS) * 1000)
         tables = self._tables(conn)
         messages = _message_cte(tables)
-        sessions = _session_source(tables)
+        idle_column = "session_v2" in tables and "time_idle" in {
+            row[1] for row in conn.execute("PRAGMA table_info(session_v2)")
+        }
+        sessions = _session_source(tables, idle_column)
 
         row = conn.execute(
             "SELECT COUNT(*),"
@@ -446,7 +454,11 @@ class OpenCodeTelemetry:
         for agent, sub, live, agent_sessions, cost in conn.execute(
             "SELECT COALESCE(agent,'(none)'),"
             " COALESCE(SUM(CASE WHEN parent_id IS NOT NULL THEN 1 ELSE 0 END),0),"
-            f" COALESCE(SUM(CASE WHEN time_updated >= {active_cutoff} THEN 1 ELSE 0 END),0),"
+            # Active means "touched recently and not already idle": a session
+            # left open on another project stays inside the five-minute window
+            # and used to pulse as if the agent were still working.
+            f" COALESCE(SUM(CASE WHEN time_updated >= {active_cutoff}"
+            f" AND (time_idle IS NULL OR time_idle < time_updated) THEN 1 ELSE 0 END),0),"
             " COUNT(*), COALESCE(SUM(cost),0)"
             f" FROM {sessions} GROUP BY agent"
         ):

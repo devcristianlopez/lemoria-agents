@@ -1822,3 +1822,71 @@ class TestInstallBundled:
         assert root is not None
         assert (root / "agents").is_dir()
         assert (root / "skills").is_dir()
+
+
+class TestActiveSessions:
+    """`active` must mean working, not merely "opened in the last minutes".
+
+    A session left open in another project keeps a recent `time_updated` but
+    records `time_idle` when the turn ends; without that check the panel pulses
+    forever.
+    """
+
+    def _db(self, path, rows):
+        conn = sqlite3.connect(path)
+        conn.execute(
+            "CREATE TABLE session_v2 (id text PRIMARY KEY, agent text, model text,"
+            " cost real, parent_id text, time_created integer, time_updated integer,"
+            " time_idle integer)"
+        )
+        conn.execute(
+            "CREATE TABLE session_message (id text PRIMARY KEY, session_id text,"
+            " type text, seq integer, time_created integer, time_updated integer,"
+            " data text)"
+        )
+        conn.executemany(
+            "INSERT INTO session_v2 (id, agent, model, cost, parent_id, time_created,"
+            " time_updated, time_idle) VALUES (?,?,?,?,?,?,?,?)",
+            rows,
+        )
+        conn.commit()
+        conn.close()
+        return path
+
+    def test_a_session_that_went_idle_is_not_active(self, tmp_path):
+        now = int(time.time() * 1000)
+        db = self._db(
+            tmp_path / "idle.db",
+            [
+                ("live", "lemoria", "{}", 0.0, None, now, now, None),
+                # Updated a minute ago, but the turn ended then too.
+                ("idle", "build", "{}", 0.0, None, now - 60_000, now - 60_000, now - 60_000),
+            ],
+        )
+
+        telemetry = OpenCodeTelemetry(db).read()
+
+        assert telemetry.by_agent["lemoria"].active_sessions == 1
+        assert telemetry.by_agent["build"].active_sessions == 0
+
+    def test_an_idle_mark_older_than_the_last_update_is_still_active(self, tmp_path):
+        now = int(time.time() * 1000)
+        db = self._db(
+            tmp_path / "busy.db",
+            [("busy", "build", "{}", 0.0, None, now, now, now - 30_000)],
+        )
+
+        telemetry = OpenCodeTelemetry(db).read()
+
+        assert telemetry.by_agent["build"].active_sessions == 1
+
+    def test_a_session_older_than_the_window_is_not_active(self, tmp_path):
+        now = int(time.time() * 1000)
+        db = self._db(
+            tmp_path / "old.db",
+            [("old", "build", "{}", 0.0, None, now, now - 3_600_000, now - 3_600_000)],
+        )
+
+        telemetry = OpenCodeTelemetry(db).read()
+
+        assert telemetry.by_agent["build"].active_sessions == 0

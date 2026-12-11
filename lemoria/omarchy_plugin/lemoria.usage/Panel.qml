@@ -128,13 +128,29 @@ Panel {
     return out
   }
 
-  // A session touched in the last few minutes is the closest thing to "working
-  // right now" the database can tell us.
+  // A session touched in the last few minutes and not marked idle is the
+  // closest thing to "working right now" the database can tell us. More than
+  // one project can be working at the same time, so this is a list.
   readonly property var working: {
+    var out = []
     for (var i = 0; i < root.agentRows.length; i++) {
-      if (Number(root.agentRows[i].activeSessions || 0) > 0) return root.agentRows[i]
+      if (Number(root.agentRows[i].activeSessions || 0) > 0) out.push(root.agentRows[i])
     }
-    return null
+    return out
+  }
+
+  readonly property string workingLabel: {
+    if (root.working.length === 0) return ""
+    if (root.working.length === 1) {
+      var one = root.working[0]
+      return String(one.agent) + " · "
+        + (one.observedModel ? root.shortModel(one.observedModel) : root.shortModel(one.model))
+        + " · working now"
+    }
+    var names = []
+    for (var i = 0; i < root.working.length && i < 3; i++) names.push(String(root.working[i].agent))
+    var extra = root.working.length > 3 ? " +" + (root.working.length - 3) : ""
+    return names.join(" + ") + extra + " · working now"
   }
 
   // Style.duration is 0 when the user turned animations off; a 0ms infinite
@@ -338,7 +354,7 @@ Panel {
         // --------------------------------------------------- working right now
         Rectangle {
           width: parent.width
-          visible: root.working !== null
+          visible: root.working.length > 0
           implicitHeight: workingRow.implicitHeight + Style.space(16)
           radius: Style.space(9)
           color: Qt.lighter(root.surface, 1.14)
@@ -360,7 +376,7 @@ Panel {
                 anchors.centerIn: parent
                 color: root.foreground
                 SequentialAnimation on opacity {
-                  running: root.working !== null && root.pulseMs > 0
+                  running: root.working.length > 0 && root.pulseMs > 0
                   loops: Animation.Infinite
                   NumberAnimation { from: 1; to: 0.3; duration: root.pulseMs / 2 }
                   NumberAnimation { from: 0.3; to: 1; duration: root.pulseMs / 2 }
@@ -375,14 +391,14 @@ Panel {
                 border.width: 1
                 border.color: root.foreground
                 opacity: 0
-                visible: root.working !== null && root.pulseMs > 0
+                visible: root.working.length > 0 && root.pulseMs > 0
                 SequentialAnimation on scale {
-                  running: root.working !== null && root.pulseMs > 0
+                  running: root.working.length > 0 && root.pulseMs > 0
                   loops: Animation.Infinite
                   NumberAnimation { from: 1; to: 2.4; duration: root.pulseMs; easing.type: Easing.OutCubic }
                 }
                 SequentialAnimation on opacity {
-                  running: root.working !== null && root.pulseMs > 0
+                  running: root.working.length > 0 && root.pulseMs > 0
                   loops: Animation.Infinite
                   NumberAnimation { from: 0.7; to: 0; duration: root.pulseMs; easing.type: Easing.OutCubic }
                 }
@@ -392,13 +408,11 @@ Panel {
             Text {
               textFormat: Text.PlainText
               anchors.verticalCenter: parent.verticalCenter
-              text: root.working !== null
-                ? String(root.working.agent)
-                  + " · " + (root.working.observedModel
-                    ? root.shortModel(root.working.observedModel)
-                    : root.shortModel(root.working.model))
-                  + " · working now"
-                : ""
+              text: root.workingLabel
+              // A width bound to the Row would loop; the column's width is
+              // known, and long labels wrap instead of pushing the card.
+              width: column.width - Style.space(48)
+              wrapMode: Text.WordWrap
               color: root.foreground
               font.family: root.fontFamily
               font.pixelSize: Style.font.bodySmall
