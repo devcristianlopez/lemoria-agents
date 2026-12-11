@@ -1,0 +1,1 @@
+All 20 modules under modules/ have the same bug in normalize: it trims and lowercases but does not collapse internal whitespace into a single hyphen. Fix every module (m01..m20) without changing the tests. The 20 tests must pass.
