@@ -805,6 +805,32 @@ class TestInstallScriptItself:
         assert "ensure_lemoria_mcp" in text
         assert "LEMORIA_API_KEY" in text
 
+    def test_without_any_installer_it_explains_and_does_not_traceback(self, sandbox):
+        """Debian sin python3-venv ni pip: tiene que leerse el motivo."""
+        sandbox.add(
+            "python3",
+            r"""
+            if [ "$1" = "--version" ]; then echo "Python 3.12.0"; exit 0; fi
+            if [ "$1" = "-m" ] && [ "$2" = "venv" ]; then
+                echo "ensurepip is not available" >&2; exit 1
+            fi
+            if [ "$1" = "-m" ] && [ "$2" = "pip" ]; then
+                echo "No module named pip" >&2; exit 1
+            fi
+            exit 0
+            """,
+        )
+        fake_distro(sandbox, "apt-get")
+
+        result = self._run(sandbox, stdin="1\n")
+        combined = result.stdout + result.stderr
+
+        assert result.returncode == 1
+        assert "no se pudo instalar" in result.stdout
+        assert "uv" in result.stdout and "venv" in result.stdout
+        assert "Traceback" not in combined
+        assert "No module named pip" in combined, "el error de pip se muestra, no se tapa"
+
     def test_it_asks_for_the_memory_key_instead_of_a_database(self, sandbox):
         """The first thing after installing is the MCP, not PostgreSQL."""
         sandbox.add("python3", TRIVIAL_PYTHON3)
@@ -874,6 +900,33 @@ class TestLemoriaMcpConfig:
         data = self._ensure(sandbox)
         assert data["default_agent"] == "lemoria"
         assert data["mcp"]["other"]["command"] == ["x"]
+        assert "lemoria" in data["mcp"]
+
+    def test_without_a_key_it_skips_the_mcp_block(self, sandbox):
+        real_python3(sandbox)
+        config = self._config(sandbox)
+        config.write_text('{"default_agent": "lemoria"}')
+
+        out = sandbox.run(
+            f'ensure_lemoria_mcp "{config}" "" "https://mcp.lemoria.org/mcp" ""'
+        )
+
+        assert "sin API key" in out
+        data = json.loads(config.read_text())
+        assert "mcp" not in data, "sin key no hay nada que conectar"
+        assert data["default_agent"] == "lemoria", "el resto del config no se toca"
+
+    def test_an_existing_key_is_kept_when_the_installer_does_not_ask_again(self, sandbox):
+        real_python3(sandbox)
+        self._ensure(sandbox, key="lmk_original")
+        config = self._config(sandbox)
+
+        out = sandbox.run(
+            f'ensure_lemoria_mcp "{config}" "" "https://mcp.lemoria.org/mcp" ""'
+        )
+
+        assert "sin API key" not in out
+        data = json.loads(config.read_text())
         assert "lemoria" in data["mcp"]
 
     def test_it_is_idempotent(self, sandbox):

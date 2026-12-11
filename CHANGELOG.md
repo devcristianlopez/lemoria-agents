@@ -23,6 +23,11 @@ The format follows Keep a Changelog, and versions follow Semantic Versioning.
   de cada una.
 - `lemoria usage --json` emite `sessionModel` en vez de `orchestratorModel`.
 
+### Fixed
+- Sin API key, el instalador ya no escribe el bloque `mcp.lemoria` apuntando a
+  un archivo de key inexistente: la memoria queda apagada y se configura al
+  volver a correr el instalador. Con una key previa el bloque se mantiene.
+
 ### Added
 - `lemoria doctor`: chequea config, agente, skills, manifiesto, telemetría y
   MCP; `--online` llama al servidor y cuenta sus tools. La memoria es opcional,

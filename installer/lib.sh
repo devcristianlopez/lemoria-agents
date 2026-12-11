@@ -315,6 +315,15 @@ ensure_lemoria_mcp() {
     mkdir -p "$cred_dir"
     chmod 700 "$cred_dir" 2>/dev/null || true
 
+    # Sin key y sin una key previa no hay nada que conectar: escribir el bloque
+    # MCP apuntando a un archivo que no existe deja a OpenCode reintentando
+    # contra un 401 en cada arranque. La memoria es opcional; se configura
+    # cuando haya key (o volviendo a correr el instalador).
+    if [ -z "$api_key" ] && [ ! -f "$key_file" ]; then
+        echo "  → sin API key: el MCP no se configura (la memoria es opcional)"
+        return 0
+    fi
+
     if [ -n "$api_key" ]; then
         if [ -f "$key_file" ] && [ "$(cat "$key_file")" != "$api_key" ]; then
             echo "  ! Ya hay una API key en $key_file — se respeta, no se pisó"

@@ -69,7 +69,9 @@ default, lo respeta y avisa.
 
 ## Qué pide y qué escribe
 
-Si elegís conectar la memoria, pide una vez la `LEMORIA_API_KEY` (`lmk_...`);
+Si elegís conectar la memoria, pide una vez la `LEMORIA_API_KEY` (`lmk_...`); si
+la saltás, no se escribe el bloque MCP y el agente queda sin memoria (podés
+volver a correr el instalador cuando tengas la key).
 también se acepta por variable de entorno. Es opcional: podés saltearlo y el
 agente queda instalado sin MCP. `LEMORIA_PROJECT_ID` es opcional: si se omite,
 la key usa su proyecto default. Escribe:

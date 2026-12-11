@@ -27,8 +27,9 @@ entorno limpio.
 - [ ] `./install.sh` funciona en una instalación limpia de Arch y Debian.
   Verificado en Arch/Omarchy; Debian sigue pendiente.
 - [x] La cadena `uv` → venv → `pip` está cubierta por tests de `installer/lib.sh`.
-- [ ] Sin `uv`, sin `pip` y sin key, el instalador falla con un mensaje accionable,
-  no con un traceback.
+- [x] Sin `uv`, sin `pip` y sin key, el instalador falla con un mensaje accionable,
+  no con un traceback (instalación) o deja la memoria apagada sin escribir el
+  bloque MCP (key).
 - [x] Modo global y modo proyecto dejan el MCP configurado y `default_agent` correcto
   (cubierto por tests de `ensure_global_default_agent` y `ensure_lemoria_mcp`).
 - [x] Instalación en entorno limpio en CI: el job `package` instala el wheel en un
