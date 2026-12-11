@@ -32,6 +32,11 @@ The format follows Keep a Changelog, and versions follow Semantic Versioning.
   cuenta como activa solo si no quedó idle después del último cambio, así el
   pulso se apaga cuando el turno termina. Si hay varios proyectos trabajando a
   la vez, el aviso los nombra a todos (`lemoria + build · working now`).
+- El panel lista una fila por agente **y carpeta**: si `lemoria` trabaja en dos
+  proyectos, aparecen dos filas con su carpeta y su modelo. La telemetría agrega
+  tokens, sesiones, actividad y modelo por proyecto; para no llenar la lista, se
+  muestran todas las carpetas con actividad de hoy o en curso y una sola fila
+  (la más pesada) para un agente inactivo.
 - Cada agente del panel muestra en qué carpeta está trabajando (`lemoria-agents ·
   deepseek-flash`), tomada de su sesión más reciente, y el aviso de actividad
   incluye el proyecto: `lemoria (Lemoria) + build (lemoria-agents) · working now`.

@@ -420,7 +420,6 @@ def build_record(
     rather than merely by the database being readable.
     """
     has_usage = telemetry.available and (telemetry.total_sessions > 0 or telemetry.total_tokens > 0)
-    agents = _agent_entries(telemetry, known or {})
     primary = primary_agent or next(iter(known or {}), None)
     return {
         "schemaVersion": SCHEMA_VERSION,
@@ -457,42 +456,9 @@ def build_record(
         # this is the reason our own panel exists: there is nowhere in
         # `omarchy.agents` to show which model an agent runs on, so the answer
         # had no way to be displayed at all.
-        "agents": [
-            {
-                "agent": entry.name,
-                "tokens": entry.tokens,
-                "todayTokens": entry.today_tokens,
-                "prompts": entry.prompts,
-                "todayPrompts": entry.today_prompts,
-                "sessions": entry.sessions,
-                "activeSessions": entry.active_sessions,
-                "cost": entry.cost,
-                "model": _display_model(entry.name, entry, known or {}, default_model),
-                "variant": _display_variant(entry.name, entry, known or {}),
-                "observedModel": entry.model,
-                "configuredModel": (known or {}).get(entry.name).model
-                if entry.name in (known or {})
-                else None,
-                "modelSource": _model_source(entry.name, entry, known or {}, default_model),
-                "models": entry.models,
-                # A name with history but no definition anymore: the 0.1.0
-                # crew after the move to a single agent. Its tokens are real
-                # and stay counted; the panel just says it is retired instead
-                # of pretending it is a running agent.
-                "project": entry.project,
-                "retired": _is_retired(entry.name, known or {}),
-                "primary": entry.name == primary,
-            }
-            for entry in sorted(
-                agents.values(),
-                key=lambda e: (
-                    e.name != primary,
-                    _is_retired(e.name, known or {}),
-                    -e.tokens,
-                    e.name,
-                ),
-            )
-        ],
+        # One row per agent and folder: the same agent running in two projects
+        # is two rows, each with its own folder, model and activity.
+        "agents": _record_agents(telemetry, known or {}, default_model, primary),
         "primaryAgent": primary,
         # Memory is optional and per project. The panel only ever says what is
         # known: whether a key exists and how the last explicit check ended.
@@ -514,11 +480,75 @@ def build_record(
     }
 
 
-def _agent_entries(telemetry: Telemetry, known: dict[str, KnownAgent]) -> dict[str, AgentUsage]:
-    entries = dict(telemetry.by_agent)
+def _record_agents(
+    telemetry: Telemetry,
+    known: dict[str, KnownAgent],
+    default_model: str | None,
+    primary: str | None,
+) -> list[dict]:
+    projects = getattr(telemetry, "by_project", None) or {}
+    by_agent = getattr(telemetry, "by_agent", None) or {}
+    models = {name: getattr(entry, "models", []) for name, entry in by_agent.items()}
+    rows: list[dict] = []
+    covered: set[str] = set()
+    for usage in projects.values():
+        rows.append(_record_agent(usage, known, default_model, primary, models))
+        covered.add(usage.agent)
+    # Anything with usage but no project row (a database without the directory
+    # column, or a caller that filled by_agent by hand) still gets one.
+    for name, usage in by_agent.items():
+        if name not in covered:
+            rows.append(_record_agent(usage, known, default_model, primary, models))
+            covered.add(name)
+    # A configured agent with no session yet still deserves a row; the panel
+    # uses it to say "this is the one I start with".
     for name in known:
-        entries.setdefault(name, AgentUsage(name=name))
-    return entries
+        if name not in covered:
+            rows.append(_record_agent(AgentUsage(name=name), known, default_model, primary, models))
+    rows.sort(
+        key=lambda row: (
+            not row["primary"],
+            row["retired"],
+            -row["activeSessions"],
+            -row["tokens"],
+            row["agent"],
+            row["project"] or "",
+        )
+    )
+    return rows
+
+
+def _record_agent(
+    entry: AgentUsage,
+    known: dict[str, KnownAgent],
+    default_model: str | None,
+    primary: str | None,
+    models: dict[str, list] | None = None,
+) -> dict:
+    name = getattr(entry, "name", None) or entry.agent
+    metadata = known.get(name)
+    observed = getattr(entry, "model", None)
+    return {
+        "agent": name,
+        "tokens": entry.tokens,
+        "todayTokens": entry.today_tokens,
+        "prompts": entry.prompts,
+        "todayPrompts": entry.today_prompts,
+        "sessions": entry.sessions,
+        "activeSessions": entry.active_sessions,
+        "cost": entry.cost,
+        "model": _display_model(name, entry, known, default_model),
+        "variant": _display_variant(name, entry, known),
+        "observedModel": observed,
+        "configuredModel": metadata.model if metadata else None,
+        "modelSource": _model_source(name, entry, known, default_model),
+        # The agent's all-time model split, not this folder's: kept for
+        # readers of the record that predate the per-project rows.
+        "models": (models or {}).get(name, []),
+        "project": getattr(entry, "project", None),
+        "retired": _is_retired(name, known),
+        "primary": name == primary,
+    }
 
 
 def _is_retired(name: str, known: dict[str, KnownAgent]) -> bool:

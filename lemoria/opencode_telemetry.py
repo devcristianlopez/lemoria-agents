@@ -105,6 +105,27 @@ class AgentUsage:
 
 
 @dataclass
+class ProjectUsage:
+    """One agent in one folder.
+
+    The same agent can run in two projects at once, and the panel has to show
+    them apart: "lemoria in Lemoria" and "lemoria in other-thing" are two
+    different sessions with two different models.
+    """
+
+    agent: str
+    project: str | None = None
+    tokens: int = 0
+    today_tokens: int = 0
+    prompts: int = 0
+    today_prompts: int = 0
+    sessions: int = 0
+    active_sessions: int = 0
+    cost: float = 0.0
+    model: str | None = None
+
+
+@dataclass
 class Telemetry:
     """Everything the CLI and the panel record need."""
 
@@ -125,6 +146,9 @@ class Telemetry:
     recent_days: list = field(default_factory=list)
     by_model: dict = field(default_factory=dict)
     by_agent: dict = field(default_factory=dict)
+    # Keyed by (agent, directory) so two sessions of one agent in two folders
+    # stay separate. The value carries the display name.
+    by_project: dict = field(default_factory=dict)
     active_dates: list = field(default_factory=list)
 
 
@@ -506,6 +530,61 @@ class OpenCodeTelemetry:
             entry = out.by_agent.get(agent) or AgentUsage(name=agent)
             entry.prompts += prompts or 0
             out.by_agent[agent] = entry
+
+        # Per project. Same numbers as above, grouped by the folder the session
+        # runs in, because the panel lists one row per agent-and-project.
+        # `sessions` above is the SQL source; the count variable must not
+        # shadow it or the next query interpolates a number.
+        for agent, directory, live, session_count, cost in conn.execute(
+            "SELECT COALESCE(agent,'(none)'), directory,"
+            f" COALESCE(SUM(CASE WHEN time_updated >= {active_cutoff}"
+            " AND (time_idle IS NULL OR time_idle < time_updated) THEN 1 ELSE 0 END),0),"
+            " COUNT(*), COALESCE(SUM(cost),0)"
+            f" FROM {sessions} GROUP BY 1,2"
+        ):
+            key = (agent, directory)
+            entry = out.by_project.get(key) or ProjectUsage(
+                agent=agent, project=Path(directory).name if directory else None
+            )
+            entry.active_sessions += live or 0
+            entry.sessions += session_count or 0
+            entry.cost += cost or 0.0
+            out.by_project[key] = entry
+
+        for agent, directory, tokens, today_tokens, prompts in conn.execute(
+            f"{messages} SELECT COALESCE(json_extract(m.data,'$.agent'),'(none)'),"
+            " session.directory,"
+            f" COALESCE(SUM({_MESSAGE_TOKEN_SUM}),0),"
+            f" COALESCE(SUM(CASE WHEN m.time_created >= ? THEN {_MESSAGE_TOKEN_SUM} ELSE 0 END),0),"
+            " COUNT(*)"
+            f" FROM src m JOIN {sessions} ON session.id = m.session_id"
+            f" WHERE {_ASSISTANT} GROUP BY 1,2",
+            (today,),
+        ):
+            key = (agent, directory)
+            entry = out.by_project.get(key) or ProjectUsage(
+                agent=agent, project=Path(directory).name if directory else None
+            )
+            entry.tokens += tokens or 0
+            entry.today_tokens += today_tokens or 0
+            entry.prompts += prompts or 0
+            out.by_project[key] = entry
+
+        # The model each project actually used last, not the agent's all-time
+        # one: two folders can pin different models.
+        for agent, directory, model in conn.execute(
+            f"{messages} SELECT agent, directory, model FROM ("
+            " SELECT COALESCE(json_extract(m.data,'$.agent'),'(none)') AS agent,"
+            " session.directory AS directory, m.model AS model,"
+            " ROW_NUMBER() OVER (PARTITION BY COALESCE(json_extract(m.data,'$.agent'),'(none)'),"
+            " session.directory ORDER BY m.time_created DESC) AS rank"
+            f" FROM src m JOIN {sessions} ON session.id = m.session_id"
+            f" WHERE {_ASSISTANT} AND m.model IS NOT NULL AND m.model != ''"
+            ") WHERE rank = 1"
+        ):
+            entry = out.by_project.get((agent, directory))
+            if entry is not None and model:
+                entry.model = model
 
         # The model an agent is actually running, per agent and per model.
         # Not MAX(model) over a JSON blob: that compares strings and will

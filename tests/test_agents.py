@@ -1943,6 +1943,29 @@ class TestProjectFolder:
 
         assert telemetry.by_agent["build"].project is None
 
+    def test_the_same_agent_in_two_projects_is_two_rows(self, opencode_db):
+        from lemoria.omarchy import KnownAgent
+        from lemoria.opencode_telemetry import ProjectUsage
+
+        telemetry = OpenCodeTelemetry(opencode_db).read()
+        telemetry.by_project = {
+            ("lemoria", "/p/x"): ProjectUsage(
+                agent="lemoria", project="x", tokens=10, today_tokens=10, active_sessions=1
+            ),
+            ("lemoria", "/p/y"): ProjectUsage(
+                agent="lemoria", project="y", tokens=5, today_tokens=5
+            ),
+        }
+
+        record = build_record(
+            telemetry, known={"lemoria": KnownAgent("lemoria")}, primary_agent="lemoria"
+        )
+        rows = [row for row in record["agents"] if row["agent"] == "lemoria"]
+
+        assert {row["project"] for row in rows} == {"x", "y"}
+        # The one working right now comes first inside its agent.
+        assert rows[0]["project"] == "x"
+
     def test_the_record_carries_the_folder(self, opencode_db, tmp_path):
         from lemoria.omarchy import KnownAgent
         from lemoria.opencode_telemetry import AgentUsage

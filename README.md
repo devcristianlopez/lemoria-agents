@@ -154,8 +154,8 @@ lemoria budget 500M        # presupuesto mensual en tokens (opcional)
 En Omarchy, `lemoria omarchy install --interval 1min` publica el mismo dato en un
 widget propio (`lemoria.usage`), aislado del panel nativo de Claude/Codex, y se
 quita con `lemoria omarchy uninstall`. El widget muestra el total histórico, hoy,
-el mes, el costo, la lista de agentes con su carpeta y su modelo (el actual y los
-builtins `build`, `plan`, `explore`, `general`) y el estado de la memoria. El agente que
+el mes, el costo, una fila por agente y carpeta (dos proyectos con `lemoria` son
+dos filas) con su modelo, y el estado de la memoria. El agente que
 está trabajando se marca con un pulso, y la memoria sale de la cache que escribe
 `lemoria doctor --online` —el instalador deja ese chequeo cada 12 horas—, así que
 el panel nunca llama a la red por su cuenta.

@@ -117,14 +117,35 @@ Panel {
   // built-ins (build, plan, explore, general). Retired names and OpenCode's
   // internal helpers stay out; their tokens still count in the totals.
   readonly property var agentRows: {
-    var out = []
     var hidden = { "title": true, "summary": true, "compaction": true, "(none)": true, "": true }
+    var order = []
+    var groups = {}
     for (var i = 0; i < usage.agents.length; i++) {
       var entry = usage.agents[i]
       if (!entry || entry.retired) continue
-      if (hidden[String(entry.agent || "")]) continue
-      out.push(entry)
+      var name = String(entry.agent || "")
+      if (hidden[name]) continue
+      if (!groups[name]) { groups[name] = { all: [], recent: [] }; order.push(name) }
+      groups[name].all.push(entry)
+      if (Number(entry.activeSessions || 0) > 0 || Number(entry.todayTokens || 0) > 0) {
+        groups[name].recent.push(entry)
+      }
     }
+    var out = []
+    for (var g = 0; g < order.length; g++) {
+      var group = groups[order[g]]
+      // Every folder worked on today (or right now) gets its own row; an agent
+      // with nothing recent collapses to its heaviest folder so the list does
+      // not turn into one row per repository ever opened.
+      if (group.recent.length > 0) out = out.concat(group.recent)
+      else out.push(group.all[0])
+    }
+    out.sort(function(left, right) {
+      if (!!left.primary !== !!right.primary) return left.primary ? -1 : 1
+      var active = Number(right.activeSessions || 0) - Number(left.activeSessions || 0)
+      if (active !== 0) return active
+      return Number(right.tokens || 0) - Number(left.tokens || 0)
+    })
     return out
   }
 
