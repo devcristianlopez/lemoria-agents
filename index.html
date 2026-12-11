@@ -365,6 +365,13 @@
 
     /* ── Agents ──────────────────────────────────────────────────── */
     .agent-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    .agent-grid.single {
+      grid-template-columns: minmax(0, 420px);
+      justify-content: center;
+    }
+    .agent-grid.single .agent-card { padding: 26px; }
+    .agent-grid.single .agent-name { font-size: 15px; }
+    .agent-grid.single .agent-role { font-size: 14px; }
     .agent-card {
       padding: 22px;
       border: 1px solid var(--line);
@@ -545,6 +552,45 @@
       font-size: 10.5px;
     }
 
+    /* ── Compare ─────────────────────────────────────────────────── */
+    .compare-wrap {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      border-radius: 18px;
+      padding: 8px 4px;
+      overflow-x: auto;
+    }
+    .compare { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .compare th, .compare td {
+      text-align: left;
+      padding: 14px 16px;
+      border-bottom: 1px solid rgba(30, 43, 60, .65);
+    }
+    .compare th {
+      color: var(--dim);
+      font-family: var(--mono);
+      font-size: 9.5px;
+      font-weight: 500;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+    .compare th.highlight, .compare td.highlight { color: var(--accent); }
+    .compare tbody tr:last-child td { border-bottom: 0; }
+    .compare td strong { font-size: 15px; font-weight: 700; }
+    .compare-note {
+      margin: 16px 0 0;
+      color: var(--dim);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      line-height: 1.7;
+      text-align: center;
+    }
+    .compare-note code {
+      color: var(--accent);
+      font-family: var(--mono);
+      font-size: 10.5px;
+    }
+
     /* ── Responsive ──────────────────────────────────────────────── */
     @media (max-width: 1040px) {
       .hero-grid { grid-template-columns: 1fr; gap: 44px; }
@@ -590,6 +636,7 @@
       <nav class="nav-links" aria-label="Principal">
         <a href="#features" data-i18n="nav.features">Qué incluye</a>
         <a href="#agents" data-i18n="nav.agents">Agente</a>
+        <a href="#why" data-i18n="nav.why">Por qué</a>
         <a href="#flow" data-i18n="nav.flow">Flujo</a>
         <a href="#telemetry" data-i18n="nav.telemetry">Telemetría</a>
         <a href="#start" data-i18n="nav.install">Instalación</a>
@@ -716,7 +763,7 @@
           <h2 data-i18n="agents.title">Uno, y doce skills.</h2>
           <p data-i18n="agents.desc">lemoria es el agente por defecto. Hereda el modelo de la sesión salvo que fijes uno, y carga la skill que cada tarea pide.</p>
         </div>
-        <div class="agent-grid">
+        <div class="agent-grid single">
           <article class="agent-card primary">
             <span class="agent-name">lemoria</span>
             <p class="agent-role" data-i18n="agents.lemoria">Lee el pedido, elige la skill, edita directo y verifica. Es el agente por defecto.</p>
@@ -740,6 +787,35 @@
             <span>supabase-postgres-best-practices</span>
           </div>
         </div>
+      </div>
+    </section>
+
+    <section class="section" id="why">
+      <div class="wrap">
+        <div class="section-head center">
+          <span class="eyebrow" data-i18n="why.eyebrow">La comparación</span>
+          <h2 data-i18n="why.title">Medimos ocho agentes contra uno. Mismo resultado, 90% menos costo.</h2>
+          <p data-i18n="why.desc">Siete tareas, DeepSeek Flash, una corrida por tarea. El equipo de ocho delegó en 25 subagentes; el agente solo resolvió más y gastó una décima parte.</p>
+        </div>
+        <div class="compare-wrap">
+          <table class="compare">
+            <thead>
+              <tr>
+                <th data-i18n="why.col.metric">Métrica</th>
+                <th data-i18n="why.col.old">8 agentes</th>
+                <th class="highlight" data-i18n="why.col.new">1 agente + skills</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td data-i18n="why.row.ok">Tareas resueltas</td><td>6 / 7</td><td class="highlight"><strong>7 / 7</strong></td></tr>
+              <tr><td data-i18n="why.row.tokens">Tokens</td><td>3.96M</td><td class="highlight"><strong>392k</strong></td></tr>
+              <tr><td data-i18n="why.row.cost">Costo</td><td>$0.1448</td><td class="highlight"><strong>$0.0142</strong></td></tr>
+              <tr><td data-i18n="why.row.time">Tiempo</td><td>738 s</td><td class="highlight"><strong>111 s</strong></td></tr>
+              <tr><td data-i18n="why.row.deleg">Delegaciones</td><td>25</td><td class="highlight"><strong>0</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="compare-note" data-i18n="why.note">Benchmark reproducible en <code>lab/</code>: bug de una línea, feature, bugfix, multi-archivo, docs, feature acoplada y fan-out de 20 módulos. Una corrida por tarea; los números varían entre corridas.</p>
       </div>
     </section>
 
@@ -983,6 +1059,19 @@
       "agents.lemoria": "Reads the request, picks the skill, edits directly and verifies. The default agent.",
       "agents.skills": "Twelve skills, one per criterion",
 
+      "nav.why": "Why",
+      "why.eyebrow": "The comparison",
+      "why.title": "We measured eight agents against one. Same result, 90% less cost.",
+      "why.desc": "Seven tasks, DeepSeek Flash, one run per task. The eight-agent team delegated to 25 subagents; the single agent solved more and spent a tenth.",
+      "why.col.metric": "Metric",
+      "why.col.old": "8 agents",
+      "why.col.new": "1 agent + skills",
+      "why.row.ok": "Tasks solved",
+      "why.row.tokens": "Tokens",
+      "why.row.cost": "Cost",
+      "why.row.time": "Time",
+      "why.row.deleg": "Delegations",
+      "why.note": "Reproducible benchmark in <code>lab/</code>: one-line bug, feature, bugfix, multi-file, docs, coupled feature and a 20-module fan-out. One run per task; numbers vary between runs.",
       "flow.eyebrow": "How it works",
       "flow.title": "From request to commit, with no fixed steps.",
       "flow.desc": "The agent picks the path by the size of the change. If you connect Lemoria, decisions also survive the session.",
