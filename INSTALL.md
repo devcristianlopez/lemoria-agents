@@ -177,15 +177,27 @@ lemoria agent model lemoria --clear
 El comando escribe `model: provider/model#variant` en el `.md`. No hay copia en
 otro lado: el archivo es la fuente de verdad.
 
+## Verificar
+
+```bash
+lemoria doctor           # agente, skills, config, telemetría y estado del MCP
+lemoria doctor --online  # además llama al MCP y cuenta sus tools
+```
+
+Solo falla si algo está roto. La memoria es opcional, así que un proyecto sin
+MCP aparece como nota, no como error.
+
 ## Desinstalar
 
 ```bash
-lemoria omarchy uninstall
-rm -f ~/.config/opencode/agents/lemoria.md
-rm -rf ~/.config/opencode/skills   # solo si no guardás skills propias ahí
+lemoria uninstall              # agente, skills y mcp.lemoria
+lemoria uninstall --panel      # además el widget y el timer de Omarchy
+lemoria uninstall --purge      # además la API key y el project id
 uv tool uninstall lemoria-agents   # 'lemoria' si venís de 0.3.0
-rm -f ~/.config/lemoria/agents.key ~/.config/lemoria/agents.project
 ```
+
+`uninstall` borra solo lo que figura en el manifiesto de instalación: una skill
+instalada por otro paquete no se toca.
 
 Después, reiniciá OpenCode. Si tenías el MCP conectado, el contenido guardado en
 Lemoria sigue en la plataforma hasta que lo borres desde ahí.

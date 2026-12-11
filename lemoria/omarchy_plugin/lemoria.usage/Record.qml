@@ -35,6 +35,16 @@ Item {
 
   readonly property bool hasUsage: !!record && !!record.ready
   readonly property var agents: (record && Array.isArray(record.agents)) ? record.agents : []
+  readonly property int retiredAgents: {
+    var count = 0
+    for (var i = 0; i < agents.length; i++) {
+      if (agents[i] && agents[i].retired) count++
+    }
+    return count
+  }
+  readonly property string agentsSummary: agents.length + " known"
+    + (retiredAgents > 0 ? " · " + retiredAgents + " retired" : "")
+    + " · model is current/configured; obs appears only when history differs."
   readonly property var budget: (record && record.budget) ? record.budget : null
   readonly property bool budgeted: !!(budget && budget.funded)
   readonly property bool alarming: budgeted && (budget.status === "warn" || budget.status === "over")

@@ -16,6 +16,13 @@ The format follows Keep a Changelog, and versions follow Semantic Versioning.
 - `lemoria usage --json` emite `sessionModel` en vez de `orchestratorModel`.
 
 ### Added
+- `lemoria doctor`: chequea config, agente, skills, manifiesto, telemetría y
+  MCP; `--online` llama al servidor y cuenta sus tools. La memoria es opcional,
+  así que su ausencia es una nota y no un fallo.
+- `lemoria uninstall`: saca el agente, las skills y `mcp.lemoria` usando el
+  manifiesto, con `--panel`, `--purge`, `--dry-run` y confirmación.
+- El panel `lemoria.usage` marca como retirados los agentes con historia que ya
+  no tienen definición (los ocho de 0.1.0) sin dejar de contar sus tokens.
 - El instalador recuerda qué instaló en `~/.local/state/lemoria/opencode-*.manifest`
   y en cada actualización retira los agentes y skills que ya no se publican. No
   toca lo que instaló otro paquete.

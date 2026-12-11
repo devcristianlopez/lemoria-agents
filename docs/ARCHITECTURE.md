@@ -49,11 +49,13 @@ graph TB
 
 | Archivo | Responsabilidad |
 |---|---|
-| `lemoria/cli.py` | Grupo Click con `agent`, `install-agents`, `configure`, `usage`, `budget` y `omarchy` |
+| `lemoria/cli.py` | Grupo Click con `agent`, `install-agents`, `uninstall`, `doctor`, `configure`, `usage`, `budget` y `omarchy` |
 | `lemoria/agents.py` | Parsea y valida `.opencode/agents/*.md`; edita `model` en el frontmatter sin re-serializar; despliega el bundle |
 | `lemoria/opencode_telemetry.py` | Lee `opencode.db` en solo lectura y agrega sesiones, tokens y costo |
 | `lemoria/omarchy.py` | Escribe el record privado e instala el plugin `lemoria.usage` y su timer |
 | `lemoria/budget.py` | Presupuesto mensual en tokens, con formato `500M` |
+| `lemoria/doctor.py` | Chequeos de instalación: config, agente, skills, manifiesto, telemetría y MCP |
+| `lemoria/uninstall.py` | Quita el bloque MCP y la key; el resto sale del manifiesto |
 | `lemoria/config.py` | Rutas de configuración y del `opencode.db` |
 | `installer/lib.sh` | Decisiones del instalador, separadas para poder testearlas |
 | `install.sh` | Orquesta los 8 pasos y llama a `lib.sh` |

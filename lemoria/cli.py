@@ -301,6 +301,102 @@ def install_agents_cmd(target_dir: Path | None, dry_run: bool):
     )
 
 
+@cli.command("doctor")
+@click.option(
+    "--dir",
+    "target_dir",
+    default=None,
+    type=click.Path(path_type=Path),
+    help="OpenCode config directory (default: ~/.config/opencode)",
+)
+@click.option("--online", is_flag=True, default=False, help="Also call the Lemoria MCP")
+@click.option("--json", "as_json", is_flag=True, default=False, help="Emit JSON")
+def doctor_cmd(target_dir: Path | None, online: bool, as_json: bool):
+    """Check the install: agent, skills, config, telemetry and memory.
+
+    Exit code is 1 only when something is actually broken. Memory is optional,
+    so a project without the MCP is reported as a note, not a failure.
+    """
+    import json as _json
+
+    from . import doctor
+
+    target = target_dir.expanduser() if target_dir else doctor.default_config_dir()
+    report = doctor.run(target, online=online)
+    if as_json:
+        click.echo(_json.dumps(report.as_dict(), indent=2))
+    else:
+        symbols = {doctor.OK: "ok  ", doctor.WARN: "warn", doctor.FAIL: "FAIL", doctor.INFO: "note"}
+        for check in report.checks:
+            click.echo(f"  {symbols[check.status]}  {check.name:<14} {check.detail}")
+            if check.hint and check.status != doctor.OK:
+                click.echo(f"          → {check.hint}")
+    if not report.ok:
+        raise SystemExit(1)
+
+
+@cli.command("uninstall")
+@click.option(
+    "--dir",
+    "target_dir",
+    default=None,
+    type=click.Path(path_type=Path),
+    help="OpenCode config directory (default: ~/.config/opencode)",
+)
+@click.option(
+    "--panel", is_flag=True, default=False, help="Also remove the Omarchy panel and timer"
+)
+@click.option("--purge", is_flag=True, default=False, help="Also delete the API key and project id")
+@click.option("--dry-run", is_flag=True, default=False, help="Report what would be removed")
+@click.option("--yes", is_flag=True, default=False, help="Do not ask for confirmation")
+def uninstall_cmd(target_dir: Path | None, panel: bool, purge: bool, dry_run: bool, yes: bool):
+    """Remove the agent, the skills and the MCP block this install added.
+
+    Only what Lemoria installed is touched: the agents and skills come from the
+    install manifest, so a skill from another package survives.
+    """
+    from .uninstall import config_path, remove_key_files, remove_mcp_block
+
+    target = target_dir.expanduser() if target_dir else Path.home() / ".config" / "opencode"
+    from .agents import remove_installed
+
+    removed = remove_installed(target, dry_run=True)
+    config = config_path(target)
+    total = len(removed["agents"]) + len(removed["skills"])
+    if total == 0 and config is None:
+        click.echo("Nothing to remove: no install manifest and no config found")
+        return
+
+    for kind in ("agents", "skills"):
+        for name in removed[kind]:
+            click.echo(f"  - {name} ({kind})")
+    if config is not None:
+        click.echo(f"  - mcp.lemoria en {config}")
+    if panel:
+        click.echo("  - panel y timer de Omarchy")
+    if purge:
+        click.echo("  - API key y project id")
+
+    if dry_run:
+        click.echo("(dry run: nothing was removed)")
+        return
+    if not yes and not click.confirm("Remove these?", default=False):
+        raise SystemExit(1)
+
+    result = remove_installed(target)
+    if config is not None and remove_mcp_block(config):
+        click.echo(f"Removed mcp.lemoria from {config}")
+    if panel:
+        omarchy_uninstall.callback(keep_record=False)
+    if purge:
+        for path in remove_key_files():
+            click.echo(f"Removed {path}")
+    click.echo(
+        f"Removed {len(result['agents'])} agent(s) and {len(result['skills'])} skill(s) "
+        f"from {target}"
+    )
+
+
 @cli.command("configure")
 def configure_cmd():
     """Print the Lemoria/opencode model and effort configuration workflow."""

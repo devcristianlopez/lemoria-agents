@@ -911,12 +911,13 @@
             <div class="price" data-i18n="start.pkg.price">Sin clonar <span>el repo</span></div>
             <ul>
               <li data-i18n="start.pkg.1">El wheel trae el agente y las skills</li>
-              <li data-i18n="start.pkg.2">install-agents despliega el agente y las skills</li>
+              <li data-i18n="start.pkg.2">install-agents despliega; doctor verifica que todo esté en su lugar</li>
               <li data-i18n="start.pkg.3">Sobrescribe la copia vieja al actualizar</li>
               <li data-i18n="start.pkg.4">Compatible con uv y pip</li>
             </ul>
             <pre class="code"><span class="p">$</span> uv tool install lemoria-agents
-<span class="p">$</span> lemoria install-agents</pre>
+<span class="p">$</span> lemoria install-agents
+<span class="p">$</span> lemoria doctor</pre>
             <a class="btn btn-ghost" href="https://github.com/devcristianlopez/lemoria-agents/blob/main/INSTALL.md" target="_blank" rel="noopener" data-i18n="start.pkg.cta">Leer la instalación</a>
           </article>
         </div>
@@ -935,8 +936,8 @@
           <details><summary data-i18n="faq.2.q">¿Qué requisitos tiene?</summary><p data-i18n="faq.2.a">Python 3.11+, OpenCode y una forma de instalar el CLI (uv, venv o pip). Una API key de Lemoria es opcional y solo hace falta si querés memoria persistente.</p></details>
           <details><summary data-i18n="faq.3.q">¿Funciona con otro editor?</summary><p data-i18n="faq.3.a">Las definiciones usan el formato de OpenCode, así que están pensadas para él. El paquete se instala y valida sin depender de otro cliente.</p></details>
           <details><summary data-i18n="faq.4.q">¿Cómo fijo el modelo de un agente?</summary><p data-i18n="faq.4.a">Con lemoria agent model &lt;agente&gt; &lt;modelo&gt; --effort &lt;efecto&gt;. Escribe model: provider/model#variant en el markdown del agente; sin pin, hereda el modelo de la sesión.</p></details>
-          <details><summary data-i18n="faq.5.q">¿Cómo se actualiza?</summary><p data-i18n="faq.5.a">Con el paquete, uv tool upgrade lemoria-agents y después lemoria install-agents. Con el repo, git pull y ./install.sh. install-agents sobrescribe la copia vieja.</p></details>
-          <details><summary data-i18n="faq.6.q">¿Cómo se desinstala?</summary><p data-i18n="faq.6.a">lemoria omarchy uninstall si usás el panel; después borrá el agente de ~/.config/opencode/agents y las skills de ~/.config/opencode/skills, y corré uv tool uninstall lemoria-agents. Si guardaste una API key, borrá ~/.config/lemoria/agents.key.</p></details>
+          <details><summary data-i18n="faq.5.q">¿Cómo se actualiza?</summary><p data-i18n="faq.5.a">Con el paquete, uv tool upgrade lemoria-agents y después lemoria install-agents. Con el repo, git pull y ./install.sh. install-agents sobrescribe la copia vieja y retira lo que ya no se publica.</p></details>
+          <details><summary data-i18n="faq.6.q">¿Cómo se desinstala?</summary><p data-i18n="faq.6.a">lemoria uninstall saca el agente, las skills y la conexión MCP; --panel quita el widget de Omarchy y --purge la API key. Después, uv tool uninstall lemoria-agents.</p></details>
         </div>
       </div>
     </section>
@@ -1119,7 +1120,7 @@
       "start.pkg.title": "Package",
       "start.pkg.price": "No clone <span>needed</span>",
       "start.pkg.1": "The wheel ships the agent and the skills",
-      "start.pkg.2": "install-agents deploys the agent and the skills",
+      "start.pkg.2": "install-agents deploys; doctor checks everything landed",
       "start.pkg.3": "Overwrites the old copy on upgrade",
       "start.pkg.4": "Works with uv and pip",
       "start.pkg.cta": "Read the install guide",
@@ -1136,9 +1137,9 @@
       "faq.4.q": "How do I pin the agent's model?",
       "faq.4.a": "With lemoria agent model lemoria &lt;model&gt; --effort &lt;level&gt;. It writes model: provider/model#variant into the agent's markdown; without a pin, it inherits the session model.",
       "faq.5.q": "How do I update it?",
-      "faq.5.a": "With the package, uv tool upgrade lemoria-agents and then lemoria install-agents. With the repo, git pull and ./install.sh. install-agents overwrites the old copy.",
+      "faq.5.a": "With the package, uv tool upgrade lemoria-agents and then lemoria install-agents. With the repo, git pull and ./install.sh. install-agents overwrites the old copy and removes what is no longer published.",
       "faq.6.q": "How do I uninstall it?",
-      "faq.6.a": "Run lemoria omarchy uninstall if you use the panel, remove the agent from ~/.config/opencode/agents and the skills from ~/.config/opencode/skills, then uv tool uninstall lemoria-agents. If you stored an API key, delete ~/.config/lemoria/agents.key.",
+      "faq.6.a": "lemoria uninstall removes the agent, the skills and the MCP wiring; --panel also removes the Omarchy widget and --purge the API key. Then uv tool uninstall lemoria-agents.",
 
       "cta.title": "One agent. Twelve skills.",
       "cta.desc": "One agent and twelve skills in one command, with no servers to maintain.",

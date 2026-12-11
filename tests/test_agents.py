@@ -885,6 +885,44 @@ class TestOmarchyRecord:
         assert agents["orchestrator"]["model"] == "opencode/big-pickle"
         assert "opencode/big-pickle" in agents["orchestrator"]["models"]
 
+    def test_retired_agents_keep_their_tokens_and_say_so(self, opencode_db):
+        record = build_record(OpenCodeTelemetry(opencode_db).read())
+        by_name = {entry["agent"]: entry for entry in record["agents"]}
+
+        assert by_name["orchestrator"]["retired"] is True
+        assert by_name["orchestrator"]["tokens"] > 0
+        assert by_name["review-agent"]["retired"] is True
+
+    def test_a_known_agent_is_not_retired(self, opencode_db):
+        from lemoria.omarchy import KnownAgent
+
+        known = {"lemoria": KnownAgent("lemoria"), "orchestrator": KnownAgent("orchestrator")}
+        record = build_record(OpenCodeTelemetry(opencode_db).read(), known=known)
+        by_name = {entry["agent"]: entry for entry in record["agents"]}
+
+        assert by_name["lemoria"]["retired"] is False
+        assert by_name["lemoria"]["tokens"] == 0  # listed with no history yet
+        assert by_name["orchestrator"]["retired"] is False
+        assert by_name["review-agent"]["retired"] is True
+
+    def test_retired_agents_sort_after_the_live_ones(self, opencode_db):
+        from lemoria.omarchy import KnownAgent
+
+        known = {"lemoria": KnownAgent("lemoria")}
+        record = build_record(OpenCodeTelemetry(opencode_db).read(), known=known)
+        flags = [entry["retired"] for entry in record["agents"]]
+
+        assert flags == sorted(flags), "un retirado no puede quedar arriba de un agente vivo"
+
+    def test_opencode_builtins_are_not_retired(self, opencode_db):
+        from lemoria.omarchy import _is_retired
+
+        assert _is_retired("build", {}) is False
+        assert _is_retired("plan", {}) is False
+        assert _is_retired("(none)", {}) is False
+        assert _is_retired("orchestrator", {}) is True
+        assert _is_retired("lemoria", {"lemoria": None}) is False
+
     def test_panel_model_is_the_last_used_not_the_heaviest(self, opencode_db_model_switch):
         """The panel inherits the same rule as `agent status`: the record's
         `model` is the latest assistant turn, while `models` stays
@@ -1229,9 +1267,10 @@ class TestPluginInstall:
         assert "height: root.height > 0 ? root.height : implicitHeight" in widget_button
         assert "anchors.fill: parent" not in widget_button
         assert 'text: usage.hasUsage ? root.compact(root.record.totalTokens) : "0"' in panel
-        assert "model is current/configured" in panel
+        record_qml = plugin_source_dir().joinpath("Record.qml").read_text(encoding="utf-8")
+        assert "model is current/configured" in record_qml
+        assert 'agents.length + " known' in record_qml
         assert 'text: "Agents"' in panel
-        assert 'usage.agents.length + " known' in panel
         assert "readonly property bool active: Number(entry.activeSessions || 0) > 0" in panel
         assert "readonly property string observedModel" in panel
         assert "readonly property bool observedDiffers" in panel

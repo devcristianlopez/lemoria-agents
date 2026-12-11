@@ -362,7 +362,7 @@ def _manifest_path(kind: str) -> Path:
     return manifest_dir() / f"opencode-{kind}.manifest"
 
 
-def _prune_stale(target: Path, kind: str, keep: set[str]) -> list[str]:
+def _prune_stale(target: Path, kind: str, keep: set[str], dry_run: bool = False) -> list[str]:
     """Remove what an older install put there and this one no longer ships.
 
     Copying alone only ever adds files, so an upgrade from a release with more
@@ -381,13 +381,32 @@ def _prune_stale(target: Path, kind: str, keep: set[str]) -> list[str]:
         if kind == "agents":
             path = target / "agents" / f"{name}.md"
             if path.is_file():
-                path.unlink()
+                if not dry_run:
+                    path.unlink()
                 removed.append(name)
         else:
             path = target / "skills" / name
             if path.is_dir():
-                shutil.rmtree(path)
+                if not dry_run:
+                    shutil.rmtree(path)
                 removed.append(name)
+    return removed
+
+
+def remove_installed(target: Path, dry_run: bool = False) -> dict:
+    """Undo an install: delete exactly what our manifest lists.
+
+    Used by `lemoria uninstall`. A skill or agent Lemoria never installed is
+    left alone, and the manifests are removed last so a failure halfway cannot
+    forget what is still on disk.
+    """
+    removed = {
+        "agents": _prune_stale(target, "agents", set(), dry_run=dry_run),
+        "skills": _prune_stale(target, "skills", set(), dry_run=dry_run),
+    }
+    if not dry_run:
+        for kind in ("agents", "skills"):
+            _manifest_path(kind).unlink(missing_ok=True)
     return removed
 
 

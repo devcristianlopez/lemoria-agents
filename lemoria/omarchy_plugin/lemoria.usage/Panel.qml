@@ -223,7 +223,7 @@ Panel {
 
           Text {
             width: parent.width
-            text: usage.agents.length + " known · model is current/configured; obs appears only when history differs."
+            text: usage.agentsSummary
             color: root.dim
             font.family: root.fontFamily
             font.pixelSize: Style.font.caption
@@ -256,11 +256,12 @@ Panel {
               readonly property bool hasObservedModel: observedModel.length > 0
               readonly property bool observedDiffers: hasObservedModel && observedModel !== configuredModel
               readonly property bool active: Number(entry.activeSessions || 0) > 0
+              readonly property bool retired: !!entry.retired
 
               Text {
                 width: row.width * 0.31
-                text: row.entry.agent
-                color: root.foreground
+                text: row.entry.agent + (row.retired ? " · retired" : "")
+                color: row.retired ? root.dim : root.foreground
                 font.family: root.fontFamily
                 font.pixelSize: Style.font.bodySmall
                 elide: Text.ElideRight

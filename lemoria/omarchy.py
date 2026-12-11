@@ -30,6 +30,14 @@ from .opencode_telemetry import AgentUsage, OpenCodeTelemetry, Telemetry
 AGENT_ID = "lemoria"
 AGENT_NAME = "Lemoria"
 SCHEMA_VERSION = 1
+# Agents OpenCode ships with. They never have a markdown definition in
+# `.opencode/agents`, so without this list every one of them would look retired.
+OPENCODE_BUILTIN_AGENTS = frozenset(
+    {"build", "plan", "explore", "general", "title", "summary", "compaction"}
+)
+# opencode stamps sessions with no agent as "(none)". It is a placeholder for
+# "unknown", not an agent that was retired.
+NON_AGENT_LABELS = frozenset({"(none)", ""})
 
 REQUIRED_KEYS = (
     "schemaVersion",
@@ -449,9 +457,15 @@ def build_record(
                 else None,
                 "modelSource": _model_source(entry.name, entry, known or {}, default_model),
                 "models": entry.models,
+                # A name with history but no definition anymore: the 0.1.0
+                # crew after the move to a single agent. Its tokens are real
+                # and stay counted; the panel just says it is retired instead
+                # of pretending it is a running agent.
+                "retired": _is_retired(entry.name, known or {}),
             }
             for entry in sorted(
-                _agent_entries(telemetry, known or {}).values(), key=lambda e: (-e.tokens, e.name)
+                _agent_entries(telemetry, known or {}).values(),
+                key=lambda e: (_is_retired(e.name, known or {}), -e.tokens, e.name),
             )
         ],
         # Not part of the panel's contract: the panel ignores unknown keys, but
@@ -467,6 +481,18 @@ def _agent_entries(telemetry: Telemetry, known: dict[str, KnownAgent]) -> dict[s
     for name in known:
         entries.setdefault(name, AgentUsage(name=name))
     return entries
+
+
+def _is_retired(name: str, known: dict[str, KnownAgent]) -> bool:
+    """True for an agent that has history but no definition anymore.
+
+    OpenCode's own agents (build, plan, explore…) are never installed by us and
+    are still very much alive, so they are not retired just because they are
+    not in `.opencode/agents`.
+    """
+    if name in known or name in NON_AGENT_LABELS:
+        return False
+    return name not in OPENCODE_BUILTIN_AGENTS
 
 
 def _display_model(

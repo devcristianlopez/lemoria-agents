@@ -126,6 +126,8 @@ Origen, commit y licencia de cada skill están en
 
 ```bash
 lemoria install-agents             # copia el agente y las skills a ~/.config/opencode
+lemoria doctor                     # ¿está todo en su lugar? (--online prueba el MCP)
+lemoria uninstall                  # saca solo lo que Lemoria instaló
 lemoria agent list                 # agente gestionado
 lemoria agent sync                 # valida los .md (frontmatter, permisos)
 lemoria agent status               # modelo efectivo, sesiones y tokens por agente
@@ -158,10 +160,12 @@ quita con `lemoria omarchy uninstall`.
 ```text
 lemoria-agents/
 ├── lemoria/
-│   ├── cli.py                # Comandos: agent, usage, budget, omarchy
+│   ├── cli.py                # Comandos: agent, usage, budget, omarchy, doctor, uninstall
 │   ├── agents.py             # Parseo, validación y edición de .md
 │   ├── opencode_telemetry.py # Lectura de solo lectura de opencode.db
 │   ├── omarchy.py            # Record privado + plugin lemoria.usage
+│   ├── doctor.py             # Chequeos de instalación
+│   ├── uninstall.py          # Desinstalación por manifiesto
 │   ├── budget.py             # Presupuesto mensual en tokens
 │   └── config.py             # Rutas de configuración
 ├── .opencode/
@@ -169,7 +173,7 @@ lemoria-agents/
 │   └── skills/               # 12 skills vendorizadas
 ├── installer/lib.sh          # Decisiones del instalador (testeables)
 ├── install.sh                # Instalador de 8 pasos
-├── tests/                    # 166 tests (pytest)
+├── tests/                    # 203 tests (pytest)
 ├── docs/                     # Arquitectura, PRD, SDD, roadmap, agente
 └── THIRD_PARTY_NOTICES.md    # Origen, commit y licencia de cada skill
 ```
