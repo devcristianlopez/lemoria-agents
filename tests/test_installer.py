@@ -907,9 +907,7 @@ class TestLemoriaMcpConfig:
         config = self._config(sandbox)
         config.write_text('{"default_agent": "lemoria"}')
 
-        out = sandbox.run(
-            f'ensure_lemoria_mcp "{config}" "" "https://mcp.lemoria.org/mcp" ""'
-        )
+        out = sandbox.run(f'ensure_lemoria_mcp "{config}" "" "https://mcp.lemoria.org/mcp" ""')
 
         assert "sin API key" in out
         data = json.loads(config.read_text())
@@ -921,9 +919,7 @@ class TestLemoriaMcpConfig:
         self._ensure(sandbox, key="lmk_original")
         config = self._config(sandbox)
 
-        out = sandbox.run(
-            f'ensure_lemoria_mcp "{config}" "" "https://mcp.lemoria.org/mcp" ""'
-        )
+        out = sandbox.run(f'ensure_lemoria_mcp "{config}" "" "https://mcp.lemoria.org/mcp" ""')
 
         assert "sin API key" not in out
         data = json.loads(config.read_text())
