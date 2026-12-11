@@ -93,6 +93,8 @@ try:
 except Exception:
     print("orchestrator")
 PY
+    elif [ -f "$repo/.opencode/agents/lemoria.md" ]; then
+        echo "lemoria"
     else
         echo "orchestrator"
     fi

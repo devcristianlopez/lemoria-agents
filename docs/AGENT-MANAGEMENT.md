@@ -1,7 +1,7 @@
-# Gestión de agentes y telemetría
+# Gestión del agente y telemetría
 
-Cómo Lemoria conoce a sus subagentes, cómo se cambia el modelo de cada uno y
-cómo se publica el consumo al widget propio de Omarchy sin tocar Codex.
+Cómo Lemoria conoce a su agente, cómo se cambia el modelo y cómo se publica el
+consumo al widget propio de Omarchy sin tocar Codex.
 
 Tres ideas explican casi todo lo de esta página:
 
@@ -9,7 +9,7 @@ Tres ideas explican casi todo lo de esta página:
    contradecirlo. `lemoria agent sync` valida que todos parseen.
 2. **El modelo se hereda, no se supone.** Si el frontmatter no declara `model`,
    opencode usa el de quien invoca. La ausencia de `model` es el estado normal.
-3. **La telemetría no se pide a los agentes.** Ya está en el registro de
+3. **La telemetría no se le pide al agente.** Ya está en el registro de
    opencode; Lemoria lo lee de solo lectura.
 
 ---
@@ -18,7 +18,7 @@ Tres ideas explican casi todo lo de esta página:
 
 La revisión de compatibilidad v2 dejó estos contratos documentados:
 
-- Los agentes usan `permissions` como lista de reglas (`action`, `resource`,
+- El agente usa `permissions` como lista de reglas (`action`, `resource`,
   `effect`) en lugar del frontmatter legado `permission`.
 - `opencode.jsonc` acepta `commands` y `skills` como parte del esquema de
   OpenCode; no es una clave de configuración de Lemoria. Lemoria ya no usa
@@ -33,7 +33,7 @@ La revisión de compatibilidad v2 dejó estos contratos documentados:
   y global del usuario.
 
 Validación histórica de la migración: 152 tests pasaron, lint de archivos
-cambiados pasó y el smoke test pasó (hoy la suite completa son 159 tests). El
+cambiados pasó y el smoke test pasó (hoy la suite completa son 166 tests). El
 lint completo del repo conserva incidencias de import/style preexistentes fuera
 de esta migración.
 
@@ -66,30 +66,26 @@ lemoria agent sync --dir PATH   # valida otro directorio
 
 ## El modelo: heredado o pineado
 
-OpenCode resuelve el modelo de un subagente así:
+OpenCode resuelve el modelo de un agente así:
 
 ```
 frontmatter tiene `model:`  →  usa ese modelo          (source: pinned)
-frontmatter NO tiene `model:`  →  hereda del invocador  (source: inherits)
+frontmatter NO tiene `model:`  →  hereda de la sesión   (source: inherits)
 ```
 
-> **Orquestador vs. subagentes.** El modelo y effort del orquestador son de
-> sesión: se eligen en OpenCode con `/models` y `/variants`, y Lemoria no los
-> escribe en ningún `.md`. Los subagentes se pinean por CLI con
-> `lemoria agent model <agente> <provider/model> --effort <effort>`, que escribe
-> `model: provider/model#variant` en el frontmatter. Un agente sin pinear hereda
-> el modelo de la sesión del orquestador.
+> **Heredado por defecto.** `lemoria` no declara `model` en su `.md`: usa el que
+> elegís en OpenCode con `/models` y `/variants`. Si querés fijarlo, se escribe
+> con `lemoria agent model lemoria <provider/model> --effort <effort>`, que deja
+> `model: provider/model#variant` en el frontmatter.
 
-Los 7 subagentes de Lemoria no declaran modelo. Si el orquestador corre en `X`,
-los 7 subagentes sin pin usan `X`, y `agents.model` queda `NULL` para los 8.
-**Eso es correcto, no un bug.** Fijar un modelo es opcional y se decide agente
-por agente.
+`lemoria` no declara modelo: hereda el de la sesión. **Eso es correcto, no un
+bug.** Fijar un modelo es opcional.
 
 ### Fijar uno
 
 ```bash
-lemoria agent model review-agent anthropic/claude-sonnet-4-5
-lemoria agent model review-agent anthropic/claude-sonnet-4-5 --effort high
+lemoria agent model lemoria anthropic/claude-sonnet-4-5
+lemoria agent model lemoria anthropic/claude-sonnet-4-5 --effort high
 ```
 
 Esto escribe en el frontmatter y vuelve a sincronizar:
@@ -97,16 +93,19 @@ Esto escribe en el frontmatter y vuelve a sincronizar:
 ```yaml
 ---
 description: >-
-  Technical review — reviews code, verifies PRD alignment, detects technical
-  debt, and validates traceability. Language-agnostic.
-mode: subagent
+  Coding agent for any development task. Plans lightly, loads the project
+  skills when they apply, edits directly, and verifies before claiming done.
+mode: primary
 permissions:
   - action: shell
     resource: "*"
-    effect: deny
+    effect: allow
   - action: edit
     resource: "*"
-    effect: deny
+    effect: allow
+  - action: subagent
+    resource: "*"
+    effect: allow
 model: anthropic/claude-sonnet-4-5#high
 ---
 ```
@@ -126,16 +125,16 @@ tiene sentido junto a un `model` fijado: sin modelo no hace nada por sí solo.
 ### Quitar un pin
 
 ```bash
-lemoria agent model review-agent --clear
+lemoria agent model lemoria --clear
 ```
 
 Borra las claves `model` y `variant` del frontmatter y devuelve el agente a la
-herencia: vuelve a usar el modelo de la sesión del orquestador. Para volver a
-consultar el valor actual, el comando sin argumentos:
+herencia: vuelve a usar el modelo de la sesión. Para volver a consultar el valor
+actual, el comando sin argumentos:
 
 ```bash
-lemoria agent model review-agent
-# review-agent: inherited (no model in frontmatter)
+lemoria agent model lemoria
+# lemoria: inherited (no model in frontmatter)
 ```
 
 Así queda el frontmatter después de `--clear` — sin `model` ni `variant`:
@@ -143,16 +142,19 @@ Así queda el frontmatter después de `--clear` — sin `model` ni `variant`:
 ```yaml
 ---
 description: >-
-  Technical review — reviews code, verifies PRD alignment, detects technical
-  debt, and validates traceability. Language-agnostic.
-mode: subagent
+  Coding agent for any development task. Plans lightly, loads the project
+  skills when they apply, edits directly, and verifies before claiming done.
+mode: primary
 permissions:
   - action: shell
     resource: "*"
-    effect: deny
+    effect: allow
   - action: edit
     resource: "*"
-    effect: deny
+    effect: allow
+  - action: subagent
+    resource: "*"
+    effect: allow
 ---
 ```
 
@@ -161,17 +163,17 @@ La API de Python sí expone el borrado explícito, que es lo que cubren los test
 ```python
 from lemoria.agents import AgentSync
 
-AgentSync(agents_dir).set_model("review-agent", None)  # model=None, variant=None
+AgentSync(agents_dir).set_model("lemoria", None)  # model=None, variant=None
 ```
 
 ### Ver el estado
 
 ```console
-$ lemoria agent model review-agent
-review-agent: model=anthropic/claude-sonnet-4-5 variant=high
+$ lemoria agent model lemoria
+lemoria: model=anthropic/claude-sonnet-4-5 variant=high
 
-$ lemoria agent model db-agent
-db-agent: inherited (no model in frontmatter)
+$ lemoria agent model lemoria
+lemoria: inherited (no model in frontmatter)
 ```
 
 ---
@@ -180,9 +182,8 @@ db-agent: inherited (no model in frontmatter)
 
 opencode ya registra cada sesión en
 `$XDG_DATA_HOME/opencode/opencode.db`: qué agente la abrió, con qué modelo, el
-reparto de tokens y el costo. Pedirle a cada agente que reporte eso otra vez por
-el ledger SDD sería duplicar un dato que ya existe y que opencode mantiene
-mejor que nosotros.
+reparto de tokens y el costo. Pedirle al agente que reporte eso otra vez sería
+duplicar un dato que ya existe y que opencode mantiene mejor que nosotros.
 
 `OpenCodeTelemetry` lo lee así:
 
@@ -204,27 +205,20 @@ recencia es la señal honesta.
 
 ### El desglose por agente
 
-Ejemplo de salida (el modelo mostrado depende de la sesión del orquestador):
+Ejemplo de salida (el modelo mostrado depende de la sesión):
 
 ```console
 $ lemoria agent status
 agent                  source   model            variant   sess  live    tokens
 -------------------------------------------------------------------------------
-db-agent               inherits big-pickle       default      0     0         0
-documentation-agent    inherits big-pickle       default      9     0      7.9M
-frontend-agent         inherits big-pickle       default      4     0      4.3M
-github-agent           inherits big-pickle       default      8     0      1.9M
-implementation-agent   inherits big-pickle       default     36     0     35.7M
-orchestrator           inherits big-pickle       default      6    1*    137.2M
-review-agent           inherits big-pickle       default      9     0      2.2M
-testing-agent          inherits big-pickle       default      6     0      7.7M
+lemoria                inherits big-pickle       default     61    1*    185.4M
 -------------------------------------------------------------------------------
 build                  builtin  big-pickle       default      5     0     46.2M
 explore                builtin  big-pickle       default      3     0    961.8K
 general                builtin  big-pickle       default      3     0      2.5M
 plan                   builtin  big-pickle       default      2     0      1.6M
 
-inherits = no model in frontmatter, so opencode uses the calling agent's
+inherits = no model in frontmatter, so opencode uses the session's model
 builtin   = opencode's own agent, no .md to pin a model on
 *         = session updated in the last 5 minutes
 ```
@@ -233,40 +227,41 @@ Lectura de la tabla:
 
 | Columna | Significado |
 |---|---|
-| `source` | `pinned` / `inherits` (agentes de Lemoria) o `builtin` (los de opencode) |
-| `model` | Modelo **efectivo**: el pineado, o el del orquestador si hereda |
+| `source` | `pinned` / `inherits` (el agente de Lemoria) o `builtin` (los de opencode) |
+| `model` | Modelo **efectivo**: el pineado o el de la sesión si hereda |
 | `variant` | Reasoning effort; `default` si no hay |
 | `sess` | Sesiones con ese nombre de agente |
 | `live` | Sesiones raíz tocadas en los últimos 5 min (`*` marca las vivas) |
 | `tokens` | Tokens acumulados, abreviados a K/M/G |
 
-Los agentes gestionados por Lemoria salen primero; los `builtin` de opencode
+El agente gestionado por Lemoria sale primero; los `builtin` de opencode
 (`build`, `explore`, `general`, `plan`) después, separados por una línea, porque
 aparecen en la telemetría pero no tienen `.md` donde pinear un modelo.
 
 Con `--json` sale lo mismo estructurado, más lo que la tabla no cabe: `cost` por
-agente, `inheritsFrom` (el modelo del que hereda) y `observedModel` (el modelo
-que opencode realmente usó en la sesión más reciente de ese agente).
+agente, `inheritsFrom` (el modelo de la sesión que hereda) y `observedModel` (el
+modelo que opencode realmente usó en la sesión más reciente de ese agente).
 
 ```jsonc
 {
   "telemetryAvailable": true,
   "telemetryReason": "",
-  "orchestratorModel": "big-pickle",
   "agents": [
     {
-      "name": "review-agent",
-      "role": "Technical review",
-      "mode": "subagent",
+      "name": "lemoria",
+      "managed": true,
+      "role": "Coding agent",
+      "mode": "primary",
       "model": null,          // pineado en el frontmatter; null = heredado
       "variant": null,
       "inheritsFrom": "big-pickle",
-      "sessions": 9,
+      "sessions": 61,
       "subagentSessions": 0,  // sesiones lanzadas por otro agente
-      "activeSessions": 0,
-      "tokens": 2192736,
+      "activeSessions": 1,
+      "tokens": 185400000,
       "cost": 0.0,
-      "observedModel": "big-pickle"
+      "observedModel": "big-pickle",
+      "observedVariant": "default"
     }
   ]
 }
@@ -274,11 +269,12 @@ que opencode realmente usó en la sesión más reciente de ese agente).
 
 `inheritsFrom` junto a `model: null` es la forma programática de preguntar
 "¿este agente está pineado?". `subagentSessions` cuenta cuántas de esas sesiones
-fueron lanzadas por otro agente (`parent_id IS NOT NULL`).
+fueron lanzadas por otro agente (`parent_id IS NOT NULL`); con un solo agente
+suele quedar en cero.
 
 El payload incluye los `builtin` de opencode (`build`, `plan`, `explore`,
 `general`) aunque no tengan sesiones ni `.md` que configurar. Para distinguir los
-dos grupos, cada entrada trae un booleano `managed`: `true` para los agentes que
+dos grupos, cada entrada trae un booleano `managed`: `true` para el agente que
 Lemoria administra, `false` para los propios de opencode. Un `builtin` nunca
 reporta `inheritsFrom`, porque no tiene frontmatter del que heredar.
 
@@ -527,8 +523,8 @@ en el directorio de OpenCode.
 
 ## Límites conocidos
 
-- **El modelo efectivo es una atribución, no una medición.** Cuando un agente
-  hereda, Lemoria muestra el modelo del orquestador. Si el invocador cambia, el
+- **El modelo efectivo es una atribución, no una medición.** Cuando el agente
+  hereda, Lemoria muestra el modelo de la sesión. Si la sesión cambia, el
   valor sigue mostrando la última lectura de ese agente. El campo
   `observedModel` del `--json` es el dato duro: lo que opencode realmente usó.
 - **En el record de Omarchy, `model` es display/configuración actual.** El

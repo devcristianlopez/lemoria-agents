@@ -610,7 +610,7 @@ class TestEnsureGlobalDefaultAgent:
         config = json.loads((opencode / "opencode.json").read_text())
         assert config == {
             "$schema": "https://opencode.ai/config.json",
-            "default_agent": "orchestrator",
+            "default_agent": "lemoria",
             "skills": ["~/.config/opencode/skills"],
         }
         assert "Config global creada" in out
@@ -623,7 +623,7 @@ class TestEnsureGlobalDefaultAgent:
 
         assert opencode.is_dir()
         config = json.loads((opencode / "opencode.json").read_text())
-        assert config["default_agent"] == "orchestrator"
+        assert config["default_agent"] == "lemoria"
         assert "Config global creada" in out
 
     def test_adds_the_default_agent_without_losing_other_keys(self, sandbox):
@@ -640,7 +640,7 @@ class TestEnsureGlobalDefaultAgent:
         out = sandbox.run(f'ensure_global_default_agent "{path.parent}"')
 
         config = json.loads(path.read_text())
-        assert config["default_agent"] == "orchestrator"
+        assert config["default_agent"] == "lemoria"
         assert config["theme"] == "dark"
         assert config["skills"] == ["/custom/skills"]
         assert config["$schema"] == "https://opencode.ai/config.json"
@@ -660,12 +660,10 @@ class TestEnsureGlobalDefaultAgent:
         assert "build" in out
         assert "se respeta" in out
 
-    def test_orchestrator_already_present_is_a_noop(self, sandbox):
+    def test_agent_already_present_is_a_noop(self, sandbox):
         real_python3(sandbox)
         path = self._config_path(sandbox)
-        original_text = (
-            json.dumps({"default_agent": "orchestrator", "theme": "dark"}, indent=2) + "\n"
-        )
+        original_text = json.dumps({"default_agent": "lemoria", "theme": "dark"}, indent=2) + "\n"
         path.write_text(original_text)
         before = (path.stat().st_ino, path.stat().st_mtime_ns)
 
@@ -868,13 +866,13 @@ class TestLemoriaMcpConfig:
         config.write_text(
             json.dumps(
                 {
-                    "default_agent": "orchestrator",
+                    "default_agent": "lemoria",
                     "mcp": {"other": {"type": "local", "command": ["x"], "enabled": True}},
                 }
             )
         )
         data = self._ensure(sandbox)
-        assert data["default_agent"] == "orchestrator"
+        assert data["default_agent"] == "lemoria"
         assert data["mcp"]["other"]["command"] == ["x"]
         assert "lemoria" in data["mcp"]
 

@@ -1,8 +1,8 @@
 # Contributing to Lemoria Agents
 
-Este repo contiene definiciones de agentes, skills, el instalador y la telemetría
-de opencode. La memoria y las decisiones viven en la plataforma Lemoria; acá se
-versiona el cliente que las usa.
+Este repo contiene la definición del agente, las skills vendorizadas, el
+instalador y la telemetría de opencode. La memoria y las decisiones viven en la
+plataforma Lemoria; acá se versiona el cliente que las usa.
 
 ## Setup
 
@@ -35,14 +35,15 @@ shellcheck install.sh installer/lib.sh
 uv run pytest tests/test_installer.py -q
 ```
 
-Si tocaste agentes o skills:
+Si tocaste el agente o las skills:
 
 ```bash
 uv run lemoria agent sync
 ```
 
-`agent sync` no escribe nada: valida que cada `.md` tenga frontmatter parseable.
-Un archivo inválido aparece en la lista `invalid` y rompe el instalador.
+`agent sync` no escribe nada: valida que el `.md` del agente tenga frontmatter
+parseable. Un archivo inválido aparece en la lista `invalid` y rompe el
+instalador.
 
 ## Commits
 
@@ -55,7 +56,7 @@ fix(telemetry): tolerar columnas faltantes en opencode.db
 docs(readme): describir el repo de agentes
 ```
 
-Cada commit de un ciclo SDD lleva el trailer con la memoria del plan:
+Cada commit que cierre una decisión registrada lleva el trailer con la memoria:
 
 ```text
 Lemoria: <memory-id>
@@ -92,6 +93,8 @@ revise en `platform.lemoria.org`.
 
 - Python 3.11+, `ruff` con línea de 100.
 - Errores claros antes que tracebacks.
-- Los `.md` de agentes son la fuente de verdad: se editan a mano o con
-  `lemoria agent model`, nunca se regeneran desde otro formato.
+- Los `.md` son la fuente de verdad: el agente se edita a mano o con
+  `lemoria agent model`, nunca se regenera desde otro formato.
+- Las skills son vendorizadas: si actualizás una, reemplazá su `SKILL.md` por el
+  de upstream y actualizá `THIRD_PARTY_NOTICES.md` en el mismo commit.
 - No agregues dependencias si la biblioteca estándar alcanza.

@@ -1,7 +1,7 @@
 # Contrato de salida de 1.0 — Lemoria Agents
 
 Este documento define qué significa 1.0 para **este** repositorio. No cubre la
-plataforma Lemoria ni su memoria: cubre los agentes, las skills, el instalador y
+plataforma Lemoria ni su memoria: cubre el agente, las skills, el instalador y
 la telemetría distribuidos como paquete `lemoria-agents`.
 
 La regla es simple: una casilla solo se marca con evidencia reproducible en un
@@ -13,7 +13,7 @@ entorno limpio.
 
 - [x] `pip install lemoria-agents` instala el CLI `lemoria` y `lemoria-agents`
   (verificado instalando el wheel en un venv limpio; PyPI queda en el ítem de release).
-- [x] Los 8 agentes y las 8 skills viajan como package-data (`lemoria/bundled/`);
+- [x] El agente y las 12 skills viajan como package-data (`lemoria/bundled/`);
   instalar no requiere clonar el repo.
 - [x] Existe `lemoria install-agents` que copia las definiciones a
   `~/.config/opencode/` (o `--dir`) sin depender del checkout.
@@ -32,7 +32,7 @@ entorno limpio.
 - [x] Modo global y modo proyecto dejan el MCP configurado y `default_agent` correcto
   (cubierto por tests de `ensure_global_default_agent` y `ensure_lemoria_mcp`).
 - [x] Instalación en entorno limpio en CI: el job `package` instala el wheel en un
-  venv vacío y despliega los agentes.
+  venv vacío y despliega el agente y las skills.
 
 ### CI y calidad
 
@@ -68,7 +68,7 @@ entorno limpio.
 
 | Fase | Objetivo | Salida |
 |---|---|---|
-| 1 | Empaquetado | Agentes y skills como package-data; wheel instalable |
+| 1 | Empaquetado | El agente y las skills como package-data; wheel instalable |
 | 2 | Release | PyPI + GitHub Release automáticos desde tag |
 | 3 | Calidad | Matriz 3.11–3.14, ruff, format, shellcheck, cobertura con gate |
 | 4 | Verificación | Instalación en contenedor limpio + MCP end-to-end |
@@ -81,9 +81,9 @@ Las fases 1 y 2 son bloqueantes: sin paquete instalable no hay 1.0. Las fases 3 
 
 | Riesgo | Impacto | Mitigación |
 |---|---|---|
-| Agentes fuera del wheel | Instalar exige clonar | Package-data + test de instalación en limpio |
+| Agente fuera del wheel | Instalar exige clonar | Package-data + test de instalación en limpio |
 | Cambios de esquema en `opencode.db` | Telemetría vacía o rota | Feature detection + tests de columnas faltantes |
-| Cambios en el formato de agentes de OpenCode | Agentes inválidos | `lemoria agent sync` en CI y en instalador |
+| Cambios en el formato de agente de OpenCode | Agente inválido | `lemoria agent sync` en CI y en instalador |
 | MCP no disponible | El agente pierde memoria | El flujo degrada y lo informa; no bloquea el trabajo |
 | API key filtrada | Acceso a la memoria del proyecto | `0600`, `{file:...}`, rotación documentada |
 | Deriva entre README y release | Expectativa falsa | Checklist de docs en el mismo PR del release |
@@ -95,7 +95,7 @@ Un cambio entra a `main` solo si:
 1. Los tests pasan en la matriz completa.
 2. `ruff check`, `ruff format --check` y `shellcheck` pasan.
 3. La cobertura no baja del gate.
-4. Si toca agentes o skills, `lemoria agent sync` valida los `.md`.
+4. Si toca el agente o las skills, `lemoria agent sync` valida los `.md`.
 5. Si cambia comportamiento visible, actualiza docs y CHANGELOG en el mismo PR.
 6. Si toca el instalador, se verificó en un entorno limpio o con un test de
    `installer/lib.sh`.

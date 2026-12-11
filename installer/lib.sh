@@ -119,7 +119,7 @@ PYCLEANUP
     fi
 }
 
-# Deja "default_agent": "orchestrator" en el config global SIN pisar el resto
+# Deja "default_agent": "lemoria" en el config global SIN pisar el resto
 # de la configuración del usuario. En una instalación nueva crea el archivo; en
 # una que se actualiza agrega solo la clave que falta. Si el usuario ya eligió
 # otro agente por defecto, se respeta y solo se avisa: el instalador no es
@@ -136,7 +136,7 @@ ensure_global_default_agent() {
         cat > "$config" <<- 'EOF'
 {
   "$schema": "https://opencode.ai/config.json",
-  "default_agent": "orchestrator",
+  "default_agent": "lemoria",
   "skills": ["~/.config/opencode/skills"]
 }
 EOF
@@ -168,14 +168,14 @@ if not isinstance(data, dict):
     sys.exit(0)
 
 if "default_agent" in data:
-    if data["default_agent"] == "orchestrator":
+    if data["default_agent"] == "lemoria":
         print("present", end="")
     else:
         print("differs\t" + json.dumps(data["default_agent"]), end="")
     sys.exit(0)
 
 path.with_suffix(path.suffix + ".bak").write_text(original)
-data["default_agent"] = "orchestrator"
+data["default_agent"] = "lemoria"
 path.write_text(json.dumps(data, indent=2) + "\n")
 print("added", end="")
 PYDEFAULT
@@ -188,23 +188,23 @@ PYDEFAULT
 
     case "$state" in
         added)
-            echo "  Config global ya existe: $config (se agregó \"default_agent\": \"orchestrator\")"
+            echo "  Config global ya existe: $config (se agregó \"default_agent\": \"lemoria\")"
             ;;
         present)
-            echo "  Config global ya existe: $config (\"default_agent\" ya era \"orchestrator\")"
+            echo "  Config global ya existe: $config (\"default_agent\" ya era \"lemoria\")"
             ;;
         differs)
             echo "  Config global ya existe: $config"
             echo "  ! Tenés \"default_agent\": $current — se respeta tu elección"
-            echo "    Para usar el flujo de Lemoria, cambialo a \"orchestrator\"."
+            echo "    Para usar el flujo de Lemoria, cambialo a \"lemoria\"."
             ;;
         invalid)
             echo "  Config global ya existe: $config (no es JSON válido, no se modifica)"
-            echo "  ! Revisalo a mano: el flujo espera \"default_agent\": \"orchestrator\""
+            echo "  ! Revisalo a mano: el flujo espera \"default_agent\": \"lemoria\""
             ;;
         *)
             echo "  Config global ya existe: $config (no se pudo modificar)"
-            echo "  ! Revisá que incluya \"default_agent\": \"orchestrator\""
+            echo "  ! Revisá que incluya \"default_agent\": \"lemoria\""
             ;;
     esac
 }

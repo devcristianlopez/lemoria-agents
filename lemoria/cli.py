@@ -76,16 +76,16 @@ def status_cmd(as_json: bool):
 
     definitions = {d.name: d for d in AgentSync(settings.opencode_agents_dir).discover()}
     telemetry = OpenCodeTelemetry().read()
-    orchestrator_model = None
-    root = telemetry.by_agent.get("orchestrator")
+    session_model = None
+    root = telemetry.by_agent.get("lemoria") or telemetry.by_agent.get("orchestrator")
     if root:
-        orchestrator_model = root.model
+        session_model = root.model
 
     if as_json:
         payload = {
             "telemetryAvailable": telemetry.available,
             "telemetryReason": telemetry.reason,
-            "orchestratorModel": orchestrator_model,
+            "sessionModel": session_model,
             "agents": [
                 {
                     "name": name,
@@ -98,7 +98,7 @@ def status_cmd(as_json: bool):
                     "variant": definition.variant if definition else None,
                     "inheritsFrom": None
                     if (definition is None or definition.model)
-                    else orchestrator_model,
+                    else session_model,
                     "sessions": usage.sessions if usage else 0,
                     "subagentSessions": usage.subagent_sessions if usage else 0,
                     "activeSessions": usage.active_sessions if usage else 0,
@@ -141,7 +141,7 @@ def status_cmd(as_json: bool):
             model, source = short(definition.model), "pinned"
             variant = definition.variant or "default"
         else:
-            model, source = short(orchestrator_model) or "?", "inherits"
+            model, source = short(session_model) or "?", "inherits"
             variant = (usage.variant if usage else None) or "default"
         if not is_managed:
             source = "builtin"
