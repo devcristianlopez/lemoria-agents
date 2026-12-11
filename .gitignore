@@ -19,3 +19,4 @@ vault/
 # Lab (docker, resultados y credenciales temporales)
 lab/results/
 lab/auth/
+lab/dist/

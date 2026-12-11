@@ -4,9 +4,10 @@
 # Everything here runs INSIDE the container. The host wrapper (lab/lab.sh)
 # exports credentials to /lab/auth/auth.json and removes them afterwards.
 #
-# Variants are git refs: "name:ref,name:ref". For each task the runner extracts
-# `.opencode/` from the ref, drops a minimal opencode.json (no MCP, so the lab
-# measures the harness and not the memory layer) and runs the orchestrator once.
+# A variant is "name:value". `value` is either a git ref (extracted with
+# `git archive`) or a directory inside the repo with `agents/` and an optional
+# `lab.json` ({"agent": "<entry agent>"}). Skills always come from
+# LAB_SKILLS_REF, so the only variable between variants is the agent structure.
 set -euo pipefail
 
 LAB_MODEL="${LAB_MODEL:-deepseek/deepseek-flash}"
@@ -15,6 +16,7 @@ LAB_TASKS="${LAB_TASKS:-all}"
 LAB_TIMEOUT="${LAB_TIMEOUT:-900}"
 LAB_RUN_ID="${LAB_RUN_ID:-$(date +%Y%m%d-%H%M%S)}"
 LAB_AUTH="${LAB_AUTH:-/lab/auth/auth.json}"
+LAB_SKILLS_REF="${LAB_SKILLS_REF:-main}"
 LAB_UID="${LAB_UID:-0}"
 LAB_GID="${LAB_GID:-0}"
 LAB_OUT="/lab/results/${LAB_RUN_ID}"
@@ -31,7 +33,7 @@ if [ ! -s "$LAB_AUTH" ]; then
 fi
 
 mkdir -p "$LAB_OUT"
-echo "run=$LAB_RUN_ID model=$LAB_MODEL"
+echo "run=$LAB_RUN_ID model=$LAB_MODEL skills=$LAB_SKILLS_REF"
 echo "variants=$LAB_VARIANTS tasks=$LAB_TASKS"
 echo "output=$LAB_OUT"
 echo
@@ -47,9 +49,49 @@ task_dirs() {
     fi
 }
 
+prepare_harness() {
+    local spec="$1" dest="$2" variant_dir="$REPO/$1"
+
+    mkdir -p "$dest/.opencode"
+
+    # Skills are identical for every variant: always take them from the ref.
+    git -C "$REPO" archive "$LAB_SKILLS_REF" .opencode/skills | tar -x -C "$dest"
+
+    if [ -d "$variant_dir" ]; then
+        cp -R "$variant_dir/." "$dest/.opencode/"
+        return 0
+    fi
+
+    if ! git -C "$REPO" rev-parse --verify --quiet "$spec" >/dev/null; then
+        echo "    ! '$spec' is neither a directory nor a git ref" >&2
+        return 1
+    fi
+    git -C "$REPO" archive "$spec" .opencode/agents | tar -x -C "$dest"
+    if git -C "$REPO" cat-file -e "$spec:.opencode/lab.json" 2>/dev/null; then
+        git -C "$REPO" show "$spec:.opencode/lab.json" > "$dest/.opencode/lab.json"
+    fi
+}
+
+entry_agent() {
+    local repo="$1"
+    if [ -f "$repo/.opencode/lab.json" ]; then
+        python3 - "$repo/.opencode/lab.json" <<'PY'
+import json
+import sys
+
+try:
+    print(json.load(open(sys.argv[1])).get("agent", "orchestrator"))
+except Exception:
+    print("orchestrator")
+PY
+    else
+        echo "orchestrator"
+    fi
+}
+
 run_task() {
-    local variant="$1" ref="$2" task_dir="$3"
-    local task work repo xdg prompt start end rc=0 success=false
+    local variant="$1" spec="$2" task_dir="$3"
+    local task work repo xdg prompt start end rc=0 success=false agent
     task="$(basename "$task_dir")"
     work="$LAB_OUT/$variant/$task"
     repo="$work/repo"
@@ -58,18 +100,17 @@ run_task() {
     rm -rf "$work"
     mkdir -p "$repo" "$xdg/opencode"
 
-    echo "==> $variant / $task (ref $ref)"
+    echo "==> $variant / $task ($spec)"
 
-    if ! git -C "$REPO" rev-parse --verify --quiet "$ref" >/dev/null; then
-        echo "    ! ref '$ref' does not exist" >&2
+    if ! prepare_harness "$spec" "$repo"; then
         return 0
     fi
-    git -C "$REPO" archive "$ref" .opencode | tar -x -C "$repo"
+    agent="$(entry_agent "$repo")"
 
-    cat > "$repo/opencode.json" <<'JSON'
+    cat > "$repo/opencode.json" <<JSON
 {
-  "$schema": "https://opencode.ai/config.json",
-  "default_agent": "orchestrator",
+  "\$schema": "https://opencode.ai/config.json",
+  "default_agent": "$agent",
   "skills": [".opencode/skills"]
 }
 JSON
@@ -86,7 +127,7 @@ JSON
     prompt="$(cat "$task_dir/prompt.md")"
     start=$(date +%s)
     if ! ( cd "$repo" && XDG_DATA_HOME="$xdg" timeout "$LAB_TIMEOUT" \
-            opencode run --standalone --format json --agent orchestrator --auto \
+            opencode run --standalone --format json --agent "$agent" --auto \
                 -m "$LAB_MODEL" "$prompt" \
             > "$work/run.jsonl" 2> "$work/run.err" < /dev/null ); then
         rc=$?
@@ -101,13 +142,13 @@ JSON
         || echo '{}' > "$work/usage.json"
 
     python3 - "$work" "$variant" "$task" "$success" "$((end - start))" "$rc" \
-        "$LAB_MODEL" "$base" <<'PY'
+        "$LAB_MODEL" "$base" "$agent" <<'PY'
 import json
 import subprocess
 import sys
 from pathlib import Path
 
-work, variant, task, success, seconds, rc, model, base = sys.argv[1:9]
+work, variant, task, success, seconds, rc, model, base, agent = sys.argv[1:10]
 work = Path(work)
 
 try:
@@ -117,7 +158,7 @@ except (OSError, json.JSONDecodeError):
 
 total = usage.get("total") or {}
 agents = [entry.get("agent") for entry in (usage.get("byAgent") or [])]
-delegations = [name for name in agents if name and name != "orchestrator"]
+delegations = [name for name in agents if name and name != agent]
 
 numstat = subprocess.run(
     ["git", "diff", "--numstat", base],
@@ -129,6 +170,7 @@ removed = sum(int(line.split("\t")[1]) for line in numstat if line.split("\t")[1
 result = {
     "variant": variant,
     "task": task,
+    "agent": agent,
     "success": success == "true",
     "seconds": int(seconds),
     "exit": int(rc),
@@ -160,13 +202,14 @@ mapfile -t TASK_LIST < <(task_dirs)
 
 for entry in ${LAB_VARIANTS//,/ }; do
     variant="${entry%%:*}"
-    ref="${entry#*:}"
+    spec="${entry#*:}"
     for task_dir in "${TASK_LIST[@]}"; do
         [ -d "$task_dir" ] || { echo "missing task: $task_dir" >&2; continue; }
-        run_task "$variant" "$ref" "$task_dir"
+        run_task "$variant" "$spec" "$task_dir"
     done
     echo
 done
 
 echo "=== summary ==="
 python3 "$REPO/lab/summarize.py" "$LAB_OUT" | tee "$LAB_OUT/summary.md"
+chown -R "$LAB_UID:$LAB_GID" "$LAB_OUT" 2>/dev/null || true

@@ -10,7 +10,10 @@ RUN apt-get update \
 RUN curl -fsSL https://opencode.ai/v2/install | bash -s -- --version "${OPENCODE_VERSION}" --no-modify-path
 ENV PATH="/root/.opencode/bin:${PATH}"
 
-COPY . /src
-RUN pip install --no-cache-dir /src pytest
+# The wheel is built by lab.sh before the image (see lab.sh). Keeping the
+# build context inside lab/ means no stray files at the repository root.
+COPY dist/*.whl /tmp/
+RUN pip install --no-cache-dir /tmp/*.whl pytest \
+    && rm -f /tmp/*.whl
 
 WORKDIR /lab
